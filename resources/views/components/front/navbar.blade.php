@@ -38,7 +38,7 @@
             <!-- end: search -->
             
             <!--Header Extras-->
-            <div class="header-extras">
+            <!-- <div class="header-extras">
                 <ul>
                     <li>
                         <a id="btn-search" href="#"><i class="icon-search"></i></a>
@@ -54,7 +54,7 @@
                         </div>
                     </li>
                 </ul>
-            </div>
+            </div> -->
             <!--end: Header Extras-->
             
             <!--Navigation Responsive Trigger-->
