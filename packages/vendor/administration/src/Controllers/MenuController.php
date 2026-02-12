@@ -82,10 +82,10 @@ public function index(Request $request)
     public function statistics()
     {
         $stats = [
-            'total_menus' => Menu::count(),
-            'active_menus' => Menu::where('is_active', true)->count(),
-            'main_menus' => Menu::whereNull('parent_id')->count(),
-            'sub_menus' => Menu::whereNotNull('parent_id')->count(),
+            'total_menus' => Menu::where('menu_type', 'Accueil')->count(),
+            'active_menus' => Menu::where('is_active', true)->where('menu_type', 'Accueil')->count(),
+            'main_menus' => Menu::whereNull('parent_id')->where('menu_type', 'Accueil')->count(),
+            'sub_menus' => Menu::whereNotNull('parent_id')->where('menu_type', 'Accueil')->count(),
         ];
         
         return response()->json([
@@ -132,6 +132,7 @@ public function index(Request $request)
     public function getParentMenus()
     {
         $parents = Menu::whereNull('parent_id')
+            ->where('menu_type', 'Accueil')
             ->select('id', 'title')
             ->orderBy('order')
             ->orderBy('title')
@@ -148,6 +149,7 @@ public function index(Request $request)
     {
         $parents = Menu::whereNotNull('parent_id')
             ->whereNull(DB::raw('(SELECT parent_id FROM menus as m2 WHERE m2.parent_id = menus.id LIMIT 1)'))
+            ->where('menu_type', 'Accueil')
             ->select('id', 'title')
             ->orderBy('order')
             ->orderBy('title')
@@ -167,6 +169,7 @@ public function index(Request $request)
     public function getAllParentMenus()
     {
         $parents = Menu::whereNull('parent_id')
+            ->where('menu_type', 'Accueil')
             ->select('id', 'title')
             ->orderBy('order')
             ->orderBy('title')
