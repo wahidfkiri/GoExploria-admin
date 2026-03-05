@@ -58,6 +58,7 @@
                             <div class="col-md-12 mb-4">
                                 <label class="form-label-modern required">Type principal</label>
                                 <div class="type-selector-grid">
+                                    <!-- Produit physique -->
                                     <div class="type-card" data-type="produit_physique">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #45b7d1, #3a9bb8);">
                                             <i class="fas fa-cube"></i>
@@ -66,6 +67,7 @@
                                         <div class="type-desc">Articles avec stock, livraison</div>
                                     </div>
                                     
+                                    <!-- Produit numérique -->
                                     <div class="type-card" data-type="produit_numerique">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #96ceb4, #7dba9a);">
                                             <i class="fas fa-file-download"></i>
@@ -74,6 +76,7 @@
                                         <div class="type-desc">E-books, logiciels, téléchargements</div>
                                     </div>
                                     
+                                    <!-- Service -->
                                     <div class="type-card" data-type="service">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #feca57, #ffb347);">
                                             <i class="fas fa-cogs"></i>
@@ -82,6 +85,7 @@
                                         <div class="type-desc">Prestations, consulting</div>
                                     </div>
                                     
+                                    <!-- Prestation -->
                                     <div class="type-card" data-type="prestation">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #ff6b6b, #ee5253);">
                                             <i class="fas fa-briefcase"></i>
@@ -90,6 +94,7 @@
                                         <div class="type-desc">Forfaits, missions</div>
                                     </div>
                                     
+                                    <!-- Forfait -->
                                     <div class="type-card" data-type="forfait">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #9b59b6, #8e44ad);">
                                             <i class="fas fa-gift"></i>
@@ -98,6 +103,7 @@
                                         <div class="type-desc">Pack de services combinés</div>
                                     </div>
                                     
+                                    <!-- Abonnement -->
                                     <div class="type-card" data-type="abonnement">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #1abc9c, #16a085);">
                                             <i class="fas fa-sync-alt"></i>
@@ -106,6 +112,7 @@
                                         <div class="type-desc">Récurrence mensuelle/annuelle</div>
                                     </div>
                                     
+                                    <!-- Licence -->
                                     <div class="type-card" data-type="licence">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #34495e, #2c3e50);">
                                             <i class="fas fa-certificate"></i>
@@ -114,6 +121,7 @@
                                         <div class="type-desc">Droits d'utilisation</div>
                                     </div>
                                     
+                                    <!-- Hébergement -->
                                     <div class="type-card" data-type="hebergement">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #e67e22, #d35400);">
                                             <i class="fas fa-server"></i>
@@ -122,6 +130,7 @@
                                         <div class="type-desc">Serveurs, domaines</div>
                                     </div>
                                     
+                                    <!-- Maintenance -->
                                     <div class="type-card" data-type="maintenance">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #95a5a6, #7f8c8d);">
                                             <i class="fas fa-wrench"></i>
@@ -130,6 +139,7 @@
                                         <div class="type-desc">Support technique, SAV</div>
                                     </div>
                                     
+                                    <!-- Formation -->
                                     <div class="type-card" data-type="formation">
                                         <div class="type-icon" style="background: linear-gradient(135deg, #f1c40f, #f39c12);">
                                             <i class="fas fa-chalkboard-teacher"></i>
@@ -231,7 +241,7 @@
                                 <div class="mb-3">
                                     <label class="form-label-modern">Description longue</label>
                                     <textarea class="form-control-modern" name="long_description" id="long_description" 
-                                              rows="4" placeholder="Description détaillée..."></textarea>
+                                              rows="10" placeholder="Description détaillée..."></textarea>
                                 </div>
                             </div>
                         </div>
@@ -258,7 +268,7 @@
                     </div>
                     
                     <div class="card-body-modern">
-                        <!-- Dynamic sections based on product type -->
+                        <!-- Price Section -->
                         <div id="priceSection">
                             <div class="row">
                                 <div class="col-md-4">
@@ -323,103 +333,100 @@
                             </div>
                         </div>
 
-                        <!-- Product specific fields -->
-                        <div id="productSpecificFields">
-                            <!-- Physical product fields -->
-                            <div class="physical-fields" style="display: none;">
-                                <h4 class="section-subtitle">Gestion de stock</h4>
-                                <div class="row">
-                                    <div class="col-md-3">
-                                        <div class="mb-3">
-                                            <label class="form-label-modern">Gestion du stock</label>
-                                            <select class="form-select-modern" name="stock_management" id="stock_management">
-                                                <option value="oui">Oui</option>
-                                                <option value="non">Non</option>
-                                                <option value="sur_commande">Sur commande</option>
-                                            </select>
-                                        </div>
+                        <!-- Physical product fields -->
+                        <div class="physical-fields" style="display: none;">
+                            <h4 class="section-subtitle">Gestion de stock</h4>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label class="form-label-modern">Gestion du stock</label>
+                                        <select class="form-select-modern" name="stock_management" id="stock_management">
+                                            <option value="oui">Oui</option>
+                                            <option value="non">Non</option>
+                                            <option value="sur_commande">Sur commande</option>
+                                        </select>
                                     </div>
-                                    
-                                    <div class="col-md-3">
-                                        <div class="mb-3">
-                                            <label class="form-label-modern">Stock actuel</label>
-                                            <input type="number" class="form-control-modern" name="current_stock" id="current_stock" value="0">
-                                        </div>
+                                </div>
+                                
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label class="form-label-modern">Stock actuel</label>
+                                        <input type="number" class="form-control-modern" name="current_stock" id="current_stock" value="0">
                                     </div>
-                                    
-                                    <div class="col-md-3">
-                                        <div class="mb-3">
-                                            <label class="form-label-modern">Stock minimum</label>
-                                            <input type="number" class="form-control-modern" name="minimum_stock" id="minimum_stock" value="0">
-                                        </div>
+                                </div>
+                                
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label class="form-label-modern">Stock minimum</label>
+                                        <input type="number" class="form-control-modern" name="minimum_stock" id="minimum_stock" value="0">
                                     </div>
-                                    
-                                    <div class="col-md-3">
-                                        <div class="mb-3">
-                                            <label class="form-label-modern">Emplacement</label>
-                                            <input type="text" class="form-control-modern" name="stock_location" id="stock_location" 
-                                                   placeholder="Aisle 1, Row 2">
+                                </div>
+                                
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label class="form-label-modern">Emplacement</label>
+                                        <input type="text" class="form-control-modern" name="stock_location" id="stock_location" 
+                                               placeholder="Aisle 1, Row 2">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Service fields -->
+                        <div class="service-fields" style="display: none;">
+                            <h4 class="section-subtitle">Paramètres du service</h4>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label class="form-label-modern">Durée estimée (minutes)</label>
+                                        <input type="number" class="form-control-modern" name="estimated_duration_minutes" id="estimated_duration_minutes">
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <div class="form-check-modern mt-4">
+                                            <input type="checkbox" class="form-check-input" name="requires_appointment" id="requires_appointment" value="1">
+                                            <label class="form-check-label" for="requires_appointment">
+                                                Nécessite un rendez-vous
+                                            </label>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Service fields -->
-                            <div class="service-fields" style="display: none;">
-                                <h4 class="section-subtitle">Paramètres du service</h4>
-                                <div class="row">
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label class="form-label-modern">Durée estimée (minutes)</label>
-                                            <input type="number" class="form-control-modern" name="estimated_duration_minutes" id="estimated_duration_minutes">
-                                        </div>
+                        <!-- Subscription fields -->
+                        <div class="subscription-fields" style="display: none;">
+                            <h4 class="section-subtitle">Paramètres d'abonnement</h4>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label class="form-label-modern">Période de facturation</label>
+                                        <select class="form-select-modern" name="billing_period" id="billing_period">
+                                            <option value="mensuel">Mensuel</option>
+                                            <option value="trimestriel">Trimestriel</option>
+                                            <option value="semestriel">Semestriel</option>
+                                            <option value="annuel">Annuel</option>
+                                        </select>
                                     </div>
-                                    
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <div class="form-check-modern mt-4">
-                                                <input type="checkbox" class="form-check-input" name="requires_appointment" id="requires_appointment" value="1">
-                                                <label class="form-check-label" for="requires_appointment">
-                                                    Nécessite un rendez-vous
-                                                </label>
-                                            </div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <div class="form-check-modern mt-4">
+                                            <input type="checkbox" class="form-check-input" name="has_commitment" id="has_commitment" value="1">
+                                            <label class="form-check-label" for="has_commitment">
+                                                Avec engagement
+                                            </label>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-
-                            <!-- Subscription fields -->
-                            <div class="subscription-fields" style="display: none;">
-                                <h4 class="section-subtitle">Paramètres d'abonnement</h4>
-                                <div class="row">
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label class="form-label-modern">Période de facturation</label>
-                                            <select class="form-select-modern" name="billing_period" id="billing_period">
-                                                <option value="mensuel">Mensuel</option>
-                                                <option value="trimestriel">Trimestriel</option>
-                                                <option value="semestriel">Semestriel</option>
-                                                <option value="annuel">Annuel</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <div class="form-check-modern mt-4">
-                                                <input type="checkbox" class="form-check-input" name="has_commitment" id="has_commitment" value="1">
-                                                <label class="form-check-label" for="has_commitment">
-                                                    Avec engagement
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label class="form-label-modern">Durée engagement (mois)</label>
-                                            <input type="number" class="form-control-modern" name="commitment_months" id="commitment_months" value="12" disabled>
-                                        </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label class="form-label-modern">Durée engagement (mois)</label>
+                                        <input type="number" class="form-control-modern" name="commitment_months" id="commitment_months" value="12" disabled>
                                     </div>
                                 </div>
                             </div>
@@ -434,9 +441,7 @@
                                 </button>
                             </h4>
                             
-                            <div id="variants-container">
-                                <!-- Variants will be added here -->
-                            </div>
+                            <div id="variants-container"></div>
                             
                             <div class="variant-template d-none">
                                 <div class="variant-item card mt-3">
@@ -449,10 +454,10 @@
                                                 <input type="text" class="form-control-modern" placeholder="SKU" name="variants[INDEX][sku]">
                                             </div>
                                             <div class="col-md-2">
-                                                <input type="number" step="0.01" class="form-control-modern" placeholder="Prix +" name="variants[INDEX][price_adjustment]">
+                                                <input type="number" step="0.01" class="form-control-modern" placeholder="Prix +" name="variants[INDEX][price_adjustment]" value="0">
                                             </div>
                                             <div class="col-md-2">
-                                                <input type="number" class="form-control-modern" placeholder="Stock" name="variants[INDEX][stock]">
+                                                <input type="number" class="form-control-modern" placeholder="Stock" name="variants[INDEX][stock]" value="0">
                                             </div>
                                             <div class="col-md-2">
                                                 <input type="file" class="form-control-modern" name="variants[INDEX][image]" accept="image/*">
@@ -463,6 +468,7 @@
                                                 </button>
                                             </div>
                                         </div>
+                                        <input type="hidden" name="variants[INDEX][attributes]" value='{"generated":true}'>
                                     </div>
                                 </div>
                             </div>
@@ -520,9 +526,7 @@
                                             <i class="fas fa-images fa-3x mb-2"></i>
                                             <p>Cliquez pour ajouter plusieurs images</p>
                                         </div>
-                                        <div class="gallery-preview" id="galleryPreview">
-                                            <!-- Gallery preview will be shown here -->
-                                        </div>
+                                        <div class="gallery-preview" id="galleryPreview"></div>
                                     </div>
                                 </div>
                             </div>
@@ -650,18 +654,21 @@
                     <h6><i class="fas fa-euro-sign text-success me-2"></i>Prix et TVA</h6>
                     <p>Le prix TTC est calculé automatiquement à partir du prix HT et de la TVA.</p>
                     
-                    <h6><i class="fas fa-cubes text-info me-2"></i>Variantes</h6>
-                    <p>Utilisez les variantes pour les produits avec plusieurs options (tailles, couleurs).</p>
+                    <h6><i class="fas fa-pen-fancy text-info me-2"></i>Éditeur WYSIWYG</h6>
+                    <p>Utilisez l'éditeur pour formater votre description longue avec du texte enrichi.</p>
                     
-                    <h6><i class="fas fa-image text-warning me-2"></i>Images</h6>
-                    <p>L'image principale sera affichée en premier. Les images de galerie permettent de montrer le produit sous différents angles.</p>
+                    <h6><i class="fas fa-cubes text-warning me-2"></i>Variantes</h6>
+                    <p>Utilisez les variantes pour les produits avec plusieurs options (tailles, couleurs).</p>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Scripts -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.ckeditor.com/ckeditor5/34.0.0/classic/ckeditor.js"></script>
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Initialize tooltips
@@ -672,9 +679,64 @@
 
             // Help modal
             const helpModal = new bootstrap.Modal(document.getElementById('helpModal'));
-            document.getElementById('helpFab').addEventListener('click', function() {
-                helpModal.show();
-            });
+            const helpFab = document.getElementById('helpFab');
+            if (helpFab) {
+                helpFab.addEventListener('click', function() {
+                    helpModal.show();
+                });
+            }
+
+            // Initialize CKEditor
+            let editorInstance = null;
+            
+            ClassicEditor
+                .create(document.querySelector('#long_description'), {
+                    toolbar: {
+                        items: [
+                            'heading',
+                            '|',
+                            'bold',
+                            'italic',
+                            'underline',
+                            'strikethrough',
+                            '|',
+                            'alignment',
+                            '|',
+                            'bulletedList',
+                            'numberedList',
+                            'outdent',
+                            'indent',
+                            '|',
+                            'link',
+                            'blockQuote',
+                            'insertTable',
+                            'mediaEmbed',
+                            '|',
+                            'undo',
+                            'redo'
+                        ]
+                    },
+                    table: {
+                        contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells']
+                    },
+                    heading: {
+                        options: [
+                            { model: 'paragraph', title: 'Paragraphe', class: 'ck-heading_paragraph' },
+                            { model: 'heading1', view: 'h1', title: 'Titre 1', class: 'ck-heading_heading1' },
+                            { model: 'heading2', view: 'h2', title: 'Titre 2', class: 'ck-heading_heading2' },
+                            { model: 'heading3', view: 'h3', title: 'Titre 3', class: 'ck-heading_heading3' }
+                        ]
+                    },
+                    language: 'fr',
+                    placeholder: 'Saisissez votre description détaillée ici...',
+                })
+                .then(editor => {
+                    editorInstance = editor;
+                    console.log('CKEditor initialized successfully');
+                })
+                .catch(error => {
+                    console.error('Error initializing CKEditor:', error);
+                });
 
             // Step navigation
             let currentStep = 1;
@@ -683,17 +745,20 @@
             const typeCards = document.querySelectorAll('.type-card');
             const typeInput = document.getElementById('main_type');
 
-            typeCards.forEach(card => {
-                card.addEventListener('click', function() {
-                    typeCards.forEach(c => c.classList.remove('selected'));
-                    this.classList.add('selected');
-                    typeInput.value = this.dataset.type;
-                    document.getElementById('type-error').style.display = 'none';
-                    
-                    // Show/hide specific fields based on type
-                    showTypeSpecificFields(this.dataset.type);
+            if (typeCards.length > 0 && typeInput) {
+                typeCards.forEach(card => {
+                    card.addEventListener('click', function() {
+                        typeCards.forEach(c => c.classList.remove('selected'));
+                        this.classList.add('selected');
+                        typeInput.value = this.dataset.type;
+                        const typeError = document.getElementById('type-error');
+                        if (typeError) typeError.style.display = 'none';
+                        
+                        // Show/hide specific fields based on type
+                        showTypeSpecificFields(this.dataset.type);
+                    });
                 });
-            });
+            }
 
             // Next step buttons
             document.querySelectorAll('.next-step').forEach(btn => {
@@ -722,7 +787,8 @@
                 });
                 
                 // Show selected step
-                document.getElementById(`step${step}-content`).style.display = 'block';
+                const stepContent = document.getElementById(`step${step}-content`);
+                if (stepContent) stepContent.style.display = 'block';
                 
                 // Update progress steps
                 document.querySelectorAll('.step-item').forEach((el, index) => {
@@ -743,25 +809,26 @@
             function validateStep(step) {
                 switch(step) {
                     case 1:
-                        if (!typeInput.value) {
-                            document.getElementById('type-error').style.display = 'block';
-                            typeInput.scrollIntoView({ behavior: 'smooth' });
+                        if (!typeInput || !typeInput.value) {
+                            const typeError = document.getElementById('type-error');
+                            if (typeError) typeError.style.display = 'block';
+                            if (typeInput) typeInput.scrollIntoView({ behavior: 'smooth' });
                             return false;
                         }
                         return true;
                     case 2:
-                        const name = document.getElementById('name').value;
-                        if (!name) {
+                        const name = document.getElementById('name');
+                        if (!name || !name.value) {
                             showAlert('danger', 'Le nom est requis');
-                            document.getElementById('name').focus();
+                            if (name) name.focus();
                             return false;
                         }
                         return true;
                     case 3:
-                        const price = document.getElementById('price_ttc').value;
-                        if (!price || price <= 0) {
+                        const price = document.getElementById('price_ttc');
+                        if (!price || !price.value || price.value <= 0) {
                             showAlert('danger', 'Le prix doit être supérieur à 0');
-                            document.getElementById('price_ttc').focus();
+                            if (price) price.focus();
                             return false;
                         }
                         return true;
@@ -775,34 +842,41 @@
             const priceHt = document.getElementById('price_ht');
             const taxRate = document.getElementById('tax_rate');
 
-            function calculatePriceHT() {
-                if (priceTtc.value && taxRate.value) {
-                    const ttc = parseFloat(priceTtc.value);
-                    const tax = parseFloat(taxRate.value);
-                    const ht = ttc / (1 + tax / 100);
-                    priceHt.value = ht.toFixed(2);
+            if (priceTtc && priceHt && taxRate) {
+                function calculatePriceHT() {
+                    if (priceTtc.value && taxRate.value) {
+                        const ttc = parseFloat(priceTtc.value);
+                        const tax = parseFloat(taxRate.value);
+                        const ht = ttc / (1 + tax / 100);
+                        priceHt.value = ht.toFixed(2);
+                    }
                 }
-            }
 
-            priceTtc.addEventListener('input', calculatePriceHT);
-            taxRate.addEventListener('change', calculatePriceHT);
+                priceTtc.addEventListener('input', calculatePriceHT);
+                taxRate.addEventListener('change', calculatePriceHT);
+            }
 
             // Show type specific fields
             function showTypeSpecificFields(type) {
-                document.querySelectorAll('.physical-fields, .service-fields, .subscription-fields').forEach(el => {
-                    el.style.display = 'none';
-                });
+                const physicalFields = document.querySelector('.physical-fields');
+                const serviceFields = document.querySelector('.service-fields');
+                const subscriptionFields = document.querySelector('.subscription-fields');
+
+                if (physicalFields) physicalFields.style.display = 'none';
+                if (serviceFields) serviceFields.style.display = 'none';
+                if (subscriptionFields) subscriptionFields.style.display = 'none';
 
                 switch(type) {
                     case 'produit_physique':
-                        document.querySelector('.physical-fields').style.display = 'block';
+                    case 'produit_numerique':
+                        if (physicalFields) physicalFields.style.display = 'block';
                         break;
                     case 'service':
                     case 'prestation':
-                        document.querySelector('.service-fields').style.display = 'block';
+                        if (serviceFields) serviceFields.style.display = 'block';
                         break;
                     case 'abonnement':
-                        document.querySelector('.subscription-fields').style.display = 'block';
+                        if (subscriptionFields) subscriptionFields.style.display = 'block';
                         break;
                 }
             }
@@ -811,14 +885,16 @@
             const hasCommitment = document.getElementById('has_commitment');
             const commitmentMonths = document.getElementById('commitment_months');
 
-            hasCommitment.addEventListener('change', function() {
-                commitmentMonths.disabled = !this.checked;
-                if (this.checked) {
-                    commitmentMonths.value = 12;
-                } else {
-                    commitmentMonths.value = '';
-                }
-            });
+            if (hasCommitment && commitmentMonths) {
+                hasCommitment.addEventListener('change', function() {
+                    commitmentMonths.disabled = !this.checked;
+                    if (this.checked) {
+                        commitmentMonths.value = 12;
+                    } else {
+                        commitmentMonths.value = '';
+                    }
+                });
+            }
 
             // Variants management
             let variantIndex = 0;
@@ -826,166 +902,190 @@
             const variantsContainer = document.getElementById('variants-container');
             const variantTemplate = document.querySelector('.variant-template');
 
-            addVariantBtn.addEventListener('click', function() {
-                const template = variantTemplate.cloneNode(true);
-                template.classList.remove('variant-template', 'd-none');
-                
-                const html = template.innerHTML.replace(/INDEX/g, variantIndex);
-                const div = document.createElement('div');
-                div.innerHTML = html;
-                
-                const variantItem = div.firstElementChild;
-                variantItem.querySelector('.remove-variant').addEventListener('click', function() {
-                    variantItem.remove();
+            if (addVariantBtn && variantsContainer && variantTemplate) {
+                addVariantBtn.addEventListener('click', function() {
+                    const template = variantTemplate.cloneNode(true);
+                    template.classList.remove('variant-template', 'd-none');
+                    
+                    const html = template.innerHTML.replace(/INDEX/g, variantIndex);
+                    const div = document.createElement('div');
+                    div.innerHTML = html;
+                    
+                    const variantItem = div.firstElementChild;
+                    variantItem.querySelector('.remove-variant').addEventListener('click', function() {
+                        variantItem.remove();
+                    });
+                    
+                    variantsContainer.appendChild(variantItem);
+                    variantIndex++;
                 });
-                
-                variantsContainer.appendChild(variantItem);
-                variantIndex++;
-            });
+            }
 
             // Image preview
             const mainImageInput = document.getElementById('main_image');
             const mainImageArea = document.getElementById('mainImageArea');
-            const imagePreview = mainImageArea.querySelector('.image-preview');
-            const imagePlaceholder = mainImageArea.querySelector('.image-upload-placeholder');
-            const previewImg = imagePreview.querySelector('img');
-            const removeImageBtn = imagePreview.querySelector('.remove-image');
+            
+            if (mainImageArea && mainImageInput) {
+                const imagePreview = mainImageArea.querySelector('.image-preview');
+                const imagePlaceholder = mainImageArea.querySelector('.image-upload-placeholder');
+                const previewImg = imagePreview ? imagePreview.querySelector('img') : null;
+                const removeImageBtn = imagePreview ? imagePreview.querySelector('.remove-image') : null;
 
-            mainImageInput.addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        previewImg.src = e.target.result;
-                        imagePlaceholder.style.display = 'none';
-                        imagePreview.style.display = 'block';
-                    }
-                    reader.readAsDataURL(file);
+                if (mainImageInput && imagePreview && imagePlaceholder && previewImg && removeImageBtn) {
+                    mainImageInput.addEventListener('change', function(e) {
+                        const file = e.target.files[0];
+                        if (file) {
+                            const reader = new FileReader();
+                            reader.onload = function(e) {
+                                previewImg.src = e.target.result;
+                                imagePlaceholder.style.display = 'none';
+                                imagePreview.style.display = 'block';
+                            }
+                            reader.readAsDataURL(file);
+                        }
+                    });
+
+                    removeImageBtn.addEventListener('click', function() {
+                        mainImageInput.value = '';
+                        imagePreview.style.display = 'none';
+                        imagePlaceholder.style.display = 'block';
+                    });
                 }
-            });
-
-            removeImageBtn.addEventListener('click', function() {
-                mainImageInput.value = '';
-                imagePreview.style.display = 'none';
-                imagePlaceholder.style.display = 'block';
-            });
+            }
 
             // Gallery preview
             const galleryInput = document.getElementById('gallery_images');
             const galleryPreview = document.getElementById('galleryPreview');
 
-            galleryInput.addEventListener('change', function(e) {
-                galleryPreview.innerHTML = '';
-                Array.from(e.target.files).forEach(file => {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        const img = document.createElement('div');
-                        img.className = 'gallery-thumb';
-                        img.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
-                        galleryPreview.appendChild(img);
-                    }
-                    reader.readAsDataURL(file);
+            if (galleryInput && galleryPreview) {
+                galleryInput.addEventListener('change', function(e) {
+                    galleryPreview.innerHTML = '';
+                    Array.from(e.target.files).forEach(file => {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const img = document.createElement('div');
+                            img.className = 'gallery-thumb';
+                            img.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+                            galleryPreview.appendChild(img);
+                        }
+                        reader.readAsDataURL(file);
+                    });
                 });
-            });
+            }
 
             // Slug generation
             const nameInput = document.getElementById('name');
             const slugInput = document.getElementById('slug');
 
-            nameInput.addEventListener('input', function() {
-                if (!slugInput.value) {
-                    slugInput.value = this.value
-                        .toLowerCase()
-                        .replace(/[^\w\s-]/g, '')
-                        .replace(/\s+/g, '-');
-                }
-            });
+            if (nameInput && slugInput) {
+                nameInput.addEventListener('input', function() {
+                    if (!slugInput.value) {
+                        slugInput.value = this.value
+                            .toLowerCase()
+                            .replace(/[^\w\s-]/g, '')
+                            .replace(/\s+/g, '-');
+                    }
+                });
+            }
 
             // Meta description counter
             const metaDesc = document.getElementById('meta_description');
             const metaDescCount = document.getElementById('meta_desc_count');
 
-            metaDesc.addEventListener('input', function() {
-                metaDescCount.textContent = this.value.length;
-                if (this.value.length > 160) {
-                    metaDescCount.style.color = '#ef476f';
-                } else {
-                    metaDescCount.style.color = '#666';
-                }
-            });
+            if (metaDesc && metaDescCount) {
+                metaDesc.addEventListener('input', function() {
+                    metaDescCount.textContent = this.value.length;
+                    if (this.value.length > 160) {
+                        metaDescCount.style.color = '#ef476f';
+                    } else {
+                        metaDescCount.style.color = '#666';
+                    }
+                });
+            }
 
             // Form submission
             const productForm = document.getElementById('productForm');
+            const submitBtn = document.getElementById('submitBtn');
 
-            productForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                // Validate all steps
-                if (!validateStep(1) || !validateStep(2) || !validateStep(3)) {
-                    return;
-                }
-                
-                // Show loading
-                const submitBtn = document.getElementById('submitBtn');
-                const originalText = submitBtn.innerHTML;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Création en cours...';
-                submitBtn.disabled = true;
-                
-                // Create FormData
-                const formData = new FormData(this);
-                
-                // Send AJAX request
-                $.ajax({
-                    url: '{{ route("products.store") }}',
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    success: function(response) {
-                        if (response.success) {
-                            showAlert('success', 'Produit créé avec succès !');
-                            setTimeout(() => {
-                                window.location.href = '{{ route("products.index") }}';
-                            }, 1500);
-                        } else {
-                            showAlert('danger', response.message || 'Erreur lors de la création');
-                        }
-                    },
-                    error: function(xhr) {
-                        let message = 'Erreur lors de la création';
-                        if (xhr.responseJSON && xhr.responseJSON.errors) {
-                            message = Object.values(xhr.responseJSON.errors).flat().join('<br>');
-                        }
-                        showAlert('danger', message);
-                    },
-                    complete: function() {
-                        submitBtn.innerHTML = originalText;
-                        submitBtn.disabled = false;
+            if (productForm && submitBtn) {
+                productForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    // Validate all steps
+                    if (!validateStep(1) || !validateStep(2) || !validateStep(3)) {
+                        return;
                     }
+                    
+                    // Show loading
+                    const originalText = submitBtn.innerHTML;
+                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Création en cours...';
+                    submitBtn.disabled = true;
+                    
+                    // Create FormData
+                    const formData = new FormData(this);
+                    
+                    // Send AJAX request
+                    $.ajax({
+                        url: '{{ route("products.store") }}',
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        success: function(response) {
+                            if (response.success) {
+                                showAlert('success', 'Produit créé avec succès !');
+                                setTimeout(() => {
+                                    window.location.href = '{{ route("products.index") }}';
+                                }, 1500);
+                            } else {
+                                showAlert('danger', response.message || 'Erreur lors de la création');
+                            }
+                        },
+                        error: function(xhr) {
+                            let message = 'Erreur lors de la création';
+                            if (xhr.responseJSON && xhr.responseJSON.errors) {
+                                message = Object.values(xhr.responseJSON.errors).flat().join('<br>');
+                            }
+                            showAlert('danger', message);
+                        },
+                        complete: function() {
+                            submitBtn.innerHTML = originalText;
+                            submitBtn.disabled = false;
+                        }
+                    });
                 });
-            });
+            }
 
             // Save draft
-            document.getElementById('saveDraftBtn').addEventListener('click', function() {
-                const formData = new FormData(productForm);
-                formData.append('status', 'brouillon');
-                
-                $.ajax({
-                    url: '{{ route("products.store") }}',
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    success: function(response) {
-                        if (response.success) {
-                            showAlert('success', 'Brouillon sauvegardé !');
+            const saveDraftBtn = document.getElementById('saveDraftBtn');
+            if (saveDraftBtn && productForm) {
+                saveDraftBtn.addEventListener('click', function() {
+                    const formData = new FormData(productForm);
+                    formData.append('status', 'brouillon');
+                    
+                    $.ajax({
+                        url: '{{ route("products.store") }}',
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        success: function(response) {
+                            if (response.success) {
+                                showAlert('success', 'Brouillon sauvegardé !');
+                            }
+                        },
+                        error: function(xhr) {
+                            showAlert('danger', 'Erreur lors de la sauvegarde du brouillon');
                         }
-                    },
-                    error: function(xhr) {
-                        showAlert('danger', 'Erreur lors de la sauvegarde du brouillon');
-                    }
+                    });
                 });
-            });
+            }
 
             // Show alert function
             function showAlert(type, message) {
@@ -1007,18 +1107,22 @@
             const familySelect = document.getElementById('product_family_id');
             const categorySelect = document.getElementById('product_category_id');
             
-            familySelect.addEventListener('change', function() {
-                const familyId = this.value;
-                Array.from(categorySelect.options).forEach(option => {
-                    if (option.value === '') return;
-                    if (familyId === '' || option.dataset.family === familyId) {
-                        option.style.display = '';
-                    } else {
-                        option.style.display = 'none';
-                    }
+            if (familySelect && categorySelect) {
+                familySelect.addEventListener('change', function() {
+                    const familyId = this.value;
+                    
+                    Array.from(categorySelect.options).forEach(option => {
+                        if (option.value === '') return;
+                        if (familyId === '' || option.dataset.family === familyId) {
+                            option.style.display = '';
+                        } else {
+                            option.style.display = 'none';
+                        }
+                    });
+                    
+                    categorySelect.value = '';
                 });
-                categorySelect.value = '';
-            });
+            }
         });
     </script>
 
@@ -1314,6 +1418,48 @@
         .form-label-modern.required:after {
             content: ' *';
             color: #ef476f;
+        }
+
+        /* CKEditor styles */
+        .ck-editor__editable {
+            min-height: 300px;
+            max-height: 500px;
+            border-radius: 0 0 8px 8px !important;
+            border: 2px solid #eaeaea !important;
+            border-top: none !important;
+        }
+
+        .ck-editor__editable:focus {
+            border-color: var(--primary-color) !important;
+            box-shadow: 0 0 0 3px rgba(69, 183, 209, 0.1) !important;
+        }
+
+        .ck.ck-toolbar {
+            border-radius: 8px 8px 0 0 !important;
+            border: 2px solid #eaeaea !important;
+            border-bottom: none !important;
+            background: #f8f9fa !important;
+        }
+
+        .alert-custom-modern {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
         }
 
         /* Responsive */
