@@ -471,12 +471,12 @@
 .goexp-resa-overlay.open { display: flex; }
 
 .goexp-resa-box {
-    background: #0d1229;
-    border: 1px solid rgba(212,175,55,0.22);
+    background: #ffffff;
+    border: 1px solid rgba(10,22,40,0.1);
     border-radius: 24px;
     width: 100%;
     max-width: 560px;
-    box-shadow: 0 40px 100px rgba(0,0,0,0.75), 0 0 0 1px rgba(212,175,55,0.08);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18), 0 0 0 1px rgba(30,136,229,0.1);
     overflow: hidden;
     animation: resa-pop-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -507,21 +507,21 @@
 }
 
 .goexp-resa-icon.table-type {
-    background: linear-gradient(135deg, #1a2942, #243554);
-    color: #d4af37;
-    border: 1px solid rgba(212,175,55,0.3);
+    background: rgba(30,136,229,0.1);
+    color: #1e88e5;
+    border: 1.5px solid rgba(30,136,229,0.35);
 }
 
 .goexp-resa-icon.wine-type {
-    background: linear-gradient(135deg, #1a0a20, #2d1040);
-    color: #d4af37;
-    border: 1px solid rgba(212,175,55,0.3);
+    background: rgba(30,136,229,0.1);
+    color: #1e88e5;
+    border: 1.5px solid rgba(30,136,229,0.35);
 }
 
 .goexp-resa-titles h3 {
     font-size: 20px;
     font-weight: 900;
-    color: #ffffff;
+    color: #0a1628;
     text-transform: uppercase;
     letter-spacing: 1.5px;
     margin-bottom: 5px;
@@ -530,7 +530,7 @@
 
 .goexp-resa-titles p {
     font-size: 13px;
-    color: #94a3b8;
+    color: rgba(10,22,40,0.5);
     line-height: 1.5;
 }
 
@@ -540,28 +540,29 @@
     right: 0;
     width: 36px;
     height: 36px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.09);
+    background: rgba(10,22,40,0.05);
+    border: 1px solid rgba(10,22,40,0.12);
     border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: rgba(255,255,255,0.45);
+    color: rgba(10,22,40,0.45);
     font-size: 17px;
     transition: all 0.2s ease;
     line-height: 1;
 }
 
 .goexp-resa-close-btn:hover {
-    background: rgba(255,255,255,0.1);
-    color: #ffffff;
+    background: rgba(30,136,229,0.1);
+    border-color: rgba(30,136,229,0.35);
+    color: #1e88e5;
 }
 
-/* Divider doré */
+/* Divider bleu */
 .goexp-resa-divider {
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(212,175,55,0.22), transparent);
+    background: linear-gradient(90deg, transparent, rgba(30,136,229,0.3), transparent);
     margin: 20px 26px;
 }
 
@@ -590,17 +591,17 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1px;
-    color: #d4af37;
+    color: rgba(10,22,40,0.55);
 }
 
 .goexp-resa-input,
 .goexp-resa-select,
 .goexp-resa-textarea {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.09);
+    background: #f8f9fb;
+    border: 1.5px solid rgba(10,22,40,0.15);
     border-radius: 10px;
     padding: 11px 14px;
-    color: #ffffff;
+    color: #0a1628;
     font-family: 'Montserrat', sans-serif;
     font-size: 13px;
     outline: none;
@@ -609,18 +610,19 @@
 }
 
 .goexp-resa-input.selection-field {
-    background: rgba(212,175,55,0.06);
-    border-color: rgba(212,175,55,0.28);
-    color: #d4af37;
+    background: rgba(30,136,229,0.05);
+    border-color: rgba(30,136,229,0.25);
+    color: rgba(10,22,40,0.6);
     font-weight: 700;
+    font-style: italic;
     cursor: default;
 }
 
-.goexp-resa-input::placeholder { color: rgba(255,255,255,0.22); }
+.goexp-resa-input::placeholder { color: rgba(10,22,40,0.3); }
 
 .goexp-resa-select option {
-    background: #0d1229;
-    color: #fff;
+    background: #ffffff;
+    color: #0a1628;
 }
 
 .goexp-resa-textarea {
@@ -631,18 +633,19 @@
 .goexp-resa-input:focus,
 .goexp-resa-select:focus,
 .goexp-resa-textarea:focus {
-    border-color: rgba(212,175,55,0.5);
-    background: rgba(212,175,55,0.04);
+    border-color: #1e88e5;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(30,136,229,0.12);
 }
 
 /* Bouton confirmer */
 .goexp-resa-submit {
     margin-top: 4px;
     padding: 14px;
-    background: linear-gradient(135deg, #d4af37, #e8c84e);
+    background: #1e88e5;
     border: none;
     border-radius: 10px;
-    color: #000000;
+    color: #ffffff;
     font-family: 'Montserrat', sans-serif;
     font-size: 13px;
     font-weight: 800;
@@ -654,12 +657,14 @@
     justify-content: center;
     gap: 8px;
     transition: all 0.25s ease;
+    box-shadow: 0 4px 14px rgba(30,136,229,0.35);
     width: 100%;
 }
 
 .goexp-resa-submit:hover {
+    background: #1565c0;
     transform: translateY(-2px);
-    box-shadow: 0 10px 28px rgba(212,175,55,0.35);
+    box-shadow: 0 10px 28px rgba(30,136,229,0.45);
 }
 
 /* État succès */
@@ -673,14 +678,14 @@
 
 .goexp-resa-success-icon {
     font-size: 52px;
-    color: #d4af37;
+    color: #22c55e;
     margin-bottom: 14px;
 }
 
 .goexp-resa-success h4 {
     font-size: 20px;
     font-weight: 900;
-    color: #ffffff;
+    color: #0a1628;
     margin-bottom: 8px;
     text-transform: uppercase;
     letter-spacing: 1px;
@@ -688,7 +693,7 @@
 
 .goexp-resa-success p {
     font-size: 13px;
-    color: #94a3b8;
+    color: rgba(10,22,40,0.55);
     line-height: 1.7;
 }
 

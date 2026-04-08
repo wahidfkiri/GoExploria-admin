@@ -11,6 +11,38 @@
     font-family: 'Montserrat', sans-serif;
 }
 
+/* ---- Restaurer Font Awesome (écrasé par la règle *::before/*::after ci-dessus) ---- */
+.resto-service-block .fas,
+.resto-service-block .fa-solid {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 900 !important;
+}
+.resto-service-block .fas::before,
+.resto-service-block .fa-solid::before {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 900 !important;
+}
+.resto-service-block .far,
+.resto-service-block .fa-regular {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 400 !important;
+}
+.resto-service-block .far::before,
+.resto-service-block .fa-regular::before {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 400 !important;
+}
+.resto-service-block .fab,
+.resto-service-block .fa-brands {
+    font-family: "Font Awesome 6 Brands" !important;
+    font-weight: 400 !important;
+}
+.resto-service-block .fab::before,
+.resto-service-block .fa-brands::before {
+    font-family: "Font Awesome 6 Brands" !important;
+    font-weight: 400 !important;
+}
+
 /* ---- Wrapper global de la section ---- */
 .resto-service-block {
     width: calc(100% - 64px);
@@ -25,18 +57,13 @@
 .resto-header-block {
     width: 100%;
     font-family: 'Montserrat', sans-serif;
-    background: #ede8df;
+    background: #f8f8f8;
     position: relative;
     overflow: hidden;
 }
 
 .resto-header-block::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230a1628' fill-opacity='0.025'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-    pointer-events: none;
-    z-index: 0;
+    content: none;
 }
 
 /* ============================================================
@@ -46,11 +73,11 @@
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: 160px 1fr 160px;
+    grid-template-columns: 110px 1fr 110px;
     align-items: center;
-    gap: 20px;
-    padding: 28px 32px 22px;
-    min-height: 140px;
+    gap: 16px;
+    padding: 18px 24px 16px;
+    min-height: 100px;
 }
 
 /* ---- Logo gauche : restaurant ---- */
@@ -65,18 +92,19 @@
 
 .resto-header-logo-left .logo-wrapper,
 .resto-header-logo-right .logo-wrapper {
-    width: 115px;
-    height: 115px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.75);
-    border: 3px solid rgba(10, 22, 40, 0.18);
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid rgba(30,136,229,0.25);
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
     text-decoration: none;
+    flex-shrink: 0;
 }
 
 .resto-header-logo-left .logo-wrapper:hover,
@@ -97,10 +125,86 @@
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.5px;
     color: rgba(10,22,40,0.65);
     text-align: center;
     line-height: 1.3;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
+}
+
+/* ---- Bouton Accord Mets & Vins (logo + label + CTA) ---- */
+.resto-accord-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    padding: 7px 10px;
+    border: 1.5px solid #1e88e5;
+    border-radius: 10px;
+    background: rgba(30,136,229,0.06);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    max-width: 100%;
+}
+
+.resto-accord-btn:hover {
+    background: rgba(30,136,229,0.14);
+    border-color: #1565c0;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(30,136,229,0.25);
+}
+
+.resto-accord-btn-label {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: rgba(10,22,40,0.65);
+    text-align: center;
+    line-height: 1.25;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
+}
+
+.resto-accord-btn-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #1e88e5;
+    background: rgba(30,136,229,0.1);
+    border: 1px solid rgba(30,136,229,0.3);
+    border-radius: 20px;
+    padding: 2px 8px;
+    transition: background 0.2s ease;
+    white-space: nowrap;
+}
+
+.resto-accord-btn:hover .resto-accord-btn-cta {
+    background: #1e88e5;
+    color: #ffffff;
+    border-color: #1e88e5;
+}
+
+.resto-accord-btn--sm {
+    padding: 5px 8px;
+    gap: 3px;
+}
+
+.resto-accord-btn--sm .resto-accord-btn-label {
+    font-size: 8px;
+}
+
+.resto-accord-btn--sm .resto-accord-btn-cta {
+    font-size: 8px;
+    padding: 2px 6px;
 }
 
 /* ---- Colonne centre ---- */
@@ -188,10 +292,10 @@
 }
 
 .resto-tab-btn.active {
-    background: #c0392b;
-    border-color: #c0392b;
+    background: #1e88e5;
+    border-color: #1e88e5;
     color: #ffffff;
-    box-shadow: 0 3px 14px rgba(192,57,43,0.5);
+    box-shadow: 0 3px 14px rgba(30,136,229,0.45);
 }
 
 /* ============================================================
@@ -206,20 +310,20 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    background: linear-gradient(135deg, rgba(242,101,34,0.12), rgba(242,101,34,0.06));
-    border-color: rgba(242,101,34,0.5);
-    color: #c0392b;
+    background: linear-gradient(135deg, rgba(30,136,229,0.12), rgba(30,136,229,0.06));
+    border-color: rgba(30,136,229,0.5);
+    color: #1e88e5;
 }
 
 .resto-events-btn:hover {
-    background: linear-gradient(135deg, rgba(242,101,34,0.22), rgba(242,101,34,0.1));
-    border-color: #f26522;
-    color: #c0392b;
+    background: linear-gradient(135deg, rgba(30,136,229,0.22), rgba(30,136,229,0.1));
+    border-color: #1e88e5;
+    color: #1565c0;
 }
 
 .resto-events-dropdown.open .resto-events-btn {
-    background: linear-gradient(135deg, rgba(242,101,34,0.22), rgba(242,101,34,0.1));
-    border-color: #f26522;
+    background: linear-gradient(135deg, rgba(30,136,229,0.22), rgba(30,136,229,0.1));
+    border-color: #1e88e5;
 }
 
 .resto-events-chevron {
@@ -285,11 +389,11 @@
 
 .resto-events-item:hover {
     background: rgba(242,101,34,0.07);
-    color: #c0392b;
+    color: #f26522;
 }
 
 .resto-events-item:hover i {
-    color: #c0392b;
+    color: #f26522;
 }
 
 /* ---- Bouton autonome Plans Go Next Level ---- */
@@ -449,26 +553,27 @@
 }
 
 .resto-cta-btn.primary {
-    background: #c0392b;
+    background: #1e88e5;
     color: #ffffff;
-    box-shadow: 0 3px 12px rgba(192,57,43,0.4);
+    box-shadow: 0 3px 12px rgba(30,136,229,0.4);
 }
 
 .resto-cta-btn.primary:hover {
-    background: #a93226;
+    background: #1565c0;
     transform: translateY(-1px);
-    box-shadow: 0 5px 18px rgba(192,57,43,0.6);
+    box-shadow: 0 5px 18px rgba(30,136,229,0.5);
 }
 
 .resto-cta-btn.secondary {
-    background: rgba(10,22,40,0.06);
-    color: #0a1628;
-    border: 2px solid rgba(10,22,40,0.3);
+    background: rgba(30,136,229,0.08);
+    color: #1565c0;
+    border: 2px solid rgba(30,136,229,0.4);
 }
 
 .resto-cta-btn.secondary:hover {
-    background: rgba(10,22,40,0.12);
-    border-color: rgba(10,22,40,0.55);
+    background: rgba(30,136,229,0.16);
+    border-color: #1e88e5;
+    color: #1e88e5;
     transform: translateY(-1px);
 }
 
@@ -491,7 +596,7 @@
     z-index: 1;
     width: 100%;
     height: 4px;
-    background: linear-gradient(90deg, #c0392b, #f26522, #d4af37, #f26522, #c0392b);
+    background: linear-gradient(90deg, #f26522, #f26522, #d4af37, #f26522, #f26522);
     background-size: 300% 100%;
     animation: resto-shimmer 3s linear infinite;
 }
@@ -502,337 +607,19 @@
 }
 
 /* ============================================================
-   SECTION MÉDIA — Carousel + Vidéo
+   SECTION MÉDIA — Slideshow Multi-carte
    ============================================================ */
 .resto-media-strip {
-    display: grid;
-    grid-template-columns: 1fr 320px;
-    gap: 0;
+    display: block;
     background: #0e1a2e;
     position: relative;
 }
 
-/* ---- Carousel photos ---- */
-.resto-carousel {
-    position: relative;
-    overflow: hidden;
-    height: 320px;
-    background: #000;
-}
+/* Anciennes règles carousel supprimées — remplacées par MediaSlideshow */
 
-.resto-carousel-track {
-    display: flex;
-    height: 100%;
-    transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    will-change: transform;
-}
+/* Règles vidéo featured + lightbox supprimées — remplacées par MediaSlideshow */
 
-.resto-carousel-slide {
-    flex: 0 0 100%;
-    position: relative;
-    overflow: hidden;
-}
-
-.resto-carousel-slide img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.resto-carousel-caption {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 10px 16px;
-    background: linear-gradient(transparent, rgba(0,0,0,0.75));
-    color: rgba(255,255,255,0.9);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-}
-
-.resto-carousel-caption i {
-    color: #f26522;
-    margin-right: 6px;
-}
-
-.resto-carousel-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    background: rgba(0,0,0,0.5);
-    border: 1.5px solid rgba(255,255,255,0.2);
-    color: #ffffff;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    z-index: 5;
-    font-size: 13px;
-}
-
-.resto-carousel-btn:hover {
-    background: rgba(242,101,34,0.8);
-    border-color: #f26522;
-}
-
-.resto-carousel-btn.prev { left: 12px; }
-.resto-carousel-btn.next { right: 12px; }
-
-.resto-carousel-dots {
-    position: absolute;
-    bottom: 42px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 7px;
-    z-index: 5;
-}
-
-.resto-carousel-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.4);
-    border: none;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    padding: 0;
-}
-
-.resto-carousel-dot.active {
-    background: #f26522;
-    transform: scale(1.3);
-}
-
-/* ---- Vidéo featured ---- */
-.resto-video-featured {
-    display: flex;
-    flex-direction: column;
-    background: #0a1628;
-    border-left: 1px solid rgba(255,255,255,0.08);
-}
-
-.resto-video-thumb {
-    position: relative;
-    height: 180px;
-    overflow: hidden;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
-.resto-video-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.4s ease;
-}
-
-.resto-video-thumb:hover img {
-    transform: scale(1.05);
-}
-
-.resto-video-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,0.38);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.3s ease;
-}
-
-.resto-video-thumb:hover .resto-video-overlay {
-    background: rgba(0,0,0,0.55);
-}
-
-.resto-video-play-circle {
-    width: 54px;
-    height: 54px;
-    background: rgba(242,101,34,0.9);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 0 8px rgba(242,101,34,0.25);
-    transition: all 0.3s ease;
-}
-
-.resto-video-thumb:hover .resto-video-play-circle {
-    background: #f26522;
-    box-shadow: 0 0 0 12px rgba(242,101,34,0.2);
-    transform: scale(1.1);
-}
-
-.resto-video-play-circle i {
-    color: #ffffff;
-    font-size: 18px;
-    margin-left: 3px;
-}
-
-.resto-video-info {
-    flex: 1;
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    justify-content: center;
-}
-
-.resto-video-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: #f26522;
-}
-
-.resto-video-title {
-    font-size: 14px;
-    font-weight: 800;
-    color: #ffffff;
-    line-height: 1.3;
-    margin: 0;
-}
-
-.resto-video-sub {
-    font-size: 11px;
-    color: rgba(255,255,255,0.55);
-    margin: 0;
-    line-height: 1.4;
-}
-
-.resto-video-watch-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 16px;
-    background: linear-gradient(135deg, #e84c10, #f26522);
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    align-self: flex-start;
-    margin-top: 4px;
-}
-
-.resto-video-watch-btn:hover {
-    background: linear-gradient(135deg, #d44010, #e55a1a);
-    transform: translateY(-1px);
-    box-shadow: 0 5px 14px rgba(242,101,34,0.45);
-}
-
-/* ---- Lightbox vidéo ---- */
-.resto-video-lightbox {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.88);
-    z-index: 99999;
-    align-items: center;
-    justify-content: center;
-    backdrop-filter: blur(6px);
-}
-
-.resto-video-lightbox.active {
-    display: flex;
-}
-
-.resto-video-lightbox-inner {
-    position: relative;
-    width: 90vw;
-    max-width: 960px;
-    background: #000;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 30px 80px rgba(0,0,0,0.8);
-}
-
-.resto-video-lightbox-close {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    width: 34px;
-    height: 34px;
-    background: rgba(255,255,255,0.15);
-    border: none;
-    border-radius: 50%;
-    color: #ffffff;
-    font-size: 14px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2;
-    transition: background 0.2s ease;
-}
-
-.resto-video-lightbox-close:hover {
-    background: rgba(255,255,255,0.3);
-}
-
-.resto-video-iframe-wrap {
-    position: relative;
-    padding-bottom: 56.25%;
-    height: 0;
-}
-
-.resto-video-iframe-wrap iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: none;
-}
-
-/* ---- Responsive media strip ---- */
-@media (max-width: 900px) {
-    .resto-media-strip {
-        grid-template-columns: 1fr;
-    }
-    .resto-carousel {
-        height: 240px;
-    }
-    .resto-video-featured {
-        flex-direction: row;
-        height: 120px;
-        border-left: none;
-        border-top: 1px solid rgba(255,255,255,0.08);
-    }
-    .resto-video-thumb {
-        width: 180px;
-        height: 120px;
-        flex-shrink: 0;
-    }
-}
-
-@media (max-width: 560px) {
-    .resto-video-featured {
-        flex-direction: column;
-        height: auto;
-    }
-    .resto-video-thumb {
-        width: 100%;
-        height: 160px;
-    }
-}
+/* Responsive media strip — le MediaSlideshow gère son propre responsive */
 
 /* ============================================================
    RESPONSIVE
@@ -859,20 +646,23 @@
     }
 
     .resto-header-main {
-        grid-template-columns: 1fr;
+        display: flex;
+        flex-wrap: wrap;
         padding: 16px 14px 14px;
         gap: 12px;
         min-height: auto;
+        align-items: center;
+        justify-content: center;
     }
 
-    .resto-header-logo-left { order: 2; flex-direction: row; justify-content: center; }
-    .resto-header-center    { order: 1; }
-    .resto-header-logo-right{ order: 3; flex-direction: row; justify-content: center; }
+    .resto-header-center     { order: 1; flex: 0 0 100%; }
+    .resto-header-logo-left  { order: 2; flex: 1; flex-direction: row; justify-content: center; }
+    .resto-header-logo-right { order: 2; flex: 1; flex-direction: row; justify-content: center; }
 
     .resto-header-logo-left .logo-wrapper,
     .resto-header-logo-right .logo-wrapper {
-        width: 64px;
-        height: 64px;
+        width: 44px;
+        height: 44px;
     }
 
     .resto-header-destinations-bar {
@@ -1005,7 +795,7 @@
    ZONE CONTENU : filtre actif + grille de cartes
    ============================================================ */
 .resto-content-area {
-    background: #f5f5f5;
+    background: #f9fafb;
     padding: 32px;
 }
 
@@ -1066,6 +856,13 @@
     width: 100%;
 }
 
+/* ---- Séparateur slideshow (span toutes colonnes) ---- */
+.resto-cards-grid-break {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 8px 0;
+}
+
 /* ---- Carte restaurant ---- */
 .resto-card {
     background: #ffffff;
@@ -1121,13 +918,13 @@
     padding: 3px 10px;
     border-radius: 4px;
     color: #fff;
-    background: #c0392b;
+    background: #f26522;
 }
 
 .resto-badge.cat-entrees      { background: #27ae60; }
 .resto-badge.cat-mets         { background: #2980b9; }
 .resto-badge.cat-desserts     { background: #8e44ad; }
-.resto-badge.cat-vins         { background: #c0392b; }
+.resto-badge.cat-vins         { background: #f26522; }
 .resto-badge.cat-toutes       { background: #f26522; }
 
 .resto-card-rating {
@@ -1147,7 +944,7 @@
     position: absolute;
     bottom: 10px;
     left: 12px;
-    background: #c0392b;
+    background: #f26522;
     color: #ffffff;
     font-size: 15px;
     font-weight: 900;
@@ -1235,7 +1032,7 @@
     align-items: center;
     gap: 6px;
     padding: 8px 16px;
-    background: #c0392b;
+    background: #1e88e5;
     color: #ffffff;
     border: none;
     border-radius: 6px;
@@ -1248,12 +1045,13 @@
     text-decoration: none;
     transition: all 0.25s ease;
     white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(30,136,229,0.3);
 }
 
 .resto-card-reserve-btn:hover {
-    background: #a93226;
+    background: #1565c0;
     transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(192,57,43,0.45);
+    box-shadow: 0 4px 14px rgba(30,136,229,0.45);
 }
 
 /* ---- Message aucun résultat ---- */
@@ -1357,27 +1155,142 @@
    BOUTON ÉVÉNEMENTS (barre actions)
    ============================================================ */
 .resto-events-nav-btn {
-    background: linear-gradient(135deg, rgba(192,57,43,0.12), rgba(192,57,43,0.06));
-    color: #c0392b;
-    border: 1.5px solid rgba(192,57,43,0.45) !important;
+    background: #1e88e5;
+    color: #ffffff;
+    border: 1.5px solid #1e88e5 !important;
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    box-shadow: 0 3px 10px rgba(30,136,229,0.3);
 }
 
 .resto-events-nav-btn:hover {
-    background: linear-gradient(135deg, rgba(192,57,43,0.22), rgba(192,57,43,0.1));
-    border-color: #c0392b !important;
-    color: #a93226;
+    background: #1565c0;
+    border-color: #1565c0 !important;
+    color: #ffffff;
     transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(192,57,43,0.25);
+    box-shadow: 0 4px 16px rgba(30,136,229,0.4);
+}
+
+/* ============================================================
+   EN-TÊTE STANDARD DE SECTION (réutilisable : Events, Plans…)
+   ============================================================ */
+.resto-section-std-header {
+    position: relative;
+    background: #ffffff;
+    display: grid;
+    grid-template-columns: 90px 1fr 90px;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px 14px;
+    border-bottom: 1px solid rgba(10,22,40,0.1);
+}
+
+.resto-section-logo-left,
+.resto-section-logo-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo-wrapper-xs {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.85);
+    border: 2px solid rgba(10,22,40,0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 3px 14px rgba(0,0,0,0.1);
+    text-decoration: none;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.logo-wrapper-xs:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.18);
+}
+
+.logo-wrapper-xs img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.resto-section-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.resto-section-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #f26522;
+}
+
+.resto-section-title {
+    font-size: clamp(15px, 2vw, 22px);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #0a1628;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.resto-section-desc {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(10,22,40,0.65);
+    line-height: 1.55;
+    max-width: 520px;
+    margin: 0;
+}
+
+.resto-section-std-shimmer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #f26522, #f9a52c, #d4af37, #f9a52c, #f26522);
+    background-size: 300% 100%;
+    animation: resto-shimmer 3s linear infinite;
+}
+
+/* Responsive section std header */
+@media (max-width: 768px) {
+    .resto-section-std-header {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 18px 16px 16px;
+        gap: 12px;
+        text-align: center;
+        align-items: center;
+        justify-content: center;
+    }
+    .resto-section-center     { order: 1; flex: 0 0 100%; }
+    .resto-section-logo-left  { order: 2; flex: 1; flex-direction: row; justify-content: center; gap: 8px; }
+    .resto-section-logo-right { order: 2; flex: 1; flex-direction: row; justify-content: center; gap: 8px; }
+    .logo-wrapper-xs { width: 44px; height: 44px; }
 }
 
 /* ============================================================
    SECTION ÉVÉNEMENTS
    ============================================================ */
 .resto-events-section {
-    background: #f7f4f0;
+    background: #f9fafb;
     font-family: 'Montserrat', sans-serif;
     padding: 0 0 48px;
 }
@@ -1386,7 +1299,7 @@
 .resto-events-header {
     text-align: center;
     padding: 48px 32px 32px;
-    background: linear-gradient(180deg, #ede8df 0%, #f7f4f0 100%);
+    background: #ffffff;
     border-bottom: 1px solid rgba(10,22,40,0.08);
 }
 
@@ -1398,7 +1311,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1.5px;
-    color: #c0392b;
+    color: #f26522;
     margin-bottom: 12px;
 }
 
@@ -1489,21 +1402,21 @@
 }
 
 .resto-event-type-btn:hover {
-    border-color: #c0392b;
-    color: #c0392b;
-    background: rgba(192,57,43,0.06);
+    border-color: #1e88e5;
+    color: #1e88e5;
+    background: rgba(30,136,229,0.06);
     transform: translateY(-1px);
 }
 
 .resto-event-type-btn:hover i {
-    color: #c0392b;
+    color: #1e88e5;
 }
 
 .resto-event-type-btn.active {
-    background: #c0392b;
-    border-color: #c0392b;
+    background: #1e88e5;
+    border-color: #1e88e5;
     color: #ffffff;
-    box-shadow: 0 3px 12px rgba(192,57,43,0.38);
+    box-shadow: 0 3px 12px rgba(30,136,229,0.38);
 }
 
 .resto-event-type-btn.active i {
@@ -1563,7 +1476,7 @@
     position: absolute;
     top: 12px;
     right: 12px;
-    background: #c0392b;
+    background: #f26522;
     color: #ffffff;
     font-size: 10px;
     font-weight: 800;
@@ -1609,7 +1522,7 @@
 .resto-event-card-price {
     font-size: 15px;
     font-weight: 900;
-    color: #c0392b;
+    color: #f26522;
 }
 
 .resto-event-card-cta {
@@ -1617,7 +1530,7 @@
     align-items: center;
     gap: 6px;
     padding: 8px 16px;
-    background: linear-gradient(135deg, #c0392b, #e74c3c);
+    background: #1e88e5;
     color: #ffffff;
     border: none;
     border-radius: 6px;
@@ -1629,12 +1542,13 @@
     cursor: pointer;
     transition: all 0.22s ease;
     flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(30,136,229,0.3);
 }
 
 .resto-event-card-cta:hover {
-    background: linear-gradient(135deg, #a93226, #c0392b);
+    background: #1565c0;
     transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(192,57,43,0.4);
+    box-shadow: 0 4px 14px rgba(30,136,229,0.4);
 }
 
 /* ---- Aucun résultat ---- */
@@ -1674,7 +1588,7 @@
    SECTION PLANS GO NEXT LEVEL
    ============================================================ */
 .resto-plans-section {
-    background: linear-gradient(180deg, #0a1628 0%, #111d35 100%);
+    background: #f9fafb;
     font-family: 'Montserrat', sans-serif;
 }
 
@@ -1766,25 +1680,26 @@
 
 /* Carte plan */
 .resto-plan-card {
-    background: #0f1d33;
-    border: 1px solid rgba(255,255,255,0.08);
+    background: #ffffff;
+    border: 1px solid rgba(10,22,40,0.1);
     border-radius: 18px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     position: relative;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
 }
 
 .resto-plan-card:hover {
     transform: translateY(-6px);
-    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    box-shadow: 0 12px 36px rgba(30,136,229,0.15);
 }
 
 .resto-plan-card.featured {
-    background: linear-gradient(160deg, #1a2f50, #0f1d33);
-    border-color: #f26522;
-    box-shadow: 0 0 40px rgba(242,101,34,0.2);
+    background: linear-gradient(160deg, #e8f4fd, #f0f8ff);
+    border-color: #1e88e5;
+    box-shadow: 0 0 30px rgba(30,136,229,0.18);
     transform: translateY(-8px);
 }
 
@@ -1813,32 +1728,32 @@
 .resto-plan-header {
     padding: 40px 28px 24px;
     text-align: center;
-    border-bottom: 1px solid rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(10,22,40,0.08);
 }
 
 .resto-plan-icon {
     width: 54px;
     height: 54px;
     margin: 0 auto 14px;
-    background: rgba(242,101,34,0.12);
-    border: 1px solid rgba(242,101,34,0.3);
+    background: rgba(30,136,229,0.1);
+    border: 1px solid rgba(30,136,229,0.25);
     border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 22px;
-    color: #f26522;
+    color: #1e88e5;
 }
 
 .resto-plan-card.featured .resto-plan-icon {
-    background: rgba(242,101,34,0.22);
-    border-color: #f26522;
+    background: rgba(30,136,229,0.18);
+    border-color: #1e88e5;
 }
 
 .resto-plan-name {
     font-size: 18px;
     font-weight: 900;
-    color: #ffffff;
+    color: #0a1628;
     text-transform: uppercase;
     letter-spacing: 2px;
     margin-bottom: 12px;
@@ -1868,12 +1783,12 @@
 .resto-plan-period {
     font-size: 13px;
     font-weight: 600;
-    color: rgba(255,255,255,0.45);
+    color: rgba(10,22,40,0.45);
 }
 
 .resto-plan-tagline {
     font-size: 12px;
-    color: rgba(255,255,255,0.5);
+    color: rgba(10,22,40,0.5);
     margin: 0;
     line-height: 1.5;
 }
@@ -1895,7 +1810,7 @@
     gap: 10px;
     font-size: 12px;
     font-weight: 600;
-    color: rgba(255,255,255,0.75);
+    color: rgba(10,22,40,0.75);
 }
 
 .resto-plan-features li i.fa-check {
@@ -1909,7 +1824,7 @@
 }
 
 .resto-plan-feat-no i.fa-times {
-    color: #e74c3c;
+    color: #f9a52c;
     font-size: 11px;
     flex-shrink: 0;
 }
@@ -1932,37 +1847,39 @@
 }
 
 .resto-plan-cta.starter {
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.18);
-    color: #ffffff;
+    background: rgba(30,136,229,0.07);
+    border: 1.5px solid rgba(30,136,229,0.35);
+    color: #1e88e5;
 }
 
 .resto-plan-cta.starter:hover {
-    background: rgba(255,255,255,0.12);
-    border-color: rgba(255,255,255,0.35);
+    background: rgba(30,136,229,0.14);
+    border-color: #1e88e5;
+    transform: translateY(-1px);
 }
 
 .resto-plan-cta.pro {
-    background: linear-gradient(135deg, #e84c10, #f26522);
+    background: #1e88e5;
     color: #ffffff;
-    box-shadow: 0 6px 20px rgba(242,101,34,0.4);
+    box-shadow: 0 6px 20px rgba(30,136,229,0.35);
 }
 
 .resto-plan-cta.pro:hover {
-    background: linear-gradient(135deg, #d44010, #e55a1a);
+    background: #1565c0;
     transform: translateY(-1px);
-    box-shadow: 0 10px 28px rgba(242,101,34,0.55);
+    box-shadow: 0 10px 28px rgba(30,136,229,0.45);
 }
 
 .resto-plan-cta.premium {
-    background: rgba(212,175,55,0.12);
-    border: 1px solid rgba(212,175,55,0.4);
-    color: #d4af37;
+    background: rgba(30,136,229,0.12);
+    border: 1.5px solid rgba(30,136,229,0.45);
+    color: #1565c0;
 }
 
 .resto-plan-cta.premium:hover {
-    background: rgba(212,175,55,0.22);
-    border-color: #d4af37;
+    background: rgba(30,136,229,0.22);
+    border-color: #1e88e5;
+    color: #1e88e5;
     transform: translateY(-1px);
 }
 
@@ -1970,7 +1887,7 @@
 .resto-plans-footer {
     text-align: center;
     padding-top: 16px;
-    border-top: 1px solid rgba(255,255,255,0.07);
+    border-top: 1px solid rgba(10,22,40,0.08);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1980,7 +1897,7 @@
 
 .resto-plans-footer p {
     font-size: 12px;
-    color: rgba(255,255,255,0.38);
+    color: rgba(10,22,40,0.45);
     margin: 0;
 }
 
@@ -1989,21 +1906,21 @@
     align-items: center;
     gap: 8px;
     padding: 10px 24px;
-    background: transparent;
-    border: 1px solid rgba(242,101,34,0.4);
+    background: rgba(30,136,229,0.07);
+    border: 1.5px solid rgba(30,136,229,0.4);
     border-radius: 8px;
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    color: #f26522;
+    color: #1e88e5;
     text-decoration: none;
     transition: all 0.25s ease;
 }
 
 .resto-plans-contact:hover {
-    background: rgba(242,101,34,0.1);
-    border-color: #f26522;
+    background: rgba(30,136,229,0.15);
+    border-color: #1e88e5;
     transform: scale(1.02);
 }
 
@@ -2023,15 +1940,16 @@
    SECTION RÉSERVATION (ancre cible)
    ============================================================ */
 .resto-reservation-section {
-    background: #0a1628;
+    background: #ffffff;
     padding: 48px 32px;
     text-align: center;
+    border-top: 1px solid rgba(10,22,40,0.08);
 }
 
 .resto-reservation-section h3 {
     font-size: 22px;
     font-weight: 900;
-    color: #ffffff;
+    color: #0a1628;
     text-transform: uppercase;
     letter-spacing: 2px;
     margin: 0 0 10px;
@@ -2039,7 +1957,7 @@
 
 .resto-reservation-section p {
     font-size: 13px;
-    color: rgba(255,255,255,0.7);
+    color: rgba(10,22,40,0.6);
     margin: 0 0 28px;
 }
 
@@ -2056,9 +1974,9 @@
 .resto-reservation-form input[type="date"],
 .resto-reservation-form input[type="number"] {
     padding: 12px 16px;
-    border: 2px solid rgba(255,255,255,0.15);
-    background: rgba(255,255,255,0.08);
-    color: #ffffff;
+    border: 2px solid rgba(10,22,40,0.18);
+    background: #ffffff;
+    color: #0a1628;
     border-radius: 8px;
     font-family: 'Montserrat', sans-serif;
     font-size: 13px;
@@ -2070,18 +1988,18 @@
 }
 
 .resto-reservation-form select option {
-    background: #0a1628;
-    color: #ffffff;
+    background: #ffffff;
+    color: #0a1628;
 }
 
 .resto-reservation-form select:focus,
 .resto-reservation-form input:focus {
-    border-color: #f26522;
+    border-color: #1e88e5;
 }
 
 .resto-reservation-submit {
     padding: 12px 28px;
-    background: #c0392b;
+    background: #1e88e5;
     color: #ffffff;
     border: none;
     border-radius: 8px;
@@ -2099,9 +2017,9 @@
 }
 
 .resto-reservation-submit:hover {
-    background: #a93226;
+    background: #1565c0;
     transform: translateY(-1px);
-    box-shadow: 0 5px 18px rgba(192,57,43,0.5);
+    box-shadow: 0 5px 18px rgba(30,136,229,0.5);
 }
 
 /* ============================================================
