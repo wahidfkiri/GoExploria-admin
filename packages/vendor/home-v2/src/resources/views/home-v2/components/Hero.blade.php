@@ -159,6 +159,7 @@
         </div> -->
         
         {{-- Barre horizontale complète avec destinations + recherche --}}
+        @if(!($hideSearchBarV2 ?? false))
         <div class="search-bar-v2">
             <div class="search-bar-v2-container">
                 {{-- Globe Destinations --}}
@@ -274,6 +275,7 @@
                 </div>
             </div>
         </div>
+        @endif
         
     </div>
 </section>
