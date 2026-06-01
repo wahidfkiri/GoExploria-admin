@@ -270,7 +270,6 @@
                     <div class="tt-head">
                         <div>
                             <div class="tt-kicker">Actualités</div>
-                            <h2 class="tt-title">Carnet de voyage</h2>
                         </div>
                     </div>
                     <div class="tt-blog-grid">
@@ -294,6 +293,8 @@
                 </div>
             </section>
         @endif
+
+        @include('cms::web.fallback.partials.landing-working-hours')
 
         <section class="tt-section alt" id="contact">
             <div class="container">
