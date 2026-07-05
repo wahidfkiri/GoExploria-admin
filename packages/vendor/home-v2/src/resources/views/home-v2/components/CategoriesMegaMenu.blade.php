@@ -302,6 +302,7 @@ initCatMegaPanel('catMegaTriggerBusiness', 'catMegaPanelBusiness', 'catMegaViewA
 
 /* Sélection d'une catégorie dans un panel donné */
 function catMegaSelect(e, el, type) {
+    if (el.closest('.vmenu-inline-panel')) return;
     e.preventDefault();
     var panel = el.closest('.cat-mega-panel') || document.getElementById('catMegaPanel' + (type === 'tourisme' ? 'Tourisme' : 'Business'));
     if (!panel) return;
