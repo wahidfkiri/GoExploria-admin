@@ -392,7 +392,18 @@ Route::get('/contact',      fn() => view('home-v2.pages.contact'))->name('contac
 // repli sur la vue d'origine tant que la page n'y a pas été reprise.
 Route::get('/valeurs',      [App\Http\Controllers\SitePageController::class, 'valeurs'])->name('valeurs');
 Route::get('/inscription',  fn() => view('home-v2.pages.inscription'))->name('inscription');
-Route::get('/mon-compte',   fn() => redirect()->away('https://app.goexploriabusiness.com/register'))->name('mon-compte');
+// « Mon compte » (en-têtes et menus verticaux) : inscription des particuliers,
+// ou l'espace /app pour un particulier déjà connecté. Ancienne adresse en
+// repli si le paquet individuals n'est pas chargé.
+Route::get('/mon-compte', function () {
+    if (! \Illuminate\Support\Facades\Route::has('individuals.register')) {
+        return redirect()->away('https://app.goexploriabusiness.com/register');
+    }
+
+    return \Vendor\Individuals\Support\IndividualAccounts::isIndividual(auth()->user())
+        ? redirect()->route('app.home')
+        : redirect()->route('individuals.register');
+})->name('mon-compte');
 Route::get('/devis',        [DevisController::class, 'show'])->name('devis');
 Route::post('/confirm/devis',       [DevisController::class, 'submit'])->name('devis.submit');
 Route::post('/devis/paypal/capture-order', [DevisController::class, 'paypalCaptureOrder'])->name('devis.paypal.capture');
