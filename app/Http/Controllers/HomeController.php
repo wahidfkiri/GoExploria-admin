@@ -19,6 +19,11 @@ public function __construct()
 }
     public function index()
     {
+        // Les particuliers ont leur propre espace.
+        if (\Vendor\Individuals\Support\IndividualAccounts::isIndividual(auth()->user())) {
+            return redirect()->route('app.home');
+        }
+
         if(auth()->user()->hasRole('admin') || auth()->user()->hasRole('super-admin')) {
         // Récupérer les statistiques depuis la base de données
         $totalPays = Country::count();

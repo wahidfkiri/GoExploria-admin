@@ -347,6 +347,18 @@
                     {{ session('error') }}
                 </div>
             @endif
+            @if($errors->any())
+                <div class="alert alert-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ $errors->first() }}
+                </div>
+            @endif
+            @if(session('status'))
+                <div class="alert alert-success">
+                    <i class="fas fa-info-circle"></i>
+                    {{ session('status') }}
+                </div>
+            @endif
 
             <!-- Formulaire de Connexion -->
             <form id="loginForm" class="space-y-5">
@@ -410,35 +422,29 @@
             <div class="text-center mt-5">
                 <p class="text-gray-600 text-sm">
                     Pas encore de compte ? 
-                    <a href="{{ route('register') }}" class="text-blue-600 hover:text-blue-800 font-medium hover:underline">
+                    <a href="{{ route('individuals.register') }}" class="text-blue-600 hover:text-blue-800 font-medium hover:underline">
                         S'inscrire
                     </a>
                 </p>
             </div>
 
             <!-- Séparateur -->
-            <!-- <div class="my-6">
+            <div class="my-6">
                 <div class="flex items-center">
                     <div class="flex-grow border-t border-gray-300"></div>
                     <span class="mx-4 text-gray-500 text-xs">Ou continuer avec</span>
                     <div class="flex-grow border-t border-gray-300"></div>
                 </div>
-            </div> -->
+            </div>
 
-            <!-- Boutons sociaux -->
-            <!-- <div class="grid grid-cols-2 gap-3 mb-5">
-                <a href="{{ route('auth.google') }}" 
-                   class="social-btn flex items-center justify-center space-x-2">
+            <!-- Connexion Google (Facebook désactivé) -->
+            <div class="mb-5">
+                <a href="{{ route('auth.google') }}"
+                   class="social-btn flex items-center justify-center space-x-2 w-full">
                     <i class="fab fa-google text-red-500 text-sm"></i>
-                    <span class="text-sm">Google</span>
+                    <span class="text-sm">Continuer avec Google</span>
                 </a>
-                
-                <a href="{{ route('auth.facebook') }}" 
-                   class="social-btn flex items-center justify-center space-x-2">
-                    <i class="fab fa-facebook text-blue-600 text-sm"></i>
-                    <span class="text-sm">Facebook</span>
-                </a>
-            </div> -->
+            </div>
 
             <!-- Footer -->
             <div class="text-center pt-4 border-t border-gray-200">
