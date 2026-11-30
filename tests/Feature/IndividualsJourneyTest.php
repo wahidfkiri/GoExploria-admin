@@ -433,6 +433,13 @@ class IndividualsJourneyTest extends TestCase
         $this->assertAuthenticatedAs($marie->fresh());
     }
 
+    public function test_lien_mon_compte(): void
+    {
+        $this->get('/mon-compte')->assertRedirect(route('individuals.register'));
+        $this->inscrire();
+        $this->get('/mon-compte')->assertRedirect(route('app.home'));
+    }
+
     public function test_suppression_du_compte(): void
     {
         $marie = $this->inscrire();
