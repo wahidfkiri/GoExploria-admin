@@ -35,11 +35,17 @@ class AjaxAuthController extends Controller
 
         if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
-            
+
+            // Un particulier rejoint son espace /app (qui le renvoie à son
+            // étape d'inscription si elle n'est pas terminée).
+            $redirect = \Vendor\Individuals\Support\IndividualAccounts::isIndividual(Auth::user())
+                ? route('app.home')
+                : route('dashboard');
+
             return response()->json([
                 'success' => true,
                 'message' => 'Connexion réussie!',
-                'redirect' => route('dashboard')
+                'redirect' => $redirect
             ]);
         }
 

@@ -22,6 +22,8 @@ class SitemapController extends Controller
             ['loc' => url('/sitemaps/core.xml'), 'lastmod' => now()->toAtomString()],
             ['loc' => url('/sitemaps/destinations.xml'), 'lastmod' => now()->toAtomString()],
             ['loc' => url('/sitemaps/companies.xml'), 'lastmod' => now()->toAtomString()],
+            // Profils publics des particuliers et leurs articles (paquet individuals).
+            ['loc' => url('/sitemaps/individuals.xml'), 'lastmod' => now()->toAtomString()],
         ];
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

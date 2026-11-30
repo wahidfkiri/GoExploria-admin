@@ -161,11 +161,8 @@ Route::get('/home', function () {
 Route::post('/ajax-login', [AjaxAuthController::class, 'login'])->name('ajax.login');
 Route::post('/ajax/register', [AuthController::class, 'ajaxRegister'])->name('ajax.register');
 Route::get('/ajax-register', [AjaxAuthController::class, 'showRegisterForm'])->name('register');
-// Routes d'authentification sociale
-Route::get('/auth/google', [SocialAuthController::class, 'redirectToGoogle'])->name('auth.google');
-Route::get('/auth/google/callback', [SocialAuthController::class, 'handleGoogleCallback']);
-Route::get('/auth/facebook', [SocialAuthController::class, 'redirectToFacebook'])->name('auth.facebook');
-Route::get('/auth/facebook/callback', [SocialAuthController::class, 'handleFacebookCallback']);
+// Authentification sociale : Google est servi par le paquet individuals
+// (liaison de compte sécurisée). Facebook est désactivé.
 
 // Logout
 Route::post('/logout', function () {
@@ -439,5 +436,5 @@ Route::get('/forfaits-voyages', fn() => view('home-v2.pages.espace_forfaits.page
 // Chemins publics de destinations: amerique-du-nord/canada/quebec/...
 // La route est volontairement placée en dernier et rend une page seulement si le chemin correspond à une destination active.
 Route::get('/{destinationPath}', [DestinationPageController::class, 'hierarchyFromRoot'])
-    ->where('destinationPath', '^(?!.*\.(?:css|js|png|jpg|jpeg|gif|svg|ico|webp|map|json|xml)$)(?!(?:api|admin|cms|company|destination|destinations|landing|pages|categories|activites|contact|devis|valeurs|inscription|mon-compte|favoris|panier|sitemaps|sitemap\.xml|robots\.txt|health)(?:/|$)).+')
+    ->where('destinationPath', '^(?!.*\.(?:css|js|png|jpg|jpeg|gif|svg|ico|webp|map|json|xml)$)(?!(?:api|admin|app|auth|register|individuals|cms|company|destination|destinations|landing|pages|categories|activites|contact|devis|valeurs|inscription|mon-compte|favoris|panier|sitemaps|sitemap\.xml|robots\.txt|health)(?:/|$)).+')
     ->name('destinations.hierarchy-root');
