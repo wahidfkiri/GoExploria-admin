@@ -76,9 +76,14 @@ class FilArianeDestinations
      * Sans destination choisie, `racine()` n'ouvrait que les continents et
      * laissait tous les niveaux suivants verrouillés — le visiteur devait
      * redescendre la hiérarchie à chaque visite. Le public du site part du
-     * Québec : la chaîne y est donc posée d'emblée, telle qu'elle s'afficherait
-     * sur la page de la province (mêmes listes de frères à chaque niveau,
-     * mêmes niveaux inférieurs ouverts).
+     * Québec : la chaîne y est donc posée d'emblée, avec les mêmes listes de
+     * frères à chaque niveau et les mêmes niveaux inférieurs ouverts que sur la
+     * page de la province.
+     *
+     * Une différence, et une seule : aucun maillon n'est marqué « niveau
+     * affiché ». La pastille dorée dit « vous êtes ici » ; hors de la page de
+     * la destination elle mentirait. Les trois maillons restent donc de simples
+     * liens (voir `calculerDefaut`).
      *
      * ⚠ Repli sur `racine()` dès que cette destination manque, est désactivée
      * ou que la base ne répond pas : l'accueil doit s'afficher dans tous les
@@ -123,6 +128,20 @@ class FilArianeDestinations
            l'accueil finirait par diverger de celui des pages. */
         $niveaux = app(TravelDestinationController::class)
             ->buildBreadcrumbLevels($entite);
+
+        /* AUCUNE pastille dorée hors de la page de la destination. Ici la
+           chaîne est un point de départ proposé, pas la position du visiteur :
+           la marque « niveau affiché » serait un contresens sur l'accueil ou
+           sur la page d'un continent. On l'enlève donc du maillon — qui
+           redevient un lien cliquable vers sa page — et de l'option cochée
+           dans sa liste déroulante. */
+        foreach ($niveaux as $i => $niveau) {
+            $niveaux[$i]['courant'] = false;
+
+            foreach ($niveau['options'] as $j => $option) {
+                $niveaux[$i]['options'][$j]['actuel'] = false;
+            }
+        }
 
         /* ⚠ On ne met en cache QUE le succès. `Cache::remember` enregistrait
            aussi le tableau vide : un échec passager — base injoignable le
