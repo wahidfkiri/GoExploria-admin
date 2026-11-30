@@ -54,7 +54,7 @@ body.gx{margin:0;font-family:'Montserrat',system-ui,-apple-system,'Segoe UI',san
 /* ========== Inscription ========== */
 .gx-auth{min-height:100vh;display:grid;grid-template-columns:minmax(320px,44%) 1fr}
 .gx-auth-aside{position:relative;background:radial-gradient(1200px 600px at -10% -10%,#2c4a78 0,transparent 60%),linear-gradient(160deg,#13213a,#1a2942 55%,#0f1a2d);color:#e9eef7;padding:2.2rem 2.4rem;display:flex;flex-direction:column;overflow:hidden}
-.gx-auth-aside .gx-logo img{height:46px;background:#fff;border-radius:10px;padding:6px 10px}
+.gx-auth-aside .gx-logo img{height:100px;width:auto;background:#fff;border-radius:14px;padding:8px 14px}
 .gx-auth-aside h1{color:#fff;font-size:clamp(1.5rem,2.4vw,2.1rem);margin:2rem 0 .6rem}
 .gx-auth-aside h1 span{color:var(--gx-gold)}
 .gx-auth-aside p.lead{color:#c3cee0;max-width:30rem}
