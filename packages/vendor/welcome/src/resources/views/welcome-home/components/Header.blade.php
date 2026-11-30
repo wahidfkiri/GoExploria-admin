@@ -102,7 +102,14 @@
                     </li>
                     <li><a href="{{ route('contact') }}">CONTACTEZ NOUS</a></li>
                     {{-- Inscription des particuliers (paquet individuals) ; un particulier déjà connecté va à son espace. --}}
-                    @php $gxCompteUrl = \Vendor\Individuals\Support\IndividualAccounts::isIndividual(auth()->user()) ? route('app.home') : route('individuals.register'); @endphp
+                    {{-- Repli sur l'ancien lien si le paquet n'est pas chargé (cache de routes périmé, déploiement incomplet). --}}
+                    @php
+                        $gxCompteUrl = route('mon-compte');
+                        if (\Illuminate\Support\Facades\Route::has('individuals.register')) {
+                            $gxCompteUrl = \Vendor\Individuals\Support\IndividualAccounts::isIndividual(auth()->user())
+                                ? route('app.home') : route('individuals.register');
+                        }
+                    @endphp
                     <li><a href="{{ $gxCompteUrl }}" class="nav-account-icon" title="{{ __('home-v2.common.account') }}" aria-label="{{ __('home-v2.common.account') }}"><i class="fas fa-user-circle"></i>Activer Mon Compte</a></li>
                 </ul>
             </div>

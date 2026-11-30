@@ -422,12 +422,13 @@
             <div class="text-center mt-5">
                 <p class="text-gray-600 text-sm">
                     Pas encore de compte ? 
-                    <a href="{{ route('individuals.register') }}" class="text-blue-600 hover:text-blue-800 font-medium hover:underline">
+                    <a href="{{ \Illuminate\Support\Facades\Route::has('individuals.register') ? route('individuals.register') : route('register') }}" class="text-blue-600 hover:text-blue-800 font-medium hover:underline">
                         S'inscrire
                     </a>
                 </p>
             </div>
 
+            @if (\Illuminate\Support\Facades\Route::has('auth.google'))
             <!-- Séparateur -->
             <div class="my-6">
                 <div class="flex items-center">
@@ -445,6 +446,7 @@
                     <span class="text-sm">Continuer avec Google</span>
                 </a>
             </div>
+            @endif
 
             <!-- Footer -->
             <div class="text-center pt-4 border-t border-gray-200">
