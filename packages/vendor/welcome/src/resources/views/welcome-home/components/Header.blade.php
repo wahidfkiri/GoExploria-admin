@@ -101,7 +101,9 @@
                         <a href="#section-nos-plans" id="plansMenuTrigger">{{ __('home-v2.header.menu.plans') }}</a>
                     </li>
                     <li><a href="{{ route('contact') }}">CONTACTEZ NOUS</a></li>
-                    <li><a href="{{ route('mon-compte') }}" class="nav-account-icon" title="{{ __('home-v2.common.account') }}" aria-label="{{ __('home-v2.common.account') }}"><i class="fas fa-user-circle"></i>Activer Mon Compte</a></li>
+                    {{-- Inscription des particuliers (paquet individuals) ; un particulier déjà connecté va à son espace. --}}
+                    @php $gxCompteUrl = \Vendor\Individuals\Support\IndividualAccounts::isIndividual(auth()->user()) ? route('app.home') : route('individuals.register'); @endphp
+                    <li><a href="{{ $gxCompteUrl }}" class="nav-account-icon" title="{{ __('home-v2.common.account') }}" aria-label="{{ __('home-v2.common.account') }}"><i class="fas fa-user-circle"></i>Activer Mon Compte</a></li>
                 </ul>
             </div>
             
