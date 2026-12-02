@@ -104,7 +104,8 @@
     }
     .ta-map-popup .leaflet-popup-tip { background: #111827; border: 1px solid rgba(255,255,255,0.12); }
     .ta-map-popup .leaflet-popup-content { margin: 0; width: 280px !important; }
-    .ta-map-popup .leaflet-popup-close-button { color: #8A95A8 !important; top: 8px !important; right: 8px !important; font-size: 1.2rem !important; z-index: 2; }
+    /* Le bouton de fermeture est style par /css/gx-carte-popup.css
+       (pastille rouge, x blanc) : ne pas le repeindre ici. */
     .ta-map-popup .map-popup__video { height: 160px; overflow: hidden; background: #000; }
     .ta-map-popup .map-popup__video iframe { width: 100%; height: 100%; border: 0; }
     .ta-map-popup .map-popup__body { padding: 14px 16px; }

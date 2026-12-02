@@ -1163,7 +1163,8 @@ a.poi-card .poi-lien { display: inline-flex; align-items: center; gap: 6px; font
 .map-popup-wrapper .leaflet-popup-content-wrapper{background:var(--card-bg);color:var(--fg);border-radius:var(--radius-md);overflow:hidden;padding:0;}
 .map-popup-wrapper .leaflet-popup-tip{background:var(--card-bg);}
 .map-popup-wrapper .leaflet-popup-content{margin:0;width:280px !important;}
-.map-popup-wrapper .leaflet-popup-close-button{color:var(--fg-soft) !important;top:8px !important;right:8px !important;z-index:2;}
+/* Le bouton de fermeture est style par /css/gx-carte-popup.css
+   (pastille rouge, x blanc) : ne pas le repeindre ici. */
 .map-popup__video{height:160px;overflow:hidden;background:#000;}
 .map-popup__video iframe{width:100%;height:100%;border:0;display:block;}
 .map-popup__body{padding:14px 16px;}

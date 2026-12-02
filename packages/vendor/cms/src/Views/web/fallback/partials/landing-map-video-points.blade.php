@@ -434,6 +434,7 @@
     @once
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+        <link rel="stylesheet" href="/css/gx-carte-popup.css">
         <style>
             :root {
               --td-navy: #0A0E1A; --td-navy-2: #111827; --td-amber: #F5A623; --td-amber-dark: #D4891A;
@@ -520,7 +521,8 @@
             .map-popup-wrapper .leaflet-popup-content-wrapper{background:var(--td-card-bg);color:var(--td-sand);border-radius:var(--td-radius-sm);box-shadow:var(--td-shadow);border:1px solid var(--td-glass-border);padding:0;overflow:hidden}
             .map-popup-wrapper .leaflet-popup-tip{background:var(--td-card-bg);border:1px solid var(--td-glass-border)}
             .map-popup-wrapper .leaflet-popup-content{margin:0;width:280px!important}
-            .map-popup-wrapper .leaflet-popup-close-button{color:var(--td-text-muted)!important;top:8px!important;right:8px!important;font-size:1.2rem!important;z-index:2}
+            /* Le bouton de fermeture est style par /css/gx-carte-popup.css
+               (pastille rouge, x blanc) : ne pas le repeindre ici. */
             .map-popup__body{padding:14px 16px}
             .map-popup__title{font-size:0.95rem;font-weight:600;margin-bottom:6px;color:var(--td-sand)}
             .map-popup__desc{font-size:0.8rem;color:var(--td-text-muted);line-height:1.5;margin-bottom:10px}
