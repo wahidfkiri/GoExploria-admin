@@ -35,7 +35,7 @@
         /* `false` = chemin RELATIF. En absolu, route() reprend l'adresse
            configurée du serveur (prod.goexploriabusiness.com en production) et
            les liens sortaient du domaine public. */
-        return $slug !== '' ? route('travel-destination.show', ['type' => $type, 'slug' => $slug], false) : null;
+        return $slug !== '' ? \Vendor\TravelDestination\Support\UrlDestination::pour($type, $entite) : null;
     };
 @endphp
 

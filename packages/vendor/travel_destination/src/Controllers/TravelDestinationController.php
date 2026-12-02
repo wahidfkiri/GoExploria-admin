@@ -27,6 +27,8 @@ class TravelDestinationController extends Controller
         'regions' => 'region',
         'city' => 'city',
         'cities' => 'city',
+        'ville' => 'city',
+        'villes' => 'city',
         'secteur' => 'secteur',
         'secteurs' => 'secteur',
         'arrondissement' => 'arrondissement',
@@ -199,6 +201,59 @@ class TravelDestinationController extends Controller
         } catch (\Throwable $e) {
             return $repli;
         }
+    }
+
+    /**
+     * Adresse canonique /travel-destination/{type}/{id}/{slug}.
+     * Le slug et l'alias de type ne servent qu'à la lisibilité : s'ils ne
+     * correspondent pas à l'adresse canonique, on y redirige (301).
+     */
+    public function showParId(Request $request, $type, $id, $slug = null)
+    {
+        $normalizedType = $this->typeMap[$type] ?? null;
+        $classe = $normalizedType ? ($this->typeModelMap[$normalizedType] ?? null) : null;
+        $entity = $classe ? $classe::query()->find((int) $id) : null;
+
+        if (! $entity) {
+            abort(404);
+        }
+
+        $canonique = \Vendor\TravelDestination\Support\UrlDestination::pour($normalizedType, $entity, false);
+        $actuel = '/' . ltrim($request->path(), '/');
+        if ($canonique && rawurldecode($actuel) !== rawurldecode($canonique)) {
+            return $this->redirigerVers($request, $canonique);
+        }
+
+        // Le rendu existant résout la destination par identifiant.
+        return $this->show($normalizedType, (string) $entity->id);
+    }
+
+    /**
+     * Ancien format /travel-destination/{type}/{slug ou code}[/{slug2}] :
+     * redirection permanente vers l'adresse canonique avec identifiant.
+     */
+    public function ancienneAdresse(Request $request, $type, $slug, $slug2 = null)
+    {
+        $normalizedType = $this->typeMap[$type] ?? null;
+        $entity = $normalizedType ? $this->loadEntity($normalizedType, rawurldecode((string) $slug)) : null;
+
+        if (! $entity) {
+            abort(404);
+        }
+
+        $canonique = \Vendor\TravelDestination\Support\UrlDestination::pour($normalizedType, $entity, false);
+        if (! $canonique) {
+            abort(404);
+        }
+
+        return $this->redirigerVers($request, $canonique);
+    }
+
+    private function redirigerVers(Request $request, string $chemin)
+    {
+        $requete = $request->getQueryString();
+
+        return redirect()->to(url($chemin) . ($requete ? '?' . $requete : ''), 301);
     }
 
     public function show($type, $slug)
@@ -434,7 +489,7 @@ class TravelDestinationController extends Controller
     public function activitiesMenu()
     {
         $vue = 'travel-destination::landing.partials.activities-mega-menu-content';
-        $cle = 'travel-destination.activities-menu.v2.' . (@filemtime(view()->getFinder()->find($vue)) ?: '0');
+        $cle = 'travel-destination.activities-menu.v3.' . (@filemtime(view()->getFinder()->find($vue)) ?: '0');
 
         $html = \Illuminate\Support\Facades\Cache::remember($cle, 600, fn () => $this->compacterHtml(view($vue)->render()));
 
@@ -456,7 +511,7 @@ class TravelDestinationController extends Controller
     public function destinationsMenu()
     {
         $vue = 'travel-destination::landing.partials.destinations-menu-content';
-        $cle = 'travel-destination.destinations-menu.v2.' . (@filemtime(view()->getFinder()->find($vue)) ?: '0');
+        $cle = 'travel-destination.destinations-menu.v3.' . (@filemtime(view()->getFinder()->find($vue)) ?: '0');
 
         $html = \Illuminate\Support\Facades\Cache::remember($cle, 600, fn () => $this->compacterHtml(view($vue)->render()));
 
@@ -997,9 +1052,7 @@ class TravelDestinationController extends Controller
             $courant = $suivantParent;
         }
 
-        $lien = fn ($type, $e) => route('travel-destination.show', [
-            'type' => $type, 'slug' => $this->entitySlug($e),
-        ], false);
+        $lien = fn ($type, $e) => \Vendor\TravelDestination\Support\UrlDestination::pour($type, $e, false);
 
         $niveaux = [];
         foreach ($chaine as $i => $maillon) {
@@ -1173,7 +1226,7 @@ class TravelDestinationController extends Controller
                 if ($entity->continent) {
                     $breadcrumb->push([
                         'label' => $entity->continent->name,
-                        'url' => route('travel-destination.show', ['type' => 'continent', 'slug' => $this->entitySlug($entity->continent)]),
+                        'url' => \Vendor\TravelDestination\Support\UrlDestination::pour('continent', $entity->continent),
                     ]);
                 }
                 $breadcrumb->push(['label' => $entity->name, 'url' => null]);
@@ -1185,12 +1238,12 @@ class TravelDestinationController extends Controller
                     if ($country->continent) {
                         $breadcrumb->push([
                             'label' => $country->continent->name,
-                            'url' => route('travel-destination.show', ['type' => 'continent', 'slug' => $country->continent->slug ?? $country->continent->id]),
+                            'url' => \Vendor\TravelDestination\Support\UrlDestination::pour('continent', $country->continent),
                         ]);
                     }
                     $breadcrumb->push([
                         'label' => $country->name,
-                        'url' => route('travel-destination.show', ['type' => 'country', 'slug' => $this->entitySlug($country)]),
+                        'url' => \Vendor\TravelDestination\Support\UrlDestination::pour('country', $country),
                     ]);
                 }
                 $breadcrumb->push(['label' => $entity->name, 'url' => null]);
@@ -1282,10 +1335,7 @@ class TravelDestinationController extends Controller
             $classe = class_basename($parent);
             $chain->prepend([
                 'label' => $parent->name,
-                'url'   => route('travel-destination.show', [
-                    'type' => $types[$classe] ?? strtolower($classe),
-                    'slug' => $classe === 'Continent' ? ($parent->slug ?? $parent->id) : $this->entitySlug($parent),
-                ]),
+                'url'   => \Vendor\TravelDestination\Support\UrlDestination::pour($types[$classe] ?? strtolower($classe), $parent),
             ]);
             $courant = $parent;
         }

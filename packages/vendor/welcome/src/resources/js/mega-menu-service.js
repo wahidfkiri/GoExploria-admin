@@ -136,7 +136,15 @@ class MegaMenuService {
             return `/company/${destination.id}/${slug || ('etablissement-' + destination.id)}`;
         }
 
-        return `/travel-destination/${type}/${slug}`;
+        // Pages de destination : /travel-destination/{type}/{id}/{slug}
+        // (l'ancien format sans identifiant est redirigé en 301 par le site).
+        const segment = type === 'ville' ? 'city' : type;
+        if (destination.id) {
+            const lisible = this.slugify(destination.slug || destination.name || '') || 'destination';
+            return `/travel-destination/${segment}/${encodeURIComponent(destination.id)}/${lisible}`;
+        }
+
+        return `/travel-destination/${segment}/${slug}`;
     }
 
     slugify(value) {

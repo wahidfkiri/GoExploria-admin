@@ -111,7 +111,8 @@ class FilArianeDestinations
             return [];
         }
 
-        $cle = 'travel-destination.fil-defaut.v1.' . $type . '.' . $slug;
+        // v2 : adresses /travel-destination/{type}/{id}/{slug} (UrlDestination).
+        $cle = 'travel-destination.fil-defaut.v2.' . $type . '.' . $slug;
         $enCache = Cache::get($cle);
         if (is_array($enCache) && $enCache !== []) {
             return $enCache;
@@ -229,7 +230,8 @@ class FilArianeDestinations
 
     private static function calculer(int $plafond, int $minutes): array
     {
-        return Cache::remember('travel-destination.fil-racine.v2.' . $plafond, $minutes * 60, function () use ($plafond) {
+        // v3 : adresses avec identifiant (UrlDestination) ; l'ancien cache est ignoré.
+        return Cache::remember('travel-destination.fil-racine.v3.' . $plafond, $minutes * 60, function () use ($plafond) {
             if (! Route::has('travel-destination.show')) {
                 return [];
             }
@@ -283,14 +285,7 @@ class FilArianeDestinations
                     'tronque'    => $entites->count() > $plafond,
                     'options'    => $entites->take($plafond)->map(fn ($e) => [
                         'label'  => $e->name,
-                        'url'    => route('travel-destination.show', [
-                            'type' => $type,
-                            // Le slug est vide en base pour plusieurs niveaux ;
-                            // le site sait résoudre un nom normalisé.
-                            'slug' => trim((string) ($e->slug ?? '')) !== ''
-                                ? $e->slug
-                                : \Illuminate\Support\Str::slug((string) $e->name),
-                        ], false),
+                        'url'    => UrlDestination::pour($type, $e),
                         'actuel' => false,
                     ])->values()->all(),
                 ];

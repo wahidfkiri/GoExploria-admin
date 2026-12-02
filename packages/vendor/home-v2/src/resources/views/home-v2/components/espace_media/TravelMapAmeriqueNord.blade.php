@@ -254,7 +254,7 @@ function taNaInitMap() {
     var childEntities = {!! json_encode($naChildEntities->map(function ($ce) {
             $typeName = strtolower(class_basename($ce));
             $zMap = ['continent' => 3, 'country' => 5, 'province' => 7, 'region' => 9, 'secteur' => 10, 'ville' => 11, 'city' => 11, 'arrondissement' => 13, 'quartier' => 14];
-            return ['name' => $ce->name, 'slug' => $ce->slug ?? (string) $ce->id, 'type' => class_basename($ce), 'latitude' => $ce->latitude ? (float) $ce->latitude : null, 'longitude' => $ce->longitude ? (float) $ce->longitude : null, 'zoom' => $zMap[$typeName] ?? 10];
+            return ['name' => $ce->name, 'slug' => $ce->slug ?? (string) $ce->id, 'url' => \Vendor\TravelDestination\Support\UrlDestination::pour(null, $ce, false), 'type' => class_basename($ce), 'latitude' => $ce->latitude ? (float) $ce->latitude : null, 'longitude' => $ce->longitude ? (float) $ce->longitude : null, 'zoom' => $zMap[$typeName] ?? 10];
         })->values(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!};
     var mapCategories = {!! json_encode($naMapCategories->keyBy('slug')->map(function ($mc) {
             return ['name' => $mc->name, 'icon_class' => $mc->icon_class, 'color' => $mc->color, 'image' => $mc->image];
@@ -411,7 +411,7 @@ function taNaInitMap() {
                     iconSize: [32, 32], iconAnchor: [16, 32]
                 })
             }).addTo(markersLayer);
-            marker.bindPopup('<strong>' + ce.name + '</strong><br><a href="/travel-destination/' + (childType || 'country') + '/' + ce.slug + '" style="color:#F5A623">Voir les détails</a>', { className: 'ta-map-popup' });
+            marker.bindPopup('<strong>' + ce.name + '</strong><br><a href="' + (ce.url || ('/travel-destination/' + (childType || 'country') + '/' + ce.slug)) + '" style="color:#F5A623">Voir les détails</a>', { className: 'ta-map-popup' });
             taNaOuvrirPopupAuSurvol(marker);
             bounds.push([ce.latitude, ce.longitude]);
         });

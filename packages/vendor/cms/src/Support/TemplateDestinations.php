@@ -312,22 +312,20 @@ class TemplateDestinations extends TemplateGrid
     }
 
     /**
-     * Page publique de la destination.
+     * Page publique de la destination : /travel-destination/{type}/{id}/{slug}.
      *
-     * ⚠ Le segment de type est celui du SITE (« city » pour une ville), et
-     * l'identifiant est le `code` quand il existe — c'est ce que résout
-     * DestinationService::getVille(), qui retombe sur l'id pour une valeur
-     * numérique.
+     * ⚠ Le segment de type est celui du SITE (« city » pour une ville).
+     * Source unique : Vendor\TravelDestination\Support\UrlDestination.
      */
     protected function lien(string $type, $entite): ?string
     {
-        $identifiant = trim((string) ($entite->code ?? '')) ?: (string) $entite->id;
-
-        if ($identifiant === '') {
-            return null;
+        if (class_exists(\Vendor\TravelDestination\Support\UrlDestination::class)) {
+            return \Vendor\TravelDestination\Support\UrlDestination::pour($type, $entite);
         }
 
-        return '/travel-destination/' . $type . '/' . rawurlencode($identifiant);
+        $identifiant = trim((string) ($entite->code ?? '')) ?: (string) $entite->id;
+
+        return $identifiant === '' ? null : '/travel-destination/' . $type . '/' . rawurlencode($identifiant);
     }
 
     /**

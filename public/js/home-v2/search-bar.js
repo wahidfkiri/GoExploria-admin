@@ -298,14 +298,22 @@ class SearchBarV2 {
 
     getDestinationUrl(dest) {
         var slug = dest.slug || this.slugify(dest.name || '');
+        // Pages de destination : /travel-destination/{type}/{id}/{slug}
+        // (l'ancien format sans identifiant est redirigé en 301 par le site).
+        var destination = function (type) {
+            var lisible = this.slugify(dest.slug || dest.name || '') || 'destination';
+            return dest.id
+                ? '/travel-destination/' + type + '/' + encodeURIComponent(dest.id) + '/' + lisible
+                : '/travel-destination/' + type + '/' + slug;
+        }.bind(this);
         switch (dest.type) {
-            case 'continent': return '/travel-destination/continent/' + slug;
-            case 'country': return '/travel-destination/country/' + slug;
-            case 'province': return '/travel-destination/province/' + slug;
-            case 'region': return '/travel-destination/region/' + slug;
-            case 'ville': return '/travel-destination/city/' + slug;
+            case 'continent': return destination('continent');
+            case 'country': return destination('country');
+            case 'province': return destination('province');
+            case 'region': return destination('region');
+            case 'ville': return destination('city');
             case 'etablissement': return '/company/' + dest.id + '/' + (slug || ('etablissement-' + dest.id));
-            case 'secteur': return '/travel-destination/secteur/' + slug;
+            case 'secteur': return destination('secteur');
             case 'activity': return '/activity/' + slug;
             // Page d'une categorie (route `category.show`).
             case 'category': return '/categories/' + slug;

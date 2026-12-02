@@ -703,7 +703,8 @@
 
       /* ⚠ Pour les DESTINATIONS, on n'utilise PAS le champ `url` de l'API :
          il pointe vers l'ancienne arborescence (/amerique-du-nord/canada).
-         Les pages de destination sont /travel-destination/{type}/{slug}.
+         Les pages de destination sont /travel-destination/{type}/{id}/{slug}
+         (l'ancien /travel-destination/{type}/{slug} est redirigé en 301).
          Établissements et activités gardent le `url` de l'API, correct
          (/company/{id}/{slug}, /activity/{slug}). */
       // Chemin relatif : en absolu, url() reprend l'adresse configurée du
@@ -721,8 +722,9 @@
         var type = TYPE_DESTINATION[groupe];
         if (!type) { return it.url || '#'; }
         // Slug vide en base : même repli que le menu Destinations (nom normalisé).
-        var slug = it.slug || slugifier(it.name);
-        return slug ? BASE_DESTINATION + '/' + type + '/' + encodeURIComponent(slug) : '#';
+        var slug = slugifier(it.slug || it.name) || 'destination';
+        if (it.id) { return BASE_DESTINATION + '/' + type + '/' + encodeURIComponent(it.id) + '/' + slug; }
+        return (it.slug || it.name) ? BASE_DESTINATION + '/' + type + '/' + encodeURIComponent(it.slug || slug) : '#';
       };
 
       var echapper = function (valeur) {

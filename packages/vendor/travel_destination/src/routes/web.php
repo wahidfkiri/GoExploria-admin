@@ -36,7 +36,18 @@ Route::prefix('travel-destination')->group(function () {
         ->name('travel-destination.children')
         ->whereIn('type', ['continent', 'continents', 'country', 'countries', 'province', 'provinces', 'region', 'regions', 'city', 'cities', 'secteur', 'secteurs', 'arrondissement', 'arrondissements', 'quartier', 'quartiers']);
 
-    Route::get('/{type}/{slug}/{slug2?}', [TravelDestinationController::class, 'show'])
+    // Adresse canonique : /travel-destination/{type}/{id}/{slug}
+    // (UrlDestination::pour). Slug absent ou différent → 301 vers la bonne.
+    Route::get('/{type}/{id}/{slug?}', [TravelDestinationController::class, 'showParId'])
         ->name('travel-destination.show')
-        ->whereIn('type', ['continent', 'continents', 'country', 'countries', 'province', 'provinces', 'region', 'regions', 'city', 'cities', 'secteur', 'secteurs', 'arrondissement', 'arrondissements', 'quartier', 'quartiers']);
+        ->whereNumber('id')
+        ->where('slug', '[A-Za-z0-9\-_]+')
+        ->whereIn('type', ['continent', 'continents', 'country', 'countries', 'province', 'provinces', 'region', 'regions', 'city', 'cities', 'ville', 'villes', 'secteur', 'secteurs', 'arrondissement', 'arrondissements', 'quartier', 'quartiers']);
+
+    // Ancien format /travel-destination/{type}/{slug ou code}[/{slug2}] :
+    // la destination est retrouvée puis redirigée en 301 vers l'adresse canonique,
+    // pour que les liens déjà publiés (pages enregistrées, e-mails, moteurs) restent valides.
+    Route::get('/{type}/{slug}/{slug2?}', [TravelDestinationController::class, 'ancienneAdresse'])
+        ->name('travel-destination.legacy')
+        ->whereIn('type', ['continent', 'continents', 'country', 'countries', 'province', 'provinces', 'region', 'regions', 'city', 'cities', 'ville', 'villes', 'secteur', 'secteurs', 'arrondissement', 'arrondissements', 'quartier', 'quartiers']);
 });
