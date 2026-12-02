@@ -41,14 +41,7 @@
 
     /* Le slug est vide en base pour plusieurs niveaux ; le site sait résoudre
        un nom normalisé (voir TravelDestinationController@loadEntity). */
-    $lien = function (string $type, $destination) {
-        $slug = trim((string) ($destination->slug ?? ''));
-
-        return route('travel-destination.show', [
-            'type' => $type,
-            'slug' => $slug !== '' ? $slug : Str::slug((string) $destination->name),
-        ], false);
-    };
+    $lien = fn (string $type, $destination) => \Vendor\TravelDestination\Support\UrlDestination::pour($type, $destination);
 
     $adresseNiveau = fn (?string $type) => route('travel-destination.index', array_filter([
         'niveau' => $type,

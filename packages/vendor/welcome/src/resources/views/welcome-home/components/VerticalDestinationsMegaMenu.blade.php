@@ -36,7 +36,7 @@
                 $continentImage = $continent->image
                     ? (Str::startsWith($continent->image, 'http') ? $continent->image : asset('storage/' . $continent->image))
                     : 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400';
-                $continentUrl = url('/travel-destination/continent/' . Str::slug($continent->name));
+                $continentUrl = \Vendor\TravelDestination\Support\UrlDestination::pour('continent', $continent);
             @endphp
             <div class="vmenu-dest-section" data-id="{{ $continent->id }}" data-type="continent">
                 <div class="vmenu-dest-section-header" data-toggle>
@@ -58,7 +58,7 @@
                             $countryImage = $country->image
                                 ? (Str::startsWith($country->image, 'http') ? $country->image : asset('storage/' . $country->image))
                                 : 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=400';
-                            $countryUrl = url('/travel-destination/country/' . Str::slug($country->name));
+                            $countryUrl = \Vendor\TravelDestination\Support\UrlDestination::pour('country', $country);
                             $countryProvinces = $country->provinces->take(10);
                         @endphp
                         <div class="vmenu-dest-subsection" data-type="country">
@@ -86,7 +86,7 @@
                                         $provinceImage = $province->image
                                             ? (Str::startsWith($province->image, 'http') ? $province->image : asset('storage/' . $province->image))
                                             : 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400';
-                                        $provinceUrl = url('/travel-destination/province/' . Str::slug($province->name));
+                                        $provinceUrl = \Vendor\TravelDestination\Support\UrlDestination::pour('province', $province);
                                     @endphp
                                     <a href="{{ $provinceUrl }}" class="vmenu-dest-item vmenu-dest-item--sub">
                                         <img src="{{ $provinceImage }}" alt="{{ $province->name }}" class="vmenu-dest-item-image" loading="lazy">

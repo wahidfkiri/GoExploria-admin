@@ -465,24 +465,14 @@ class ActivitesParDestination
     }
 
     /**
-     * Page publique d'une destination : /travel-destination/{segment}/{code}.
-     *
-     * L'identifiant est le `code` quand il existe — c'est ce que résout
-     * DestinationService, qui retombe sur l'id pour une valeur numérique.
+     * Page publique d'une destination : /travel-destination/{segment}/{id}/{slug}
+     * (source unique : UrlDestination).
      */
     protected static function lienDestination($destination, string $niveau): ?string
     {
         $segment = static::NIVEAUX[$niveau]['segment'] ?? null;
 
-        if ($segment === null) {
-            return null;
-        }
-
-        $identifiant = trim((string) ($destination->code ?? '')) ?: (string) $destination->id;
-
-        return $identifiant === ''
-            ? null
-            : '/travel-destination/' . $segment . '/' . rawurlencode($identifiant);
+        return $segment === null ? null : UrlDestination::pour($segment, $destination);
     }
 
     /** Page publique d'une catégorie : /categories/{slug}. */

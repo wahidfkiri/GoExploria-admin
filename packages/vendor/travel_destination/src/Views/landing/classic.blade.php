@@ -58,7 +58,7 @@
             @if(isset($childEntities) && $childEntities->count() > 0)
               <div class="nav__mega">
                 @foreach($childEntities as $ce)
-                  <a href="{{ route('travel-destination.show', ['type' => $childType, 'slug' => $ce->slug ?? $ce->id, 'slug2' => Str::slug($ce->name ?? $ce->id)]) }}" class="nav__mega-item">
+                  <a href="{{ \Vendor\TravelDestination\Support\UrlDestination::pour($childType, $ce) }}" class="nav__mega-item">
                     @if($ce->image) <img src="{{ $ce->image }}" alt="{{ $ce->name }}" loading="lazy" />
                     @else <div class="nav__mega-img-placeholder"></div>
                     @endif
@@ -112,7 +112,7 @@
             @if(isset($childEntities) && $childEntities->count() > 0)
               <div class="mobile-menu__sublinks">
                 @foreach($childEntities as $ce)
-                  <a href="{{ route('travel-destination.show', ['type' => $childType, 'slug' => $ce->slug ?? $ce->id, 'slug2' => Str::slug($ce->name ?? $ce->id)]) }}" class="mobile-menu__link mobile-menu__link--sub">{{ $ce->name }}</a>
+                  <a href="{{ \Vendor\TravelDestination\Support\UrlDestination::pour($childType, $ce) }}" class="mobile-menu__link mobile-menu__link--sub">{{ $ce->name }}</a>
                 @endforeach
               </div>
             @endif
@@ -423,7 +423,7 @@
                 <div class="dest-card__meta"><span class="dest-card__country">{{ $entity->name }}</span></div>
                 <h3 class="dest-card__name">{{ $child->name }}</h3>
                 <div class="dest-card__tags">@if(isset($child->population))<span class="tag">{{ number_format($child->population) }} hab</span>@endif</div>
-                <div class="dest-card__footer"><a href="{{ route('travel-destination.show', ['type' => $childType, 'slug' => $child->slug ?? $child->id, 'slug2' => Str::slug($child->name ?? $child->id)]) }}" class="btn btn--sm btn--amber">Explorer</a></div>
+                <div class="dest-card__footer"><a href="{{ \Vendor\TravelDestination\Support\UrlDestination::pour($childType, $child) }}" class="btn btn--sm btn--amber">Explorer</a></div>
               </div>
             </article>
           @endforeach
@@ -871,7 +871,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var childEntities = {!! json_encode($childEntities->map(function($ce) {
         $typeName = strtolower(class_basename($ce));
         $zMap = ['continent' => 3, 'country' => 5, 'province' => 7, 'region' => 9, 'ville' => 11, 'city' => 11, 'secteur' => 13];
-        return ['name' => $ce->name, 'slug' => $ce->slug ?? (string)$ce->id, 'type' => class_basename($ce), 'latitude' => $ce->latitude ? (float)$ce->latitude : null, 'longitude' => $ce->longitude ? (float)$ce->longitude : null, 'zoom' => $zMap[$typeName] ?? 10];
+        return ['name' => $ce->name, 'slug' => $ce->slug ?? (string)$ce->id, 'url' => \Vendor\TravelDestination\Support\UrlDestination::pour(null, $ce, false), 'type' => class_basename($ce), 'latitude' => $ce->latitude ? (float)$ce->latitude : null, 'longitude' => $ce->longitude ? (float)$ce->longitude : null, 'zoom' => $zMap[$typeName] ?? 10];
       })->values(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!};
   var mapCategories = {!! json_encode($mapCategories->keyBy('slug')->map(function($mc) {
         return ['name' => $mc->name, 'icon_class' => $mc->icon_class, 'color' => $mc->color, 'image' => $mc->image];
@@ -1073,7 +1073,7 @@ document.addEventListener('DOMContentLoaded', function () {
           iconAnchor: [11, 22]
         })
       }).addTo(markersLayer);
-      marker.bindPopup('<strong>' + ce.name + '</strong><br><a href="/travel-destination/' + (childType || 'country') + '/' + ce.slug + '" style="color:var(--amber,#f5a623)">Voir les d\u00e9tails</a>');
+      marker.bindPopup('<strong>' + ce.name + '</strong><br><a href="' + (ce.url || ('/travel-destination/' + (childType || 'country') + '/' + ce.slug)) + '" style="color:var(--amber,#f5a623)">Voir les d\u00e9tails</a>');
       ouvrirPopupAuSurvol(marker);
       bounds.push([ce.latitude, ce.longitude]);
     });

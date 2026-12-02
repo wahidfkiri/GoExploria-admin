@@ -166,11 +166,7 @@
     if ($faqs->count() > 0) $navSections[] = ['id' => 'faq', 'label' => 'FAQ'];
     $navSections[] = ['id' => 'contact', 'label' => 'Contact'];
 
-    $childUrl = fn ($child) => route('travel-destination.show', [
-        'type' => $childType,
-        'slug' => $child->slug ?? $child->id,
-        'slug2' => Str::slug($child->name ?? $child->id),
-    ]);
+    $childUrl = fn ($child) => \Vendor\TravelDestination\Support\UrlDestination::pour($childType, $child);
 
     // Bloc contact : utilisé par l'appel à l'action final ET par le pied de page.
     $contact = $contactInfo->first();
