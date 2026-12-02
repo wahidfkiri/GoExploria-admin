@@ -600,7 +600,8 @@ h4 { font-size: 1rem; font-weight: 600; }
 }
 .map-popup-wrapper .leaflet-popup-tip { background: var(--card-bg); border: 1px solid var(--glass-border); }
 .map-popup-wrapper .leaflet-popup-content { margin: 0; width: 280px !important; }
-.map-popup-wrapper .leaflet-popup-close-button { color: var(--text-muted) !important; top: 8px !important; right: 8px !important; font-size: 1.2rem !important; z-index: 2; }
+/* Le bouton de fermeture est style par /css/gx-carte-popup.css
+   (pastille rouge, x blanc) : ne pas le repeindre ici. */
 
 .map-popup__body { padding: 14px 16px; }
 .map-popup__title { font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; }

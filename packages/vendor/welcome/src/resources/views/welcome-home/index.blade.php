@@ -51,8 +51,10 @@
     {{-- Assets non critiques (modal vidéo + carte) chargés sans bloquer le rendu --}}
     <link rel="stylesheet" href="{{ asset('css/video-modal.css') }}" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/css/gx-carte-popup.css">
     <noscript>
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+        <link rel="stylesheet" href="/css/gx-carte-popup.css">
     </noscript>
     @if($destinationName)
         <style>

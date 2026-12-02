@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="{{ asset('css/home-v2/viewing-carousel-modal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/video-modal.css') }}">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/css/gx-carte-popup.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
     <link rel="stylesheet" href="{{ asset('css/home-v2/footer.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/destination/css/style.css') }}">

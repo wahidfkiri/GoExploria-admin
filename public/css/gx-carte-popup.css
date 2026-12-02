@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Bouton de fermeture des popups de carte (Leaflet) — GoExploria
+   --------------------------------------------------------------------------
+   Pastille ROUGE avec un « × » BLANC, pour que le visiteur voie clairement
+   comment refermer la bulle.
+
+   Pourquoi ce fichier existe
+   --------------------------
+   Chaque page à carte est un document HTML autonome (il n'y a pas de gabarit
+   commun), et plusieurs d'entre elles repeignaient le bouton en gris clair
+   (#8A95A8, var(--text-muted), var(--fg-soft)). Sur les popups à fond sombre
+   — ou dont le haut est occupé par une vignette vidéo — ce gris devenait
+   invisible. Cette feuille est la source unique du style : elle est chargée
+   juste après leaflet.css sur toutes les pages à carte, et les anciennes
+   règles grises ont été retirées.
+
+   Spécificité
+   -----------
+   Le sélecteur `.leaflet-container a.leaflet-popup-close-button` (0,2,1)
+   l'emporte sur d'éventuelles règles `.xxx .leaflet-popup-close-button`
+   (0,2,0) restées ailleurs, y compris quand elles portent !important.
+   ========================================================================== */
+
+.leaflet-container a.leaflet-popup-close-button {
+    /* Position : un peu en retrait du coin, pour ne pas mordre l'arrondi. */
+    top: 10px !important;
+    right: 10px !important;
+
+    /* Pastille ronde. */
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: #dc2626 !important;
+    color: #fff !important;
+
+    /* Centrage du « × » quelle que soit la police héritée de la page. */
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font: 700 19px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
+    text-align: center !important;
+    text-indent: 0 !important;
+    text-decoration: none !important;
+
+    /* Liseré blanc : garde la pastille lisible aussi bien sur une photo
+       claire que sur un fond bleu nuit. */
+    box-shadow: 0 2px 8px rgba(2, 6, 23, .45), 0 0 0 2px #fff !important;
+
+    /* Au-dessus du contenu de la bulle : vignettes vidéo, images, bandeaux.
+       Les anciennes règles se contentaient de z-index:2, insuffisant dès
+       qu'une image occupait le haut du popup. */
+    z-index: 1200 !important;
+
+    opacity: 1 !important;
+    transition: background-color .18s ease, transform .18s ease;
+}
+
+/* Leaflet 1.9 enveloppe le « × » dans un <span aria-hidden>. */
+.leaflet-container a.leaflet-popup-close-button span {
+    display: block !important;
+    font-size: inherit !important;
+    line-height: 1 !important;
+    /* Le glyphe « × » tire légèrement vers le haut : on le recentre. */
+    margin-top: -1px;
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus-visible {
+    background: #b91c1c !important;
+    color: #fff !important;
+    transform: scale(1.08);
+}
+
+.leaflet-container a.leaflet-popup-close-button:focus-visible {
+    outline: 3px solid #fff !important;
+    outline-offset: 2px !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button:active {
+    transform: scale(.96);
+}
+
+/* Écrans tactiles : cible d'au moins 36 px, sous le seuil de confort. */
+@media (hover: none) and (pointer: coarse) {
+    .leaflet-container a.leaflet-popup-close-button {
+        top: 8px !important;
+        right: 8px !important;
+        width: 36px !important;
+        height: 36px !important;
+        font-size: 23px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .leaflet-container a.leaflet-popup-close-button {
+        transition: none;
+    }
+    .leaflet-container a.leaflet-popup-close-button:hover,
+    .leaflet-container a.leaflet-popup-close-button:focus-visible,
+    .leaflet-container a.leaflet-popup-close-button:active {
+        transform: none;
+    }
+}

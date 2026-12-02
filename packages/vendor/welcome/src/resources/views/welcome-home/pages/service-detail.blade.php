@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/css/gx-carte-popup.css">
   <link rel="stylesheet" href="{{ asset('vendor/travel-destination/css/travel-destination.css') }}" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }

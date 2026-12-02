@@ -2123,6 +2123,7 @@ if (!function_exists('get_map_section_html')) {
         $html = <<<HTML
 <!-- Enhanced Map Section -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="/css/gx-carte-popup.css">
 <section class="emap-section" aria-label="Carte interactive">
     <div class="emap-inner">
         {$titleHtml}
