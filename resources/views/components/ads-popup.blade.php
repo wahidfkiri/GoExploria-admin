@@ -77,8 +77,27 @@
 <style>
     /* À GAUCHE : le bord droit est pris par la barre de raccourcis
        (welcome-home/partials/side-rail), qui recouvrait la pop-up. */
-    #gx-ads-popup{position:fixed;left:20px;right:auto;bottom:20px;z-index:99990;width:320px;max-width:calc(100vw - 32px);background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(2,6,23,.30);overflow:hidden;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .35s ease,transform .35s ease}
+    #gx-ads-popup{position:fixed;left:20px;right:auto;bottom:20px;z-index:99990;width:320px;max-width:calc(100vw - 32px);background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(2,6,23,.30);overflow:hidden;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .35s ease,transform .35s ease,width .35s ease,height .35s ease,left .35s ease,border-radius .35s ease}
     #gx-ads-popup.is-open{opacity:1;visibility:visible;transform:none}
+
+    /* ── État RÉDUIT ──────────────────────────────────────────────────────
+       Le « × » ne ferme plus la carte : elle glisse vers la GAUCHE et se
+       réduit à un onglet collé au bord de l'écran. Il reste donc toujours de
+       quoi la rouvrir — le visiteur dégage le coin sans perdre l'annonce.
+       Sélecteurs id + classe : ils l'emportent sur les media queries plus
+       bas, qui ne portent que l'id. */
+    /* Doré de la charte : l'onglet est la SEULE porte de sortie de l'état
+       réduit, et un onglet bleu nuit sur une page sombre serait invisible. */
+    #gx-ads-popup.is-reduit{left:0;width:38px;height:128px;border-radius:0 12px 12px 0;background:#d4af37;max-width:38px;box-shadow:0 8px 22px rgba(212,175,55,.38)}
+    #gx-ads-popup.is-reduit .swiper,
+    #gx-ads-popup.is-reduit .gxad-label,
+    #gx-ads-popup.is-reduit .gxad-close{display:none}
+    #gx-ads-popup .gxad-poignee{display:none;position:absolute;inset:0;width:100%;height:100%;
+        align-items:center;justify-content:center;border:0;background:transparent;color:#1a1304;cursor:pointer;
+        font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+        writing-mode:vertical-rl;transform:rotate(180deg)}
+    #gx-ads-popup.is-reduit .gxad-poignee{display:flex}
+    #gx-ads-popup.is-reduit:hover{background:#e3c254}
     #gx-ads-popup .gxad-close{position:absolute;top:8px;right:8px;z-index:6;width:30px;height:30px;border:0;border-radius:50%;background:rgba(15,23,42,.55);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
     #gx-ads-popup .gxad-close:hover{background:rgba(15,23,42,.85)}
     #gx-ads-popup .gxad-label{position:absolute;top:8px;left:10px;z-index:5;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:rgba(15,23,42,.45);border-radius:6px;padding:2px 7px}
@@ -109,10 +128,12 @@
 </style>
 
 <div id="gx-ads-popup" role="complementary" aria-label="Annonce"
-     data-admin="{{ $gxAdsAdminUrl }}" data-dismiss-hours="{{ (int) config('ads.popup_dismiss_hours', 12) }}"
+     data-admin="{{ $gxAdsAdminUrl }}"
+     data-reduit-minutes="{{ max(1, (int) config('ads.collapse_minutes', 30)) }}"
      data-zone="{{ $gxAdsZone }}">
     <span class="gxad-label">Annonce</span>
-    <button class="gxad-close" type="button" aria-label="Fermer">&times;</button>
+    <button class="gxad-close" type="button" aria-label="Réduire l'annonce">&times;</button>
+    <button class="gxad-poignee" type="button" data-gxad-open aria-label="Afficher l'annonce">Annonce</button>
     <div class="swiper gxad-swiper">
         <div class="swiper-wrapper">
             @foreach($gxAds as $ad)
@@ -167,44 +188,53 @@
 
     var zone = pop.getAttribute('data-zone') || 'popup';
 
-    /* ── Fermeture retenue pour la SESSION ────────────────────────────────
-       Fermer l'annonce la faisait revenir à chaque page : le visiteur devait
-       la refermer encore et encore. Elle reste donc fermée jusqu'à la fin de
-       la session de navigation, et se represente à la visite suivante —
-       `sessionStorage` est propre à l'onglet et s'efface à sa fermeture,
-       c'est exactement cette durée.
+    /* ── Réduction retenue ~30 MINUTES ────────────────────────────────────
+       Le « × » ne ferme plus l'annonce : il la replie en onglet contre le
+       bord gauche, et cet état est retenu pendant la durée réglée (30 minutes
+       par défaut).
 
-       `data-dismiss-hours`, s'il est renseigné, garde son rôle : une
-       fermeture mémorisée AU-DELÀ de la session, pour le nombre d'heures
-       indiqué. Zéro (le défaut) ne vaut plus « revient à chaque page » mais
-       « revient à la prochaine session ». */
-    var SESSION_KEY = 'gx_ads_popup_session_' + zone;
-    var DISMISS_KEY = 'gx_ads_popup_dismissed_' + zone;
+       `localStorage` plutôt que `sessionStorage` : l'état doit valoir pour
+       TOUTES les pages du domaine, les sites d'établissement compris — servis
+       sous la même origine, iframe incluse, ils partagent ce stockage. Il
+       survit donc à un changement de page, à un rechargement et à un nouvel
+       onglet, ce que `sessionStorage`, propre à l'onglet, ne faisait pas.
 
-    var dismissHours = parseFloat(pop.getAttribute('data-dismiss-hours'));
-    if (!isFinite(dismissHours) || dismissHours < 0) { dismissHours = 0; }
+       La valeur rangée est l'ÉCHÉANCE, pas un drapeau : relire une date évite
+       d'avoir à purger le stockage au bon moment. La clé porte la zone, pour
+       que deux emplacements d'annonce se replient indépendamment. */
+    var CLE_REDUIT = 'gx_ads_popup_reduit_' + zone;
 
-    // Fermée pendant cette session : on n'affiche rien.
+    var minutesReduit = parseFloat(pop.getAttribute('data-reduit-minutes'));
+    if (!isFinite(minutesReduit) || minutesReduit <= 0) { minutesReduit = 30; }
+
+    function reduitJusqua() {
+        try { return parseInt(localStorage.getItem(CLE_REDUIT) || '0', 10) || 0; } catch (e) { return 0; }
+    }
+
+    function memoriser(echeance) {
+        try {
+            if (echeance) { localStorage.setItem(CLE_REDUIT, String(echeance)); }
+            else { localStorage.removeItem(CLE_REDUIT); }
+        } catch (e) {}
+    }
+
+    /* Reliquats des versions précédentes, qui SUPPRIMAIENT l'annonce : sans
+       ce nettoyage, un visiteur l'ayant fermée hier ne reverrait jamais le
+       nouvel onglet réduit. */
     try {
-        if (sessionStorage.getItem(SESSION_KEY)) { pop.remove(); return; }
+        sessionStorage.removeItem('gx_ads_popup_session_' + zone);
+        localStorage.removeItem('gx_ads_popup_dismissed_' + zone);
     } catch (e) {}
 
-    if (dismissHours > 0) {
-        try {
-            var until = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10);
-            if (until && Date.now() < until) { pop.remove(); return; }
-        } catch (e) {}
-    } else {
-        // Efface une fermeture memorisee par une version precedente, qui
-        // aurait prive le visiteur du popup pendant des heures.
-        try { localStorage.removeItem(DISMISS_KEY); } catch (e) {}
-    }
+    var reduit = Date.now() < reduitJusqua();
+    if (reduit) { pop.classList.add('is-reduit'); }
 
     var slides = pop.querySelectorAll('.swiper-slide');
     var count  = slides.length;
 
+    // Repliée, l'annonce ne montre rien : la compter serait une fausse vue.
     function fireImpression(slide) {
-        if (!slide || slide._seen) return;
+        if (!slide || slide._seen || reduit) return;
         slide._seen = true;
         var url = slide.getAttribute('data-gxad-imp');
         if (!url) return;
@@ -227,15 +257,46 @@
         });
     });
 
-    // Fermeture : retenue pour toute la session, et au-delà si des heures
-    // de mémorisation sont configurées.
-    pop.querySelector('.gxad-close').addEventListener('click', function () {
-        pop.classList.remove('is-open');
-        try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {}
-        if (dismissHours > 0) {
-            try { localStorage.setItem(DISMISS_KEY, String(Date.now() + dismissHours * 3600 * 1000)); } catch (e) {}
+    // Le carrousel tourne pendant que l'annonce est dépliée ; replié, il
+    // n'aurait aucun spectateur — et ferait défiler des impressions fantômes.
+    var swiper = null;
+
+    function replier() {
+        reduit = true;
+        pop.classList.add('is-reduit');
+        memoriser(Date.now() + minutesReduit * 60000);
+        if (swiper && swiper.autoplay) { swiper.autoplay.stop(); }
+    }
+
+    function deplier() {
+        reduit = false;
+        pop.classList.remove('is-reduit');
+        // Le geste du visiteur l'emporte sur la mémorisation : on efface
+        // l'échéance plutôt que d'attendre qu'elle expire.
+        memoriser(0);
+        if (swiper) {
+            // Le carrousel était en `display:none` : ses dimensions sont à
+            // recalculer avant de le relancer, sinon la diapositive reste
+            // large de zéro.
+            if (typeof swiper.update === 'function') { swiper.update(); }
+            if (swiper.autoplay && count > 1) { swiper.autoplay.start(); }
         }
-        setTimeout(function () { pop.remove(); }, 400);
+        fireImpression(slides[swiper ? swiper.realIndex : 0] || slides[0]);
+    }
+
+    // Réduire : l'annonce occupe le coin de l'écran ; le visiteur doit pouvoir
+    // le dégager. Elle n'est pas supprimée pour autant — elle se replie en
+    // onglet, et l'échéance évite de refaire le geste à chaque page.
+    pop.querySelector('.gxad-close').addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        replier();
+    });
+
+    pop.querySelector('[data-gxad-open]').addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        deplier();
     });
 
     // Charge Swiper (CSS+JS) si absent, puis initialise le carrousel.
@@ -263,7 +324,7 @@
             return;
         }
         var firstDur = parseInt(slides[0].getAttribute('data-swiper-autoplay'), 10) || 5000;
-        new Swiper(pop.querySelector('.gxad-swiper'), {
+        swiper = new Swiper(pop.querySelector('.gxad-swiper'), {
             loop: count > 1,
             autoplay: count > 1 ? { delay: firstDur, disableOnInteraction: false } : false,
             pagination: count > 1 ? { el: pop.querySelector('.swiper-pagination'), clickable: true } : false,
@@ -274,6 +335,9 @@
                 slideChange: function () { fireImpression(slides[this.realIndex]); }
             }
         });
+        // Arrivée en état replié : le carrousel ne doit pas défiler derrière
+        // l'onglet.
+        if (reduit && swiper.autoplay) { swiper.autoplay.stop(); }
         reveal();
     });
 })();

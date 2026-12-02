@@ -139,9 +139,27 @@
     .gxbb{position:fixed;right:14px;bottom:14px;left:360px;z-index:2147483600;
         box-sizing:border-box;pointer-events:none}
     .gxbb *{box-sizing:border-box}
-    .gxbb.is-hidden{display:none}
     .gxbb__stage{position:relative;width:100%;height:112px;margin-left:auto;border-radius:14px;overflow:hidden;
-        background:#0f172a;box-shadow:0 14px 40px rgba(2,6,23,.38);pointer-events:auto}
+        background:#0f172a;box-shadow:0 14px 40px rgba(2,6,23,.38);pointer-events:auto;
+        transition:transform .35s ease,opacity .35s ease}
+
+    /* ── État RÉDUIT ──────────────────────────────────────────────────────
+       Le « × » ne supprime plus la bannière : elle glisse vers le BAS et ne
+       laisse qu'une pastille, posée dans le coin, qui la rouvre d'un clic.
+       Le visiteur garde ainsi la main — il dégage le bas de l'écran sans
+       perdre l'annonce. */
+    .gxbb.is-reduit .gxbb__stage{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}
+    /* Doré de la charte, et non le bleu nuit du fond : la pastille est la
+       SEULE porte de sortie de l'état réduit. Sur les pages sombres du site,
+       un bouton bleu nuit sur fond bleu nuit était invisible — le visiteur
+       n'aurait plus eu de quoi rouvrir l'annonce. */
+    .gxbb__poignee{display:none;position:absolute;right:0;bottom:0;align-items:center;gap:7px;
+        padding:9px 15px;border:0;border-radius:999px;background:#d4af37;color:#1a1304;
+        font-size:12px;font-weight:800;letter-spacing:.03em;cursor:pointer;pointer-events:auto;
+        box-shadow:0 8px 22px rgba(212,175,55,.42),0 0 0 1px rgba(15,23,42,.18);
+        transition:background .2s ease,transform .2s ease}
+    .gxbb__poignee:hover{background:#e3c254;transform:translateY(-1px)}
+    .gxbb.is-reduit .gxbb__poignee{display:inline-flex}
     .gxbb__slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility .5s ease}
     .gxbb__slide.is-active{opacity:1;visibility:visible;z-index:1}
 
@@ -204,10 +222,11 @@
     @media(prefers-reduced-motion:reduce){.gxbb__slide{transition:none}}
 </style>
 
-<aside class="gxbb" aria-label="Annonces partenaires" data-gxbb>
+<aside class="gxbb" aria-label="Annonces partenaires" data-gxbb
+       data-reduit-minutes="{{ max(1, (int) config('ads.collapse_minutes', 30)) }}">
     <div class="gxbb__stage">
         <span class="gxbb__tag">Annonce</span>
-        <button type="button" class="gxbb__close" data-gxbb-close aria-label="Fermer la bannière">&times;</button>
+        <button type="button" class="gxbb__close" data-gxbb-close aria-label="Réduire la bannière">&times;</button>
 
         @foreach($gxbbAds as $ad)
             @php
@@ -267,34 +286,61 @@
             </div>
         @endif
     </div>
+
+    {{-- Pastille de réouverture : HORS de la scène, qui glisse hors de l'écran
+         en état réduit — placée dedans, elle serait partie avec elle. --}}
+    <button type="button" class="gxbb__poignee" data-gxbb-open aria-label="Afficher l'annonce">
+        Annonce <span aria-hidden="true">&#9650;</span>
+    </button>
 </aside>
 
 <script>
 (function () {
-    /* Fermeture retenue pour la SESSION : la bannière couvre le bas de
-       l'écran, et la rouvrir à chaque page revenait à la faire refermer sans
-       cesse. `sessionStorage` est propre à l'onglet et s'efface à sa
-       fermeture : l'annonce se represente à la visite suivante. */
-    var SESSION_KEY = 'gx_ads_banner_session';
+    /* ── Réduction retenue ~30 MINUTES ────────────────────────────────────
+       Le « × » ne supprime plus la bannière : il la réduit à une pastille,
+       et cet état est retenu pendant la durée réglée (30 minutes par défaut).
 
-    function dejaFermee() {
-        try { return !!sessionStorage.getItem(SESSION_KEY); } catch (e) { return false; }
+       `localStorage` plutôt que `sessionStorage` : l'état doit valoir pour
+       TOUTES les pages du domaine, les sites d'établissement compris — ils
+       sont servis sous la même origine, iframe incluse, donc ils partagent ce
+       stockage. Il survit ainsi à un changement de page, à un rechargement et
+       à l'ouverture d'un nouvel onglet, ce que `sessionStorage`, propre à
+       l'onglet, ne faisait pas.
+
+       La valeur rangée est l'ÉCHÉANCE, pas un simple drapeau : relire une
+       date évite d'avoir à purger quoi que ce soit au bon moment. */
+    var CLE_REDUIT = 'gx_ads_banner_reduit';
+
+    function reduitJusqua() {
+        try { return parseInt(localStorage.getItem(CLE_REDUIT) || '0', 10) || 0; } catch (e) { return 0; }
+    }
+
+    function memoriser(echeance) {
+        try {
+            if (echeance) { localStorage.setItem(CLE_REDUIT, String(echeance)); }
+            else { localStorage.removeItem(CLE_REDUIT); }
+        } catch (e) {}
     }
 
     function init(banner) {
         if (banner.__gxbbReady) return;
         banner.__gxbbReady = true;
 
-        if (dejaFermee()) { banner.remove(); return; }
+        var minutes = parseFloat(banner.getAttribute('data-reduit-minutes'));
+        if (!isFinite(minutes) || minutes <= 0) { minutes = 30; }
 
         var slides = Array.prototype.slice.call(banner.querySelectorAll('[data-gxbb-slide]'));
         var dots   = Array.prototype.slice.call(banner.querySelectorAll('[data-gxbb-dot]'));
         var current = 0, timer = null, paused = false, visible = false;
+        // Réduite à l'arrivée si l'échéance n'est pas passée.
+        var reduit = Date.now() < reduitJusqua();
+        if (reduit) { banner.classList.add('is-reduit'); }
 
         // Impression : une fois par annonce et par page, et seulement quand
         // la bannière est réellement à l'écran — elle est en bas de page.
+        // Réduite, elle ne montre rien : la compter serait une fausse vue.
         function impression(slide) {
-            if (!slide || slide.__gxbbSeen || !visible) return;
+            if (!slide || slide.__gxbbSeen || !visible || reduit) return;
             var url = slide.getAttribute('data-pixel');
             if (!url) return;
             slide.__gxbbSeen = true;
@@ -318,7 +364,7 @@
 
         function schedule() {
             clearTimeout(timer);
-            if (slides.length < 2 || paused || !visible) return;
+            if (slides.length < 2 || paused || !visible || reduit) return;
             var delay = parseInt(slides[current].getAttribute('data-duration'), 10) || 5000;
             timer = setTimeout(function () { show(current + 1); }, delay);
         }
@@ -329,17 +375,34 @@
         banner.addEventListener('mouseenter', function () { paused = true; clearTimeout(timer); });
         banner.addEventListener('mouseleave', function () { paused = false; schedule(); });
 
-        // Fermeture : la barre est fixe et couvre le bas de l'écran ; le
-        // visiteur doit pouvoir s'en débarrasser — et ne plus la revoir de la
-        // session, même en changeant de page (même règle que le popup).
+        // Réduire : la barre est fixe et couvre le bas de l'écran ; le
+        // visiteur doit pouvoir la dégager. Elle n'est pas supprimée pour
+        // autant — elle se replie derrière sa pastille, et l'échéance évite
+        // d'avoir à refaire le geste à chaque page (même règle que le popup).
         var fermer = banner.querySelector('[data-gxbb-close]');
         if (fermer) {
             fermer.addEventListener('click', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
+                reduit = true;
                 clearTimeout(timer);
-                try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e2) {}
-                banner.classList.add('is-hidden');
+                memoriser(Date.now() + minutes * 60000);
+                banner.classList.add('is-reduit');
+            });
+        }
+
+        // Rouvrir : le geste inverse efface l'échéance, pour que le choix du
+        // visiteur l'emporte sur la mémorisation.
+        var rouvrir = banner.querySelector('[data-gxbb-open]');
+        if (rouvrir) {
+            rouvrir.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                reduit = false;
+                memoriser(0);
+                banner.classList.remove('is-reduit');
+                impression(slides[current]);
+                schedule();
             });
         }
 
