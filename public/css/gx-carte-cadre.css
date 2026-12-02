@@ -1,0 +1,167 @@
+/* ==========================================================================
+   Cadre des cartes — GoExploria
+   --------------------------------------------------------------------------
+   Deux choses :
+     1. la carte ne tient plus toute la largeur : marges à gauche et à droite ;
+     2. deux boutons fixes dans la marge gauche font défiler la page au-dessus
+        ou en dessous de la carte.
+
+   Pourquoi des boutons de défilement
+   ----------------------------------
+   Leaflet capte la molette dès que le curseur est sur la carte : le visiteur
+   zoome au lieu de faire défiler la page, et se retrouve bloqué dans une
+   carte haute de 500 à 600 px. Les deux flèches donnent une sortie franche,
+   vers le haut comme vers le bas.
+
+   Pourquoi des boutons « position: fixed »
+   ----------------------------------------
+   Les sections de carte portent « overflow: hidden » (bords arrondis), ce qui
+   découperait des boutons collants placés à l'intérieur. Ils sont donc fixés
+   à la fenêtre, et gx-carte-cadre.js ne les montre que lorsqu'une carte est
+   effectivement à l'écran.
+
+   Réglage
+   -------
+   Largeur maximale de la carte : --gx-carte-largeur, redéfinissable par page.
+   ========================================================================== */
+
+:root {
+    /* Largeur utile de la carte. Au-delà, des marges apparaissent des deux
+       côtés. Les sections du site plafonnent à 1280 px : on reste en deçà
+       pour que le retrait se voie. */
+    --gx-carte-largeur: 1100px;
+
+    /* Air minimal sur les côtés quand l'écran est plus étroit que la valeur
+       ci-dessus. */
+    --gx-carte-marge: 24px;
+
+    /* Place réservée aux deux boutons, à gauche de la carte. */
+    --gx-carte-boutons: 60px;
+}
+
+/* --------------------------------------------------------------------------
+   1. RETRAIT À GAUCHE ET À DROITE
+   --------------------------------------------------------------------------
+   On vise la toile de la carte, pas la section : le retrait fonctionne ainsi
+   même sur les variantes pleine largeur (.map-section.is-inline, où le
+   conteneur passe à max-width: none).
+
+   Un sélecteur par gabarit :
+     .map-wrapper  → accueil CMS (landing-map-video-points) et travel-destination
+     .map-canvas   → pages destination (gabarit « Carnet d'Atlas »)
+     .emap-map     → section « Enhanced Map » du helper CMS
+     .app-container→ geo-map, repris par la page /welcome
+   -------------------------------------------------------------------------- */
+.map-section .map-wrapper,
+.map-section .map-canvas,
+.destination-map .map-canvas,
+.emap-section .emap-map,
+#geo-carte-videos .app-container {
+    width: min(var(--gx-carte-largeur), 100% - var(--gx-carte-marge) * 2) !important;
+    max-width: min(var(--gx-carte-largeur), 100% - var(--gx-carte-marge) * 2) !important;
+    margin-inline: auto !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. LES DEUX BOUTONS DE DÉFILEMENT
+   --------------------------------------------------------------------------
+   Le script les ajoute une seule fois au <body> et bascule l'attribut
+   data-gx-visible selon la carte à l'écran.
+   -------------------------------------------------------------------------- */
+.gx-carte-nav {
+    position: fixed;
+    /* Collés le plus à gauche possible : dans la marge dégagée par le
+       retrait, et jamais hors écran sur les fenêtres étroites. */
+    left: max(12px, calc((100vw - var(--gx-carte-largeur)) / 2 - var(--gx-carte-boutons)));
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 950;          /* sous les modales de carte (2000+), au-dessus du reste */
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    /* Masqués tant qu'aucune carte n'est à l'écran. */
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .25s ease, visibility .25s ease;
+}
+
+.gx-carte-nav[data-gx-visible="oui"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.gx-carte-nav__btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: #1a1d28;
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    box-shadow: 0 4px 14px rgba(2, 6, 23, .22), 0 0 0 1px rgba(2, 6, 23, .07);
+    transition: background-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.gx-carte-nav__btn svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gx-carte-nav__btn:hover,
+.gx-carte-nav__btn:focus-visible {
+    background: #dc2626;
+    color: #fff;
+    transform: scale(1.08);
+}
+
+.gx-carte-nav__btn:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+    box-shadow: 0 4px 14px rgba(2, 6, 23, .3), 0 0 0 2px #dc2626;
+}
+
+.gx-carte-nav__btn:active { transform: scale(.94); }
+
+/* Écrans étroits : la marge disparaît, les boutons se posent au ras du bord
+   et rapetissent pour ne pas manger la carte. */
+@media (max-width: 1024px) {
+    .gx-carte-nav {
+        left: 10px;
+        gap: 8px;
+    }
+    .gx-carte-nav__btn {
+        width: 38px;
+        height: 38px;
+        background: rgba(255, 255, 255, .94);
+    }
+    .gx-carte-nav__btn svg { width: 17px; height: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gx-carte-nav,
+    .gx-carte-nav__btn { transition: none; }
+    .gx-carte-nav__btn:hover,
+    .gx-carte-nav__btn:focus-visible,
+    .gx-carte-nav__btn:active { transform: none; }
+}
+
+/* À l'impression, ni boutons ni contrainte de largeur. */
+@media print {
+    .gx-carte-nav { display: none !important; }
+}
