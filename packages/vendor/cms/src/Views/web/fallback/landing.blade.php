@@ -119,6 +119,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="/css/gx-carte-popup.css">
+    <link rel="stylesheet" href="/css/gx-carte-cadre.css">
+    <script defer src="/js/gx-carte-cadre.js"></script>
     <link rel="stylesheet" href="{{ asset('css/home-v2/styles.css') }}">
     <link rel="stylesheet" href="{{ asset('css/home-v2/vertical-menu.css') }}">
     <link rel="stylesheet" href="{{ asset('css/home-v2/vertical-menu-videos.css') }}">

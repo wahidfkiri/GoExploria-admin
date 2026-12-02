@@ -435,6 +435,8 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
         <link rel="stylesheet" href="/css/gx-carte-popup.css">
+        <link rel="stylesheet" href="/css/gx-carte-cadre.css">
+        <script defer src="/js/gx-carte-cadre.js"></script>
         <style>
             :root {
               --td-navy: #0A0E1A; --td-navy-2: #111827; --td-amber: #F5A623; --td-amber-dark: #D4891A;

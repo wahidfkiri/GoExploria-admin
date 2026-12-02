@@ -5,6 +5,8 @@
 <!-- Leaflet CSS -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="/css/gx-carte-popup.css">
+<link rel="stylesheet" href="/css/gx-carte-cadre.css">
+<script defer src="/js/gx-carte-cadre.js"></script>
 <!-- Swiper CSS -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
 
