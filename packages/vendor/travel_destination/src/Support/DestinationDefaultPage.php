@@ -38,9 +38,12 @@ class DestinationDefaultPage
      */
     public static function resolve($entity): ?array
     {
+        // orderBy('id') : même ligne que l'admin (DestinationDefaultTemplate::existingFor)
+        // si une destination avait plusieurs pages par défaut.
         $row = Page::where('pageable_type', get_class($entity))
             ->where('pageable_id', $entity->id)
             ->where('is_default', true)
+            ->orderBy('id')
             ->first();
 
         if ($row !== null) {
