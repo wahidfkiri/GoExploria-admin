@@ -14,6 +14,7 @@ class SliderController extends Controller
     public function getHeroSliders()
     {
         $sliders = Slider::active()
+            ->whereNull('settings->cms_etablissement_id')
             ->ordered()
             ->get();
 
@@ -29,6 +30,7 @@ class SliderController extends Controller
     public function index()
     {
         $sliders = Slider::active()
+            ->whereNull('settings->cms_etablissement_id')
             ->ordered()
             ->get();
 
