@@ -291,7 +291,17 @@ class WelcomeController extends Controller
     /** Les données communes aux deux rendus de l'accueil. */
     protected function donneesAccueil(): array
     {
-        $sliders = $this->safe(fn () => Slider::active()->ordered()->get(), collect());
+        $sliders = $this->safe(fn () => Slider::active()
+            ->where(function ($query) {
+                // La page d'accueil publique est portée par l'établissement 10502.
+                // Les sliders historiques sans propriétaire restent ses sliders
+                // principaux; les sliders attribués à un autre établissement
+                // ne doivent jamais apparaître dans ce hero.
+                $query->whereNull('settings->cms_etablissement_id')
+                    ->orWhere('settings->cms_etablissement_id', 10502);
+            })
+            ->ordered()
+            ->get(), collect());
 
         $plans = $this->safe(fn () => Plan::active()
             ->ordered()

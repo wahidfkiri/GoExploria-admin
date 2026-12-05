@@ -16,6 +16,10 @@ class HomeV2Controller extends Controller
     public function index()
     {
         $sliders = Slider::active()
+            ->where(function ($query) {
+                $query->whereNull('settings->cms_etablissement_id')
+                    ->orWhere('settings->cms_etablissement_id', 10502);
+            })
             ->ordered()
             ->get();
 

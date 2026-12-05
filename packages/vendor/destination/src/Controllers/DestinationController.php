@@ -19,6 +19,7 @@ class DestinationController extends Controller
         $provinces = $country->provinces()->get();
         
         $sliders = Slider::active()
+            ->whereNull('settings->cms_etablissement_id')
             ->videos()
             ->ordered()
             ->get();
@@ -87,6 +88,7 @@ class DestinationController extends Controller
         $regions = $province->regions()->get();
         
         $sliders = Slider::active()
+            ->whereNull('settings->cms_etablissement_id')
             ->videos()
             ->ordered()
             ->get();

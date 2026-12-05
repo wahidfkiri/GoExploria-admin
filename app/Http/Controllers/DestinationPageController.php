@@ -340,7 +340,7 @@ class DestinationPageController extends Controller
 
     private function renderHomeForDestination(array $resolved)
     {
-        $sliders = Slider::active()->ordered()->get();
+        $sliders = Slider::active()->whereNull('settings->cms_etablissement_id')->ordered()->get();
 
         $plans = Plan::active()
             ->ordered()

@@ -1264,6 +1264,10 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
         $sliders = $this->getLandingCmsSliders();
         $defaultSliders = Slider::query()
             ->where('is_active', true)
+            ->where(function ($query) {
+                $query->whereNull('settings->cms_etablissement_id')
+                    ->orWhere('settings->cms_etablissement_id', $this->etablissement->id);
+            })
             ->orderBy('order')
             ->get();
 
@@ -2440,6 +2444,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
 
             return Slider::query()
                 ->active()
+                ->whereNull('settings->cms_etablissement_id')
                 ->videos()
                 ->ordered()
                 ->limit(100)

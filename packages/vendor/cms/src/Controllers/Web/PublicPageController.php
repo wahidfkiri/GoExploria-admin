@@ -1836,6 +1836,7 @@ class PublicPageController extends Controller
 
             return \App\Models\Slider::query()
                 ->active()
+                ->whereNull('settings->cms_etablissement_id')
                 ->videos()
                 ->ordered()
                 ->limit(100)
