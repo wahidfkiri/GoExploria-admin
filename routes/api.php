@@ -50,7 +50,7 @@ Route::prefix('v1')->group(function () {
         });
         
         // Templates API
-        Route::apiResource('templates', TemplateController::class);
+        Route::apiResource('templates', TemplateController::class)->names('v1.templates');
         Route::get('/templates/search/{query}', [TemplateController::class, 'search']);
         Route::post('/templates/{id}/clone', [TemplateController::class, 'clone']);
         

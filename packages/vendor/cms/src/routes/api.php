@@ -7,7 +7,7 @@ use Vendor\Cms\Controllers\Web\PublicPageController;
 // Routes API
 Route::prefix('cms')->middleware(['web'])->group(function () {
     
-    Route::prefix('company/{etablissementId}')->name('cms.api.')
+    Route::prefix('company/{etablissementId}')->name('cms.api.prefixe-cms.')
         ->middleware(\Vendor\Cms\Middleware\SiteEtablissementActif::class)
         ->group(function () {
         Route::get('/pages', [PublicPageController::class, 'getPagesApi'])->name('pages');
@@ -17,5 +17,5 @@ Route::prefix('cms')->middleware(['web'])->group(function () {
         Route::post('/contact', [PublicPageController::class, 'contactApi'])->name('contact');
     });
 
-    Route::post('/subscribe', [PublicPageController::class, 'subscribeApi'])->name('cms.newsletter.subscribe');
+    Route::post('/subscribe', [PublicPageController::class, 'subscribeApi'])->name('cms.newsletter.subscribe.prefixe-cms');
 });
