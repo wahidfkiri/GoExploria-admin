@@ -62,7 +62,7 @@ Route::get('/cdn-storage/{path}', [CDNController::class, 'getFile'])
 //
 // C'est le rendu qu'essayait /welcome-test : « / » a pris sa logique telle
 // quelle, et /welcome-test sert désormais l'ANCIEN rendu (ci-dessous).
-Route::get('/', [\Vendor\Welcome\Http\Controllers\WelcomeController::class, 'index'])->name('home-v2');
+Route::get('/', [\Vendor\Welcome\Http\Controllers\WelcomeController::class, 'index'])->name('accueil'); // « home-v2 » reste sur /home-v2 (déclarée plus bas, elle l'emportait déjà)
 
 // Ancien rendu de l'accueil : les sections après la carte viennent du
 // constructeur (welcome_zones / welcome_sections), pas du CMS. Même en-tête,
@@ -205,15 +205,15 @@ Route::get('/dashboard', [HomeController::class, 'index'])->name('dashboard');
 
 // Template scraping routes
 Route::prefix('/scrape/templates')->group(function () {
-    Route::get('/', [TemplateScraperController::class, 'index'])->name('templates.index');
+    Route::get('/', [TemplateScraperController::class, 'index'])->name('templates.scrape.index');
     Route::get('/create', [TemplateScraperController::class, 'create'])->name('templates.create');
     Route::post('/', [TemplateScraperController::class, 'store'])->name('scrape.templates.store');
-    Route::get('/{template}', [TemplateScraperController::class, 'show'])->name('templates.show');
+    Route::get('/{template}', [TemplateScraperController::class, 'show'])->name('templates.scrape.show');
     Route::get('/{template}/edit', [TemplateScraperController::class, 'edit'])->name('templates.edit');
-    Route::put('/{template}', [TemplateScraperController::class, 'update'])->name('templates.update');
-    Route::delete('/{template}', [TemplateScraperController::class, 'destroy'])->name('templates.destroy');
+    Route::put('/{template}', [TemplateScraperController::class, 'update'])->name('templates.scrape.update');
+    Route::delete('/{template}', [TemplateScraperController::class, 'destroy'])->name('templates.scrape.destroy');
     Route::post('/scrape-now', [TemplateScraperController::class, 'scrapeNow'])->name('templates.scrape-now');
-    Route::get('/{template}/preview', [TemplateScraperController::class, 'preview'])->name('templates.preview');
+    Route::get('/{template}/preview', [TemplateScraperController::class, 'preview'])->name('templates.scrape.preview');
     Route::get('/{template}/raw-html', [TemplateScraperController::class, 'rawHtml'])->name('templates.raw-html');
     Route::get('/{template}/raw-css', [TemplateScraperController::class, 'rawCss'])->name('templates.raw-css');
 });
