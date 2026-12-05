@@ -634,7 +634,8 @@ if (!function_exists('get_slider_items')) {
         
         $sliderSettings = \Vendor\Cms\Models\Setting::where('etablissement_id', $etablissement->id)
             ->where('group', 'slider')
-            ->limit($limit)
+            ->orderBy('order', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
         
         $items = collect();
@@ -675,6 +676,10 @@ if (!function_exists('get_slider_items')) {
                     'subtitle' => $value['subtitle'] ?? '',
                     'button_text' => $value['button_text'] ?? '',
                     'button_link' => $value['button_link'] ?? '',
+                    'button_target' => $value['button_target'] ?? '_self',
+                    'title_style' => $value['title_style'] ?? [],
+                    'description_style' => $value['description_style'] ?? [],
+                    'button_style' => $value['button_style'] ?? [],
                     'order' => $setting->order ?? 0,
                     'is_active' => $value['is_active'] ?? true,
                     'video_html' => $value['video_html'] ?? null,
@@ -684,7 +689,7 @@ if (!function_exists('get_slider_items')) {
         
         $items = $items->filter(function($item) use ($hasRenderableSliderMedia) {
             return $item->is_active === true && $hasRenderableSliderMedia($item);
-        })->values();
+        })->sortBy('order')->take($limit)->values();
 
         if ($items->isEmpty() && function_exists('get_slider_media')) {
             $items = collect(get_slider_media($etablissement->id))
