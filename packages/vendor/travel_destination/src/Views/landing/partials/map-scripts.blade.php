@@ -101,14 +101,29 @@ document.addEventListener('DOMContentLoaded', function () {
     center: center,
     zoom: defaultZoom,
     zoomControl: true,
-    scrollWheelZoom: true
+    scrollWheelZoom: false,
+    doubleClickZoom: false,
+    touchZoom: false,
+    boxZoom: false,
+    keyboard: false
   });
 
   var tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '\u00a9 <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
-  map.whenReady(function () { map.invalidateSize(); });
+  map.whenReady(function () {
+    map.invalidateSize();
+    if (destinationBounds && Number.isFinite(Number(destinationBounds.minLat))
+        && Number.isFinite(Number(destinationBounds.maxLat))
+        && Number.isFinite(Number(destinationBounds.minLng))
+        && Number.isFinite(Number(destinationBounds.maxLng))) {
+      map.fitBounds(L.latLngBounds(
+        [[Number(destinationBounds.minLat), Number(destinationBounds.minLng)],
+         [Number(destinationBounds.maxLat), Number(destinationBounds.maxLng)]]
+      ).pad(0.15), { padding: [56, 56], maxZoom: zoomByType[entityType] || 12 });
+    }
+  });
 
   function ouvrirPopupAuSurvol(marker) {
     var ouvrir = function () { marker.openPopup(); };
@@ -146,7 +161,7 @@ document.addEventListener('DOMContentLoaded', function () {
       showCoverageOnHover: false,
       maxClusterRadius: 60,
       spiderfyOnMaxZoom: true,
-      zoomToBoundsOnClick: true,
+      zoomToBoundsOnClick: false,
       iconCreateFunction: function (cluster) {
         var n = cluster.getChildCount();
         var size = n >= 50 ? 44 : (n >= 20 ? 38 : 32);
@@ -172,7 +187,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function zoomToEntity(lat, lng, zoom) {
     if (lat !== undefined && lat !== null && lng !== undefined && lng !== null) {
-      map.flyTo([lat, lng], zoom || defaultZoom, { duration: 1 });
+      map.panTo([lat, lng], { animate: true, duration: 1 });
     }
   }
 
@@ -231,7 +246,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     if (limites && limites.isValid()) {
       var maxZoom = zoomByType[bounds && bounds.type] || zoomByType[entityType] || 12;
-      map.fitBounds(limites, { padding: [40, 40], maxZoom: maxZoom });
+      map.fitBounds(limites.pad(0.15), { padding: [56, 56], maxZoom: maxZoom });
       return true;
     }
     return false;
@@ -268,7 +283,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (boundsOverride && !cadrerCarte(data, boundsOverride)
         && bounds.length) {
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
-    } else if (!boundsOverride && !entityHasCoordinates && (cadreDestination || (!isContinent || fitToPoints))) {
+    } else if (!boundsOverride && (cadreDestination || (!entityHasCoordinates && (!isContinent || fitToPoints)))) {
       if (!cadrerCarte(data, cadreDestination) && bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
     }
     rebuildCategoryFilters(categories, data);
@@ -292,7 +307,9 @@ document.addEventListener('DOMContentLoaded', function () {
       ouvrirPopupAuSurvol(marker);
       bounds.push([ce.latitude, ce.longitude]);
     });
-    if (bounds.length && !isContinent) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 5 });
+    if (bounds.length && !isContinent && !destinationBounds) {
+      map.fitBounds(L.latLngBounds(bounds).pad(0.15), { padding: [56, 56], maxZoom: 5 });
+    }
   }
 
   function reloadMapPoints() {
@@ -317,11 +334,11 @@ document.addEventListener('DOMContentLoaded', function () {
   // Contrat publié pour que le filtre hiérarchique (map-filter) pilote
   // la carte sans connaître Leaflet.
   window.GX_DEST_MAP = {
-    focus: function (lat, lng, zoom) { map.flyTo([lat, lng], zoom || defaultZoom, { duration: 1 }); },
+    focus: function (lat, lng) { map.panTo([lat, lng], { animate: true, duration: 1 }); },
     render: function (points, bounds) { renderPointsOnMap(points, bounds); },
     fitAll: function () {
-      if (entityHasCoordinates) zoomToEntity(entityLat, entityLng, defaultZoom);
-      else if (!cadrerCarte(serverPoints, destinationBounds)) map.setView([20, 0], 2);
+      if (!cadrerCarte(serverPoints, destinationBounds) && entityHasCoordinates) zoomToEntity(entityLat, entityLng, defaultZoom);
+      else if (!destinationBounds && !entityHasCoordinates) map.setView([20, 0], 2);
     }
   };
   document.dispatchEvent(new CustomEvent('gx:map-ready'));

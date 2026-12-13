@@ -870,6 +870,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var entityName = {!! json_encode($entity->name ?? '', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!};
   var entityType = {!! json_encode($normalizedType, JSON_UNESCAPED_UNICODE) !!};
   var mapPointsUrl = '{{ route("travel-destination.map-points", ["type" => $normalizedType, "slug" => $slug], false) }}';
+  var destinationBounds = {!! json_encode($destinationMapBounds ?? null, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!};
   var childEntities = {!! json_encode($childEntities->map(function($ce) {
         $typeName = strtolower(class_basename($ce));
         $zMap = ['continent' => 3, 'country' => 5, 'province' => 7, 'region' => 9, 'ville' => 11, 'city' => 11, 'secteur' => 13];
@@ -920,14 +921,29 @@ document.addEventListener('DOMContentLoaded', function () {
     center: center,
     zoom: defaultZoom,
     zoomControl: true,
-    scrollWheelZoom: true
+    scrollWheelZoom: false,
+    doubleClickZoom: false,
+    touchZoom: false,
+    boxZoom: false,
+    keyboard: false
   });
 
   var tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '\u00a9 <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
-  map.whenReady(function () { map.invalidateSize(); });
+  map.whenReady(function () {
+    map.invalidateSize();
+    if (destinationBounds && Number.isFinite(Number(destinationBounds.minLat))
+        && Number.isFinite(Number(destinationBounds.maxLat))
+        && Number.isFinite(Number(destinationBounds.minLng))
+        && Number.isFinite(Number(destinationBounds.maxLng))) {
+      map.fitBounds(L.latLngBounds(
+        [[Number(destinationBounds.minLat), Number(destinationBounds.minLng)],
+         [Number(destinationBounds.maxLat), Number(destinationBounds.maxLng)]]
+      ).pad(0.15), { padding: [56, 56], maxZoom: zoomByType[entityType] || 12 });
+    }
+  });
 
   function ouvrirPopupAuSurvol(marker) {
     var ouvrir = function () { marker.openPopup(); };
@@ -963,7 +979,7 @@ document.addEventListener('DOMContentLoaded', function () {
       showCoverageOnHover: false,
       maxClusterRadius: 60,
       spiderfyOnMaxZoom: true,
-      zoomToBoundsOnClick: true,
+      zoomToBoundsOnClick: false,
       iconCreateFunction: function (cluster) {
         var n = cluster.getChildCount();
         var size = n >= 50 ? 44 : (n >= 20 ? 38 : 32);
@@ -989,7 +1005,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function zoomToEntity(lat, lng, zoom) {
     if (lat !== undefined && lat !== null && lng !== undefined && lng !== null) {
-      map.flyTo([lat, lng], zoom || defaultZoom, { duration: 1 });
+      map.panTo([lat, lng], { animate: true, duration: 1 });
     }
   }
 
@@ -1057,7 +1073,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     // Conserver le cadrage de la destination et son zoom par niveau ; les
     // points précis ne doivent pas déplacer la carte hors de la destination.
-    if (bounds.length && !isContinent && !entityHasCoordinates) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+    if (bounds.length && !isContinent && !entityHasCoordinates) map.fitBounds(L.latLngBounds(bounds).pad(0.15), { padding: [56, 56], maxZoom: 14 });
     rebuildCategoryFilters(categories, data);
   }
 
@@ -1079,7 +1095,7 @@ document.addEventListener('DOMContentLoaded', function () {
       ouvrirPopupAuSurvol(marker);
       bounds.push([ce.latitude, ce.longitude]);
     });
-    if (bounds.length && !isContinent) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 5 });
+    if (bounds.length && !isContinent && !destinationBounds) map.fitBounds(L.latLngBounds(bounds).pad(0.15), { padding: [56, 56], maxZoom: 5 });
   }
 
   function reloadMapPoints() {
