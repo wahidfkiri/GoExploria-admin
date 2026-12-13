@@ -979,7 +979,7 @@ document.addEventListener('DOMContentLoaded', function () {
       showCoverageOnHover: false,
       maxClusterRadius: 60,
       spiderfyOnMaxZoom: true,
-      zoomToBoundsOnClick: false,
+      zoomToBoundsOnClick: true,
       iconCreateFunction: function (cluster) {
         var n = cluster.getChildCount();
         var size = n >= 50 ? 44 : (n >= 20 ? 38 : 32);
