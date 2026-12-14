@@ -1128,7 +1128,7 @@ document.addEventListener('DOMContentLoaded', function () {
       btn.setAttribute('data-filter', slug);
       var iconHtml = '';
       if (cat.image) {
-        iconHtml = '<img src="' + cat.image + '" alt="" class="map-filter-btn__img" />';
+        iconHtml = '<img src="' + cat.image + '" alt="" class="map-filter-btn__img" style="width:20px;height:20px;max-width:20px;max-height:20px;object-fit:cover;border-radius:4px;display:block" />';
       } else if (cat.icon_class) {
         iconHtml = '<span class="' + cat.icon_class + '" style="color:' + (cat.color || '#e74c3c') + '"></span>';
       }

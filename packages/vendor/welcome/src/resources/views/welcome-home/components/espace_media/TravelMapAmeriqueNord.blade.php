@@ -443,7 +443,7 @@ function taNaInitMap() {
             btn.className = 'map-filter-btn';
             btn.setAttribute('data-filter', slug);
             var iconHtml = '';
-            if (cat.image) iconHtml = '<img loading="lazy" decoding="async" src="' + cat.image + '" alt="" class="map-filter-btn__img" />';
+            if (cat.image) iconHtml = '<img loading="lazy" decoding="async" src="' + cat.image + '" alt="" class="map-filter-btn__img" style="width:20px;height:20px;max-width:20px;max-height:20px;object-fit:cover;border-radius:4px;display:block" />';
             else if (cat.icon_class) iconHtml = '<span class="' + cat.icon_class + '" style="color:' + (cat.color || '#e74c3c') + '"></span>';
             btn.innerHTML = iconHtml ? '<span class="map-filter-btn__icon">' + iconHtml + '</span><span class="map-filter-btn__label">' + (cat.name || slug) + '</span>' : (cat.name || slug);
             filterEl.appendChild(btn);
