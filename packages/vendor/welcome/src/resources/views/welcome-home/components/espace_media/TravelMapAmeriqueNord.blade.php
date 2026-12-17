@@ -437,7 +437,14 @@ function taNaInitMap() {
         var filterEl = document.getElementById('taNaMapFilters');
         if (!filterEl) return;
         filterEl.innerHTML = '<button class="map-filter-btn active" data-filter="all">Tous</button>';
+        // Seules les catégories qui ont au moins un point sur la carte ont un bouton.
+        var categoriesAvecPoints = {};
+        (data || []).forEach(function (p) {
+            var slugPoint = resolveCategorySlug(p.category);
+            if (slugPoint) categoriesAvecPoints[slugPoint] = true;
+        });
         mapCategories && Object.keys(mapCategories).forEach(function (slug) {
+            if (!categoriesAvecPoints[slug]) return;
             var cat = mapCategories[slug];
             var btn = document.createElement('button');
             btn.className = 'map-filter-btn';
