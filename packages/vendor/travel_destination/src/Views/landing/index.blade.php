@@ -224,7 +224,9 @@
      `.mobile-nav` : il sort sans rien faire quand ils sont absents. --}}
 {{-- `gxHeaderActivitesMenu` : le Header affiche le lien « ACTIVITÉS », qui
      ouvre le méga-menu pleine largeur inclus juste après. --}}
-@include('welcome-home.partials.platform-header', ['gxHeaderActivitesMenu' => true])
+{{-- `gxHeaderTransparentHero` : en-tête transparent tant que la page est en
+     haut, pour que la vidéo / le diaporama du héros occupe tout l'écran. --}}
+@include('welcome-home.partials.platform-header', ['gxHeaderActivitesMenu' => true, 'gxHeaderTransparentHero' => true])
 @include('travel-destination::landing.partials.activities-mega-menu')
 
 {{-- ── COHABITATION AVEC LA FEUILLE DU GABARIT ──────────────────────────────
@@ -916,6 +918,9 @@
 
 {{-- Popup publicitaire rotatif (Ads Manager) --}}
 @include('components.ads-popup', ['adContext' => $normalizedType])
+
+{{-- Flèches haut / bas : section précédente / suivante, du héros au pied de page. --}}
+@include('travel-destination::landing.partials.fleches-sections')
 
 </body>
 </html>
