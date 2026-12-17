@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  * seconde page détail par établissement.
  *
  * ─────────────────────────────────────────────────────────────────────────
- * DEUX CONTEXTES
+ * QUATRE CONTEXTES
  * ─────────────────────────────────────────────────────────────────────────
  * 1. ÉTABLISSEMENT (hydrate(), du socle) : les activités que l'établissement
  *    propose, via le pivot `activity_etablissement`.
@@ -29,6 +29,13 @@ use Illuminate\Support\Str;
  *    catégorie, via `activities.categorie_id`. C'est le cœur de la page d'une
  *    catégorie — voir le gabarit page-categorie.html, section
  *    « Les activités de cette catégorie ».
+ * 3. ACTIVITÉ VOISINE (hydrateVoisines()) : les autres activités de sa
+ *    catégorie, pour la rubrique « Quoi faire aussi ».
+ * 4. DESTINATION (hydrateDestination()) : les activités rattachées à la
+ *    destination affichée ET à toute sa descendance — la section « Activités
+ *    à découvrir » de sa page. Jumelle de
+ *    TemplateEtablissements::hydrateDestination(), qui descend la même
+ *    chaîne.
  */
 class TemplateActivities extends TemplateGrid
 {
@@ -46,6 +53,82 @@ class TemplateActivities extends TemplateGrid
      * activités de sa catégorie — celle-ci exclue, elle occupe déjà la page.
      */
     protected ?int $activiteCouranteId = null;
+
+    /**
+     * Contexte DESTINATION : ['type' => 'ville', 'id' => 12].
+     *
+     * Renseigné par hydrateDestination(). Quand il l'est, la grille liste les
+     * activités rattachées à cette destination et à sa descendance.
+     */
+    protected ?array $destination = null;
+
+    /**
+     * Le pivot de chaque niveau : une activité n'appartient pas à une
+     * destination, elle y est pratiquée.
+     *
+     * ⚠ Les noms ne suivent pas tous la même règle : la ville utilise
+     * `activity_city` / `ville_id`. Côté administration, la table de
+     * correspondance fait foi — Vendor\Destination\Support\ActivitesDestination.
+     *
+     * ⚠ Les pivots des trois derniers niveaux (secteur, arrondissement,
+     * quartier) n'existent que depuis la migration du 2026-09-30 : un niveau
+     * sans pivot est sauté, la grille montre les autres.
+     */
+    protected const PIVOTS = [
+        'continent'      => ['activity_continent',      'continent_id'],
+        'country'        => ['activity_country',        'country_id'],
+        'province'       => ['activity_province',       'province_id'],
+        'region'         => ['activity_region',         'region_id'],
+        'secteur'        => ['activity_secteur',        'secteur_id'],
+        'ville'          => ['activity_city',           'ville_id'],
+        'arrondissement' => ['activity_arrondissement', 'arrondissement_id'],
+        'quartier'       => ['activity_quartier',       'quartier_id'],
+    ];
+
+    /** Activités retenues avant tri : au-delà, la page paierait pour rien. */
+    protected const PLAFOND_ACTIVITES = 500;
+
+    /**
+     * Hydrate la section « Activités à découvrir » d'une page de DESTINATION.
+     *
+     * ⚠ Elle montrait les six activités de la maquette, les mêmes sur toutes
+     * les destinations — « Randonnée au Massif » sur une page de la Gaspésie.
+     *
+     * La descendance est comprise, comme pour les établissements : la page
+     * d'une province montre aussi ce qu'on pratique dans ses régions et ses
+     * villes. Sans cela, une province à laquelle personne n'a rattaché
+     * d'activité directement aurait une section vide, alors que son
+     * territoire en compte des centaines.
+     *
+     * @param string $type Niveau ('ville', 'city', 'region'…)
+     */
+    public static function hydrateDestination(string $html, string $type, ?int $destinationId): string
+    {
+        $instance = new static(0);
+        $type = self::TYPES_SITE[$type] ?? $type;
+
+        // Sortie immédiate : la plupart des pages n'ont pas la grille.
+        if ($destinationId === null
+            || ! isset(self::CHAINE[$type])
+            || strpos($html, $instance->marqueur()) === false) {
+            return $html;
+        }
+
+        try {
+            $instance = new static(0);
+            $instance->destination = ['type' => $type, 'id' => (int) $destinationId];
+
+            return $instance->parcourir($html);
+        } catch (\Throwable $e) {
+            // Une page affichée avec ses données de démonstration vaut mieux
+            // qu'une page cassée.
+            Log::warning(static::class . ' : hydratation abandonnée — ' . $e->getMessage(), [
+                'destination' => $type . '#' . $destinationId,
+            ]);
+
+            return $html;
+        }
+    }
 
     /**
      * Hydrate la page d'une CATÉGORIE d'activités.
@@ -134,6 +217,10 @@ class TemplateActivities extends TemplateGrid
             ->where('activities.is_active', true)
             ->with('categoryRelation:id,name');
 
+        if ($this->destination !== null) {
+            return $this->elementsDeLaDestination($query, $limite, $options);
+        }
+
         if ($this->activiteCouranteId !== null) {
             // Les voisines : même catégorie, l'activité affichée exclue. La
             // catégorie est lue depuis l'activité plutôt que passée en
@@ -169,6 +256,63 @@ class TemplateActivities extends TemplateGrid
         // Section restreinte à une catégorie : `data-gx-activities-category`
         // porte son nom, ce qui permet plusieurs grilles thématiques sur la
         // même page sans code supplémentaire.
+        $categorie = trim((string) ($options['category'] ?? ''));
+
+        if ($categorie !== '') {
+            $query->whereHas('categoryRelation', fn ($q) => $q->where('name', $categorie));
+        }
+
+        return $query->orderBy('activities.name')->limit($limite)->get();
+    }
+
+    /**
+     * Activités rattachées à la destination affichée et à sa descendance.
+     *
+     * Une requête par niveau pour les liens — les pivots n'ont pas la même
+     * colonne —, puis UNE SEULE pour les activités : la page d'un pays ne
+     * doit pas coûter une requête par ville.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Support\Collection<int, Activity>
+     */
+    protected function elementsDeLaDestination($query, int $limite, array $options)
+    {
+        $paires = $this->pairesDescendantes($this->destination['type'], $this->destination['id']);
+        $ids = [];
+
+        foreach ($paires as $niveau => $valeurs) {
+            [$pivot, $colonne] = self::PIVOTS[$niveau] ?? [null, null];
+
+            if ($pivot === null || $valeurs === []) {
+                continue;
+            }
+
+            try {
+                if (! \Illuminate\Support\Facades\Schema::hasTable($pivot)) {
+                    continue;
+                }
+
+                $ids = array_merge($ids, \Illuminate\Support\Facades\DB::table($pivot)
+                    ->whereIn($colonne, $valeurs)
+                    ->limit(self::PLAFOND_ACTIVITES)
+                    ->pluck('activity_id')
+                    ->all());
+            } catch (\Throwable $e) {
+                Log::warning(static::class . ' : pivot ignoré (' . $pivot . ') — ' . $e->getMessage());
+            }
+        }
+
+        $ids = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, self::PLAFOND_ACTIVITES);
+
+        if ($ids === []) {
+            return collect();
+        }
+
+        $query->whereIn('activities.id', $ids);
+
+        /* Comme ailleurs, `data-gx-activities-category` restreint une grille
+           à une catégorie : une page de destination peut ainsi en porter
+           plusieurs — « Plein air », « Culture »… */
         $categorie = trim((string) ($options['category'] ?? ''));
 
         if ($categorie !== '') {

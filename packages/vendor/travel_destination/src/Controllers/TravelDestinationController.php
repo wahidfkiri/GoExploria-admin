@@ -411,6 +411,20 @@ class TravelDestinationController extends Controller
                 $normalizedType,
                 (int) $entity->id
             );
+
+            /* Section « Activités à découvrir », même geste : le gabarit ne
+               porte que six activités de maquette — les mêmes sur toutes les
+               destinations —, remplacées ici par celles qui sont rattachées à
+               celle-ci et à sa descendance. Sans activité rattachée, la
+               démonstration reste affichée. */
+            $defaultPage['html'] = \Vendor\Cms\Support\TemplateActivities::hydrateDestination(
+                // ⚠ MÊME ORDRE que ci-dessus : on balise d'abord la section
+                // des pages enregistrées avant les repères, on hydrate
+                // ensuite. L'inverse laisserait la maquette en place.
+                DestinationDefaultPage::avecActivites($defaultPage['html']),
+                $normalizedType,
+                (int) $entity->id
+            );
         }
 
         // Chaîne de filtres de la carte, calquée sur le fil d'Ariane.

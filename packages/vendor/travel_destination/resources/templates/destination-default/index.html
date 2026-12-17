@@ -226,106 +226,113 @@
       <h2>Activités à découvrir</h2>
       <p>Des expériences pour tous les rythmes, de la balade contemplative à l'aventure en montagne.</p>
     </div>
-    <div class="card-grid cols-4 reveal-stagger">
+    <!-- ⚠ Grille REMPLIE AU RENDU par TemplateActivities::hydrateDestination()
+       à partir des activités rattachées à cette destination et à sa
+       descendance : `data-gx-activities` marque la grille, `data-gx-activity`
+       chaque carte, et `data-gx-field` chaque élément (image, category, name,
+       desc, link).
+       Sans activité rattachée, les six cartes de démonstration restent : une
+       section d'exemple vaut mieux qu'une section vide. -->
+      <div class="card-grid cols-4 reveal-stagger" data-gx-activities data-gx-activities-limit="8">
 
-      <article class="poi-card reveal">
+      <article class="poi-card reveal" data-gx-activity>
         <div class="poi-media">
-          <img src="https://images.unsplash.com/photo-1500534623283-312aade485b7?q=80&w=700&auto=format&fit=crop" alt="Randonnée au Massif de Charlevoix" loading="lazy">
-          <span class="poi-badge">Plein air</span>
+          <img data-gx-field="image" src="https://images.unsplash.com/photo-1500534623283-312aade485b7?q=80&w=700&auto=format&fit=crop" alt="Randonnée au Massif de Charlevoix" loading="lazy">
+          <span class="poi-badge" data-gx-field="category">Plein air</span>
           <span class="poi-rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>4.8</span>
         </div>
         <div class="poi-body">
-          <h3>Randonnée au Massif</h3>
+          <h3 data-gx-field="name">Randonnée au Massif</h3>
           <div class="poi-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-7.4 7-13a7 7 0 1 0-14 0c0 5.6 7 13 7 13z"/></svg>Petite-Rivière-St-François</div>
-          <p class="poi-desc">Sentiers panoramiques offrant une vue imprenable sur le fleuve Saint-Laurent.</p>
+          <p class="poi-desc" data-gx-field="desc">Sentiers panoramiques offrant une vue imprenable sur le fleuve Saint-Laurent.</p>
           <div class="poi-foot">
             <span class="poi-price">Dès 0 $ · 3h</span>
-            <a href="#">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#" data-gx-field="link">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
         </div>
       </article>
 
-      <article class="poi-card reveal">
+      <article class="poi-card reveal" data-gx-activity>
         <div class="poi-media">
-          <img src="https://images.unsplash.com/photo-1454496522488-7a8e488e8606?q=80&w=700&auto=format&fit=crop" alt="Kayak de mer sur le fleuve Saint-Laurent" loading="lazy">
-          <span class="poi-badge">Nautique</span>
+          <img data-gx-field="image" src="https://images.unsplash.com/photo-1454496522488-7a8e488e8606?q=80&w=700&auto=format&fit=crop" alt="Kayak de mer sur le fleuve Saint-Laurent" loading="lazy">
+          <span class="poi-badge" data-gx-field="category">Nautique</span>
           <span class="poi-rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>4.9</span>
         </div>
         <div class="poi-body">
-          <h3>Kayak de mer au fleuve</h3>
+          <h3 data-gx-field="name">Kayak de mer au fleuve</h3>
           <div class="poi-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-7.4 7-13a7 7 0 1 0-14 0c0 5.6 7 13 7 13z"/></svg>Port de Baie-Saint-Paul</div>
-          <p class="poi-desc">Une descente guidée à la recherche des bélugas du Saint-Laurent.</p>
+          <p class="poi-desc" data-gx-field="desc">Une descente guidée à la recherche des bélugas du Saint-Laurent.</p>
           <div class="poi-foot">
             <span class="poi-price">65 $ · 2h30</span>
-            <a href="#">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#" data-gx-field="link">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
         </div>
       </article>
 
-      <article class="poi-card reveal">
+      <article class="poi-card reveal" data-gx-activity>
         <div class="poi-media">
-          <img src="https://images.unsplash.com/photo-1541961017774-22349e4a1262?q=80&w=700&auto=format&fit=crop" alt="Circuit des galeries d'art" loading="lazy">
-          <span class="poi-badge">Culture</span>
+          <img data-gx-field="image" src="https://images.unsplash.com/photo-1541961017774-22349e4a1262?q=80&w=700&auto=format&fit=crop" alt="Circuit des galeries d'art" loading="lazy">
+          <span class="poi-badge" data-gx-field="category">Culture</span>
           <span class="poi-rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>4.7</span>
         </div>
         <div class="poi-body">
-          <h3>Circuit des galeries d'art</h3>
+          <h3 data-gx-field="name">Circuit des galeries d'art</h3>
           <div class="poi-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-7.4 7-13a7 7 0 1 0-14 0c0 5.6 7 13 7 13z"/></svg>Rue Saint-Jean-Baptiste</div>
-          <p class="poi-desc">Une promenade libre à travers quarante galeries et ateliers d'artistes.</p>
+          <p class="poi-desc" data-gx-field="desc">Une promenade libre à travers quarante galeries et ateliers d'artistes.</p>
           <div class="poi-foot">
             <span class="poi-price">Gratuit · 2h</span>
-            <a href="#">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#" data-gx-field="link">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
         </div>
       </article>
 
-      <article class="poi-card reveal">
+      <article class="poi-card reveal" data-gx-activity>
         <div class="poi-media">
-          <img src="https://images.unsplash.com/photo-1516214104703-d870798883c5?q=80&w=700&auto=format&fit=crop" alt="Vélo de montagne au Massif de Charlevoix" loading="lazy">
-          <span class="poi-badge">Sport</span>
+          <img data-gx-field="image" src="https://images.unsplash.com/photo-1516214104703-d870798883c5?q=80&w=700&auto=format&fit=crop" alt="Vélo de montagne au Massif de Charlevoix" loading="lazy">
+          <span class="poi-badge" data-gx-field="category">Sport</span>
           <span class="poi-rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>4.6</span>
         </div>
         <div class="poi-body">
-          <h3>Vélo de montagne</h3>
+          <h3 data-gx-field="name">Vélo de montagne</h3>
           <div class="poi-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-7.4 7-13a7 7 0 1 0-14 0c0 5.6 7 13 7 13z"/></svg>Centre de vélo de montagne</div>
-          <p class="poi-desc">Plus de 50 km de sentiers techniques pour tous les niveaux.</p>
+          <p class="poi-desc" data-gx-field="desc">Plus de 50 km de sentiers techniques pour tous les niveaux.</p>
           <div class="poi-foot">
             <span class="poi-price">45 $ · Journée</span>
-            <a href="#">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#" data-gx-field="link">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
         </div>
       </article>
 
-      <article class="poi-card reveal">
+      <article class="poi-card reveal" data-gx-activity>
         <div class="poi-media">
-          <img src="https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?q=80&w=700&auto=format&fit=crop" alt="Observation des baleines" loading="lazy">
-          <span class="poi-badge">Faune</span>
+          <img data-gx-field="image" src="https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?q=80&w=700&auto=format&fit=crop" alt="Observation des baleines" loading="lazy">
+          <span class="poi-badge" data-gx-field="category">Faune</span>
           <span class="poi-rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>4.9</span>
         </div>
         <div class="poi-body">
-          <h3>Croisière aux baleines</h3>
+          <h3 data-gx-field="name">Croisière aux baleines</h3>
           <div class="poi-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-7.4 7-13a7 7 0 1 0-14 0c0 5.6 7 13 7 13z"/></svg>Baie-Sainte-Catherine</div>
-          <p class="poi-desc">Observation des rorquals et bélugas au confluent du Saguenay.</p>
+          <p class="poi-desc" data-gx-field="desc">Observation des rorquals et bélugas au confluent du Saguenay.</p>
           <div class="poi-foot">
             <span class="poi-price">89 $ · 3h</span>
-            <a href="#">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#" data-gx-field="link">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
         </div>
       </article>
 
-      <article class="poi-card reveal">
+      <article class="poi-card reveal" data-gx-activity>
         <div class="poi-media">
-          <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=700&auto=format&fit=crop" alt="Marché public de Baie-Saint-Paul" loading="lazy">
-          <span class="poi-badge">Terroir</span>
+          <img data-gx-field="image" src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=700&auto=format&fit=crop" alt="Marché public de Baie-Saint-Paul" loading="lazy">
+          <span class="poi-badge" data-gx-field="category">Terroir</span>
           <span class="poi-rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>4.7</span>
         </div>
         <div class="poi-body">
-          <h3>Marché public et fermes</h3>
+          <h3 data-gx-field="name">Marché public et fermes</h3>
           <div class="poi-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-7.4 7-13a7 7 0 1 0-14 0c0 5.6 7 13 7 13z"/></svg>Centre-ville</div>
-          <p class="poi-desc">Fromages fins, cidres de glace et produits maraîchers du garde-manger local.</p>
+          <p class="poi-desc" data-gx-field="desc">Fromages fins, cidres de glace et produits maraîchers du garde-manger local.</p>
           <div class="poi-foot">
             <span class="poi-price">Gratuit · 1h30</span>
-            <a href="#">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a href="#" data-gx-field="link">Découvrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
         </div>
       </article>
