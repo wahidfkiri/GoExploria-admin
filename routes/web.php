@@ -62,7 +62,9 @@ Route::get('/cdn-storage/{path}', [CDNController::class, 'getFile'])
 //
 // C'est le rendu qu'essayait /welcome-test : « / » a pris sa logique telle
 // quelle, et /welcome-test sert désormais l'ANCIEN rendu (ci-dessous).
-Route::get('/', [\Vendor\Welcome\Http\Controllers\WelcomeController::class, 'index'])->name('accueil'); // « home-v2 » reste sur /home-v2 (déclarée plus bas, elle l'emportait déjà)
+Route::get('/', [\Vendor\Welcome\Http\Controllers\WelcomeController::class, 'index'])
+    ->middleware(\App\Http\Middleware\DifferChargementMedias::class) // images/iframes hors héros en loading="lazy"
+    ->name('accueil'); // « home-v2 » reste sur /home-v2 (déclarée plus bas, elle l'emportait déjà)
 
 // Ancien rendu de l'accueil : les sections après la carte viennent du
 // constructeur (welcome_zones / welcome_sections), pas du CMS. Même en-tête,
@@ -71,6 +73,7 @@ Route::get('/', [\Vendor\Welcome\Http\Controllers\WelcomeController::class, 'ind
 // Conservé pour comparer les deux rendus, et pour avoir où se replier si la
 // page CMS pose problème.
 Route::get('/welcome-test', [\Vendor\Welcome\Http\Controllers\WelcomeController::class, 'ancienneAccueil'])
+    ->middleware(\App\Http\Middleware\DifferChargementMedias::class)
     ->name('welcome.test');
 
 Route::get('/locale/{locale}', function (string $locale) {
