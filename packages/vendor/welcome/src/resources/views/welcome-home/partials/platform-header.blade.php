@@ -167,6 +167,32 @@
         backdrop-filter: none !important;
     }
 
+    @if(! empty($gxHeaderTransparentHero))
+    /* ── TRANSPARENT SUR LE VISUEL D'OUVERTURE ─────────────────────────
+       Option `gxHeaderTransparentHero` (pages destination) : comme sur `/`,
+       la barre et la recherche laissent voir la vidéo / le diaporama plein
+       écran tant que la page est en haut ; le fond noir revient dès le
+       défilement (`hdr-scrolled`, posée par le script du header) ou quand la
+       recherche est ouverte. Un dégradé sombre garde les liens lisibles sur
+       une image claire. Sélecteurs plus spécifiques que le bloc noir
+       ci-dessus (préfixe .gx-platform-header) : ils l'emportent au repos. */
+    body:not(.hdr-scrolled):not(.hdr-search-open) .gx-platform-header .header-v2 {
+        background: linear-gradient(to bottom, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .25) 70%, rgba(0, 0, 0, 0) 100%) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+    }
+    body:not(.hdr-scrolled):not(.hdr-search-open) .gx-platform-header .header-v2 .header-nav,
+    body:not(.hdr-scrolled):not(.hdr-search-open) .gx-platform-header .header-v2 .header-top,
+    body:not(.hdr-scrolled):not(.hdr-search-open) .gx-platform-header .header-v2.scrolled .header-nav {
+        background: transparent !important;
+        background-color: transparent !important;
+    }
+    .gx-platform-header .header-v2 {
+        transition: background .3s ease;
+    }
+    @endif
+
     /* Liens et icônes : blanc franc. Le bleuté d'origine (#eaf0fb) était
        calculé pour se poser sur une photo, pas sur du noir plein.
 
