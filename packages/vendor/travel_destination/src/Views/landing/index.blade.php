@@ -310,6 +310,18 @@
 @if(filled($vvvebHero['css']))
   <style>{!! $vvvebHero['css'] !!}</style>
 @endif
+{{-- Titre YouTube masqué : YouTube ne permet plus de le cacher par
+     paramètre (showinfo est abandonné). L'iframe est rallongée de 80 px en
+     haut et en bas ; la vidéo, qui s'y loge en largeur, garde sa taille et
+     son cadrage, et la barre du titre tombe dans la bande haute, rognée par
+     le `overflow: hidden` de la diapositive. Même calcul de « cover » que
+     destination-atlas.css (règle recopiée du gabarit), + 160 px. Sélecteur
+     plus spécifique que celui du gabarit, qui arrive aussi par la base. --}}
+<style>
+  .gx-dest-tpl.builder-hero .hero-slideshow .hero-slides .hero-slide [data-gx-video] iframe[src*="youtube"] {
+    height: calc(max(calc(56.25cqw / var(--gx-utile-l)), calc(100cqh / var(--gx-utile-h))) + 160px) !important;
+  }
+</style>
 <div class="gx-dest-tpl builder-hero" data-theme="light">
   {!! $vvvebHero['html'] !!}
 </div>
