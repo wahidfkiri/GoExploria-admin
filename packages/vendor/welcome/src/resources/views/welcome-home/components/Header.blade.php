@@ -1,6 +1,7 @@
 ﻿{{-- flag-icons CDN (non bloquant) — services-mega-menu-v2.css est déjà dans welcome.bundle.css --}}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css"></noscript>
+<?php request()->attributes->set('gx_flag_icons', true); ?>
 
 <style>
     /* ── Alignement de tous les items du header sur une même ligne ── */

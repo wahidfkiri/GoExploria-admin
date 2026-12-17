@@ -54,12 +54,7 @@
     <link rel="stylesheet" href="/css/gx-carte-popup.css">
     <link rel="stylesheet" href="/css/gx-carte-cadre.css">
     <script defer src="/js/gx-carte-cadre.js"></script>
-    <noscript>
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-        <link rel="stylesheet" href="/css/gx-carte-popup.css">
-        <link rel="stylesheet" href="/css/gx-carte-cadre.css">
-        <script defer src="/js/gx-carte-cadre.js"></script>
-    </noscript>
+    <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></noscript>
     @if($destinationName)
         <style>
             .destination-title-suffix {

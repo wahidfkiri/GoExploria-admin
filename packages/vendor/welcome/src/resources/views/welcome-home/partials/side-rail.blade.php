@@ -333,8 +333,13 @@
 {{-- Drapeaux du sélecteur de langue. Le Header de l'accueil charge déjà cette
      feuille, mais pas le shell des sites d'établissement : la barre l'apporte
      donc elle-même (même URL, donc même fichier en cache). --}}
+{{-- flag-icons : déjà posée par components/Header sur l'accueil ; ici seulement
+     pour les pages qui incluent le rail sans ce Header (platform-shell…). --}}
+@unless(request()->attributes->get('gx_flag_icons'))
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css"></noscript>
+<?php request()->attributes->set('gx_flag_icons', true); ?>
+@endunless
 
 <aside class="gxrail" id="gxRail" aria-label="Raccourcis GoExploria">
     <div class="gxrail__inner">
