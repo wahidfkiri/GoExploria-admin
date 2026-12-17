@@ -167,6 +167,62 @@ class DestinationDefaultPage
     }
 
     /**
+     * Rend DYNAMIQUE la section « Activités à découvrir » d'une page
+     * enregistrée avant que le gabarit ne porte ses repères.
+     *
+     * ⚠ La section existe depuis toujours — elle montrait six activités de
+     * maquette, les mêmes sur toutes les destinations. Rien à greffer donc,
+     * seulement à baliser : `data-gx-activities` sur la grille,
+     * `data-gx-activity` sur chaque carte, `data-gx-field` sur chaque
+     * élément. TemplateActivities les remplit ensuite.
+     *
+     * Même geste que DestinationDefaultTemplate::marquerActivites() côté
+     * admin, qui l'applique à l'ouverture de l'éditeur. Ici, au rendu : une
+     * page jamais rouverte est déjà dynamique.
+     *
+     * Rien n'est touché si les repères sont là, ou si la section a été
+     * remaniée au point qu'on ne la reconnaisse plus : mieux vaut une
+     * section d'exemple qu'une section à moitié balisée.
+     */
+    public static function avecActivites(string $html): string
+    {
+        if (str_contains($html, 'data-gx-activities')) {
+            return $html;
+        }
+
+        if (! preg_match('/<section\b[^>]*\bid="activites"[^>]*>.*?<\/section>/is', $html, $m, PREG_OFFSET_CAPTURE)) {
+            return $html;
+        }
+
+        [$section, $debut] = $m[0];
+
+        $marquee = preg_replace(
+            '/<div class="card-grid cols-4 reveal-stagger">/',
+            '<div class="card-grid cols-4 reveal-stagger" data-gx-activities data-gx-activities-limit="8">',
+            $section,
+            1
+        ) ?? $section;
+
+        if (! str_contains($marquee, 'data-gx-activities')) {
+            return $html;
+        }
+
+        $marquee = str_replace('<article class="poi-card reveal">',
+            '<article class="poi-card reveal" data-gx-activity>', $marquee);
+        $marquee = preg_replace('/<img src="([^"]*)" alt="([^"]*)" loading="lazy">/',
+            '<img data-gx-field="image" src="$1" alt="$2" loading="lazy">', $marquee) ?? $marquee;
+        $marquee = str_replace('<span class="poi-badge">',
+            '<span class="poi-badge" data-gx-field="category">', $marquee);
+        $marquee = preg_replace('/<h3>([^<]*)<\/h3>/', '<h3 data-gx-field="name">$1</h3>', $marquee) ?? $marquee;
+        $marquee = str_replace('<p class="poi-desc">',
+            '<p class="poi-desc" data-gx-field="desc">', $marquee);
+        $marquee = preg_replace('/<a href="#">(\s*Découvrir)/u',
+            '<a href="#" data-gx-field="link">$1', $marquee) ?? $marquee;
+
+        return substr_replace($html, $marquee, $debut, strlen($section));
+    }
+
+    /**
      * Héros : des vidéos seulement (demande du 2026-09-16). Retire du héros
      * composé dans l'éditeur les diapositives qui ne portent qu'une image
      * (`<div class="hero-slide…"><img></div>`) ; les vidéos restent.

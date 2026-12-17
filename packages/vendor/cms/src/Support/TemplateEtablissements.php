@@ -65,42 +65,10 @@ class TemplateEtablissements extends TemplateGrid
      */
     protected ?int $categorieId = null;
 
-    /**
-     * Chaîne des destinations, telle que la porte
-     * App\Models\EtablissementDestination côté administration (elle n'existe
-     * pas dans ce projet).
-     *
-     * `parents` liste les colonnes menant à un niveau supérieur : ⚠ les
-     * niveaux intermédiaires sont SAUTABLES — une ville peut pendre de son
-     * secteur, de sa région, de sa province ou de son pays. Descendre par la
-     * seule colonne « officielle » manquerait les villes rattachées plus haut,
-     * et la section afficherait un « à proximité » incomplet.
-     */
-    protected const CHAINE = [
-        'continent'      => ['table' => 'continents',      'parents' => []],
-        'country'        => ['table' => 'countries',       'parents' => ['continent_id' => 'continent']],
-        'province'       => ['table' => 'provinces',       'parents' => ['country_id' => 'country']],
-        'region'         => ['table' => 'regions',         'parents' => ['province_id' => 'province']],
-        'secteur'        => ['table' => 'secteurs',        'parents' => ['region_id' => 'region']],
-        'ville'          => ['table' => 'villes',          'parents' => [
-            'secteur_id' => 'secteur', 'region_id' => 'region', 'province_id' => 'province', 'country_id' => 'country',
-        ]],
-        'arrondissement' => ['table' => 'arrondissements', 'parents' => ['ville_id' => 'ville']],
-        'quartier'       => ['table' => 'quartiers',       'parents' => [
-            'arrondissement_id' => 'arrondissement', 'ville_id' => 'ville',
-        ]],
-    ];
-
-    /** Le site public nomme les villes « city » ; la table de liaison, « ville ». */
-    protected const TYPES_SITE = [
-        'city' => 'ville', 'cities' => 'ville', 'villes' => 'ville',
-        'continents' => 'continent', 'countries' => 'country', 'provinces' => 'province',
-        'regions' => 'region', 'secteurs' => 'secteur',
-        'arrondissements' => 'arrondissement', 'quartiers' => 'quartier',
-    ];
-
-    /** Nombre d'identifiants retenus par niveau en descendant la chaîne. */
-    protected const PLAFOND_NIVEAU = 5000;
+    /* ⚠ La chaîne des destinations (CHAINE, TYPES_SITE, PLAFOND_NIVEAU et
+       pairesDescendantes) a rejoint [[TemplateGrid]] : la grille des
+       ACTIVITÉS d'une page de destination descend la même, et deux copies
+       auraient divergé au premier niveau ajouté. */
 
     /**
      * Hydrate la page d'une DESTINATION : les établissements situés dedans,
@@ -303,59 +271,6 @@ class TemplateEtablissements extends TemplateGrid
             ->get();
 
         return $this->lignes($etablissements, $limite, $options);
-    }
-
-    /**
-     * Identifiants de la destination et de toutes ses descendantes, par
-     * niveau : ['region' => [7], 'ville' => [12, 13], …].
-     *
-     * @return array<string, array<int, int>>
-     */
-    protected function pairesDescendantes(string $type, int $id): array
-    {
-        $paires = [$type => [$id]];
-        $depart = false;
-
-        foreach (self::CHAINE as $niveau => $definition) {
-            if ($niveau === $type) {
-                $depart = true;
-                continue;
-            }
-
-            if (! $depart || $definition['parents'] === []) {
-                continue;               // au-dessus du départ : hors sujet
-            }
-
-            $trouves = [];
-
-            foreach ($definition['parents'] as $colonne => $typeParent) {
-                if (empty($paires[$typeParent])) {
-                    continue;
-                }
-
-                try {
-                    if (! Schema::hasColumn($definition['table'], $colonne)) {
-                        continue;
-                    }
-
-                    $trouves = array_merge($trouves, \Illuminate\Support\Facades\DB::table($definition['table'])
-                        ->whereIn($colonne, $paires[$typeParent])
-                        ->limit(self::PLAFOND_NIVEAU)
-                        ->pluck('id')
-                        ->all());
-                } catch (\Throwable $e) {
-                    Log::warning(static::class . ' : niveau ignoré (' . $niveau . ') — ' . $e->getMessage());
-                }
-            }
-
-            $trouves = array_values(array_unique(array_map('intval', $trouves)));
-
-            if ($trouves !== []) {
-                $paires[$niveau] = array_slice($trouves, 0, self::PLAFOND_NIVEAU);
-            }
-        }
-
-        return $paires;
     }
 
     /** Établissements qui proposent l'activité. */
