@@ -978,6 +978,25 @@ class TravelDestinationController extends Controller
         $slug = trim($slug);
         $service = app(DestinationService::class);
 
+        /* Par identifiant (toutes les adresses canoniques) : lecture DIRECTE
+           en base. DestinationHelper passe par DestinationService, qui met le
+           modèle entier en cache 24 h sans que l'admin ne l'invalide : une
+           ville déplacée d'un secteur à un autre gardait son ancien parent
+           (Saint-Tite-des-Caps affichait « Île d'Orléans » sous « La Côte de
+           Beaupré »), alors que les listes d'enfants, elles, sont lues en
+           direct. Même filtre « active » que le service. */
+        if (ctype_digit($slug) && isset($this->typeModelMap[$type])) {
+            $modele = $this->typeModelMap[$type];
+            $requete = $modele::query()->whereKey((int) $slug);
+            if (\Illuminate\Support\Facades\Schema::hasColumn((new $modele)->getTable(), 'is_active')) {
+                $requete->where('is_active', true);
+            }
+            $entity = $requete->first();
+            if ($entity) {
+                return $entity;
+            }
+        }
+
         $entity = match ($type) {
             'continent' => DestinationHelper::continent($slug),
             'country' => DestinationHelper::country($slug),
