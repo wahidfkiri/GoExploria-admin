@@ -1021,6 +1021,22 @@ section{position:relative;}
 .hero-dots{position:absolute;left:50%;bottom:26px;z-index:3;display:flex;gap:10px;transform:translateX(-50%);}
 .hero-dot{width:34px;height:3px;padding:0;border:0;border-radius:2px;background:rgba(255,255,255,.4);cursor:pointer;transition:background .3s var(--ease);}
 .hero-dot.is-active{background:var(--accent);}
+/* Barre du bas : flèche, points, flèche. Les points y perdent leur position
+   absolue ; sélecteur à trois classes, car les pages enregistrées portent
+   encore l'ancienne règle `.gx-dest-tpl .hero-dots` et une remise à zéro
+   `.gx-dest-tpl button` qui effacerait le fond des flèches. */
+.hero-bas{position:absolute;left:50%;bottom:22px;z-index:4;display:flex;align-items:center;gap:18px;transform:translateX(-50%);}
+.hero-slideshow .hero-bas .hero-dots{position:static;transform:none;}
+.hero-slideshow .hero-bas .hero-bas__fleche{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff;color:#0f1615;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);transition:background .3s var(--ease),color .3s var(--ease);}
+.hero-slideshow .hero-bas .hero-bas__fleche:hover,.hero-slideshow .hero-bas .hero-bas__fleche:focus-visible{background:var(--accent);color:#fff;}
+.hero-slideshow .hero-bas .hero-bas__fleche svg{width:20px;height:20px;}
+/* Tablette et téléphone : la barre de raccourcis (#gxRail) passe en bas de
+   l'écran sous 992 px et les couvrirait ; les flèches latérales, elles, y
+   sont dégagées. Garder ce seuil égal à celui de side-rail.blade.php. */
+@media (max-width:992px){
+  .hero-bas{bottom:26px;}
+  .hero-slideshow .hero-bas .hero-bas__fleche{display:none;}
+}
 @media (prefers-reduced-motion:reduce){
   .hero-slides .hero-slide{transition:none;}
 }

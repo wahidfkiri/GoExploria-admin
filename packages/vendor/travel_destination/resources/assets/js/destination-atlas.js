@@ -437,19 +437,29 @@
       point.addEventListener("click", function () { afficher(i); });
       points.appendChild(point);
     });
-    if (!seule) { hero.appendChild(points); }
 
-    function fleche(sens, libelle, trace) {
+    // Barre du bas : flèche précédent, points, flèche suivant. Les flèches
+    // restent HORS de `points`, dont les enfants sont comptés un par un.
+    var barre = document.createElement("div");
+    barre.className = "hero-bas";
+    barre.appendChild(points);
+    if (!seule) { hero.appendChild(barre); }
+
+    function fleche(sens, libelle, trace, enBas) {
       var bouton = document.createElement("button");
       bouton.type = "button";
-      bouton.className = "hero-nav hero-nav--" + sens;
+      bouton.className = enBas ? "hero-bas__fleche" : "hero-nav hero-nav--" + sens;
+      bouton.title = libelle;
       bouton.setAttribute("aria-label", libelle);
       bouton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + trace + '"/></svg>';
       bouton.addEventListener("click", function () { afficher(courant + (sens === "prev" ? -1 : 1)); });
-      if (!seule) { hero.appendChild(bouton); }
+      if (enBas) { barre.insertBefore(bouton, sens === "prev" ? points : null); }
+      else if (!seule) { hero.appendChild(bouton); }
     }
     fleche("prev", "Média précédent", "M15 18l-6-6 6-6");
     fleche("next", "Média suivant", "M9 18l6-6-6-6");
+    fleche("prev", "Vidéo précédente", "M15 18l-6-6 6-6", true);
+    fleche("next", "Vidéo suivante", "M9 18l6-6-6-6", true);
 
     function lecteur(slide) { return slide.querySelector("video"); }
 
