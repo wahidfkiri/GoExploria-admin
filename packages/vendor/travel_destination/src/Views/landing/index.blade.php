@@ -188,7 +188,6 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="/css/gx-carte-popup.css">
   <link rel="stylesheet" href="/css/gx-carte-cadre.css">
-  <script defer src="/js/gx-carte-cadre.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
   <link rel="stylesheet" href="{{ asset('vendor/travel-destination/css/destination-atlas.css') }}?v={{ @filemtime($atlasCss) ?: '1' }}">
@@ -930,9 +929,6 @@
 
 {{-- Popup publicitaire rotatif (Ads Manager) --}}
 @include('components.ads-popup', ['adContext' => $normalizedType])
-
-{{-- Flèches haut / bas : section précédente / suivante, du héros au pied de page. --}}
-@include('travel-destination::landing.partials.fleches-sections')
 
 </body>
 </html>
