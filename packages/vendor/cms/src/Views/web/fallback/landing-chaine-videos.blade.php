@@ -142,8 +142,12 @@
         .vh-video-channel-page .video-page-link{position:absolute;top:8px;right:8px;z-index:2;width:30px;height:30px;border-radius:50%;background:rgba(15,14,12,.72);color:#fff;display:grid;place-items:center;font-size:11px;opacity:0;transition:.2s;backdrop-filter:blur(6px)}
         .vh-video-channel-page .video-card:hover .video-page-link,.vh-video-channel-page .video-page-link:focus-visible{opacity:1}
         .vh-video-channel-page .video-page-link:hover{background:var(--ink);transform:scale(1.08)}
-        .vh-video-channel-page .modal-footer .modal-page-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;border-radius:50px;padding:9px 18px;font-size:13px;font-weight:500;background:var(--ink);color:#fff;text-decoration:none;transition:.2s}
+        .vh-video-channel-page .modal-footer .modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+        .vh-video-channel-page .modal-footer .modal-page-link,.vh-video-channel-page .modal-footer .modal-site-link{display:inline-flex;align-items:center;gap:8px;border-radius:50px;padding:9px 18px;font-size:13px;font-weight:500;text-decoration:none;transition:.2s}
+        .vh-video-channel-page .modal-footer .modal-page-link{background:var(--ink);color:#fff}
         .vh-video-channel-page .modal-footer .modal-page-link:hover{background:#2A2920}
+        .vh-video-channel-page .modal-footer .modal-site-link{background:var(--amber-light);color:var(--amber-dark);border:1px solid rgba(232,160,32,.35)}
+        .vh-video-channel-page .modal-footer .modal-site-link:hover{background:var(--amber);color:#fff;border-color:var(--amber)}
         .vh-video-channel-page .video-origin-badge{position:absolute;bottom:8px;right:8px;max-width:calc(100% - 16px);background:rgba(15,14,12,.75);color:#fff;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .vh-video-channel-page .video-info{padding:14px 16px 16px}
         .vh-video-channel-page .video-info h3{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--ink);line-height:1.35;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -287,7 +291,10 @@
             <div class="modal-footer">
                 <h4 id="modalVideoName"></h4>
                 <p id="modalVideoCh"></p>
-                <a class="modal-page-link" id="modalVideoPage" href="#"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> Voir en pleine page</a>
+                <div class="modal-actions">
+                    <a class="modal-page-link" id="modalVideoPage" href="#"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> Voir en pleine page</a>
+                    <a class="modal-site-link" id="modalVideoSite" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> <span id="modalVideoSiteLabel">Visiter le site</span></a>
+                </div>
             </div>
         </div>
     </div>
@@ -301,6 +308,16 @@
            et non son `display_id`, qui n'est qu'un RANG : il change dès
            qu'une vidéo apparaît ailleurs, et les liens partagés seraient
            faux. Le rang sert de repli pour les vidéos sans id. */
+        /* Le site d'où vient la vidéo : la page de la destination, ou
+           celle de l'établissement. Une vidéo de destination porte les
+           deux adresses, la sienne faisant foi. */
+        function videoSiteUrl(video) {
+            if (!video) { return ''; }
+            return (video.owner_kind === 'destination'
+                ? (video.destination_url || video.establishment_url)
+                : video.establishment_url) || '';
+        }
+
         function videoPageUrl(video) {
             const cle = (video && (video.id || video.display_id)) || '';
             return videoPageBase + '/' + encodeURIComponent(cle);
@@ -579,6 +596,22 @@
                 : `<video src="${esc(video.play_url)}" controls autoplay playsinline></video>`;
             const lienPage = document.getElementById('modalVideoPage');
             if (lienPage) { lienPage.href = videoPageUrl(video); }
+
+            /* Toutes les vidéos n'ont pas de site : sliders globaux,
+               destination sans adresse publique. Le bouton disparaît
+               alors, plutôt que de mener nulle part. */
+            const lienSite = document.getElementById('modalVideoSite');
+            if (lienSite) {
+                const adresse = videoSiteUrl(video);
+                lienSite.style.display = adresse ? '' : 'none';
+                lienSite.href = adresse || '#';
+                const etiquette = document.getElementById('modalVideoSiteLabel');
+                if (etiquette) {
+                    etiquette.textContent = video.owner_kind === 'destination'
+                        ? 'Visiter la destination'
+                        : 'Visiter le site';
+                }
+            }
             document.getElementById('playerModal').classList.add('open');
             document.body.style.overflow = 'hidden';
         }

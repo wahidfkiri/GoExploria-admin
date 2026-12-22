@@ -352,6 +352,9 @@ try {
     verifier('adresse de recherche', true,
         str_contains($html, '/go-my-tube/search') || str_contains($html, '\\/go-my-tube\\/search'));
     verifier('en-tete de section', true, str_contains($html, '<h2>Chaines</h2>'));
+    verifier('bouton Visiter le site', true, str_contains($html, 'id="modalVideoSite"'));
+    verifier('il s ouvre dans un onglet', true, str_contains($html, 'rel="noopener"'));
+    verifier('adresses de site dans les donnees', 8, substr_count($html, '"destination_url":"\\/travel-destination'));
     echo '      page ecrite dans ' . $sortie . PHP_EOL;
 } catch (\Throwable $e) {
     verifier('la page se rend', true, 'EXCEPTION ' . get_class($e) . ' : ' . $e->getMessage());
