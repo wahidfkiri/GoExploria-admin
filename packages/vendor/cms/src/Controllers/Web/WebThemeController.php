@@ -2713,6 +2713,16 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                 return collect();
             }
 
+            /* Les colonnes d'espace viennent d'une migration de
+               l'administration : si elle n'a pas encore tourné ici, on
+               s'en passe au lieu de faire échouer toute la source. */
+            $colonnesEspace = array_values(array_filter(
+                ['activity_id', 'category_id'],
+                fn ($colonne) => \Illuminate\Support\Facades\Schema::hasColumn('map_points', $colonne)
+            ));
+
+            $etablissements = $this->getGlobalVideoEstablishments();
+
             $points = MapPoint::query()
                 ->active()
                 ->inDisplayPeriod()
@@ -2756,8 +2766,42 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
 
             // 3. Une entrée par vidéo.
             return $points
-                ->flatMap(function ($point) use ($rattachement, $destinations) {
+                ->flatMap(function ($point) use ($rattachement, $destinations, $etablissements, $colonnesEspace) {
                     if (!isset($rattachement[$point->id])) {
+                        return [];
+                    }
+
+                    /* ⚠ Un point n'appartient PAS à la destination sur
+                       la carte de laquelle il s'affiche.
+
+                       `display_locations` dit OÙ un point se montre ; la
+                       propriété, elle, se lit dans les colonnes d'espace.
+                       L'administration l'écrit noir sur blanc quand on
+                       crée un point depuis une destination : « il
+                       appartient à la DESTINATION, pas à un
+                       établissement : etablissement_id reste vide ».
+
+                       Sans cette distinction, la boutique posée sur la
+                       carte du Canada devenait une « vidéo de Canada ».
+
+                       Les points d'une activité ou d'une catégorie
+                       n'entrent ni dans l'une ni dans l'autre nature de
+                       cette chaîne : ils sont écartés plutôt que rangés
+                       sous une destination qui n'est pas la leur. */
+                    foreach ($colonnesEspace as $colonne) {
+                        if (!empty($point->{$colonne})) {
+                            return [];
+                        }
+                    }
+
+                    $etablissement = $point->etablissement_id
+                        ? $etablissements->get($point->etablissement_id)
+                        : null;
+
+                    /* Point d'un établissement inactif, ou disparu :
+                       rien à montrer, et surtout pas sous une
+                       destination. */
+                    if ($point->etablissement_id && !$etablissement) {
                         return [];
                     }
 
@@ -2771,27 +2815,43 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                     $nom = trim((string) ($destination->name ?? '')) ?: 'Destination';
                     $adresse = \Vendor\TravelDestination\Support\UrlDestination::pour($segment, $destination);
 
-                    $commun = [
-                        'channel' => $nom,
-                        'origin' => 'destination_medias',
-                        'origin_label' => 'Medias destination',
-                        'owner_kind' => 'destination',
-                        'destination_id' => (int) $destination->id,
-                        'destination_level' => $niveau,
-                        'destination_level_label' => $libelleNiveau,
-                        'destination_name' => $nom,
-                        'destination_url' => $adresse,
-                        'establishment_id' => $point->etablissement_id,
-                        'establishment_name' => $nom,
-                        'establishment_url' => $adresse,
-                    ];
+                    /* Le point appartient à un établissement : sa vidéo
+                       part sous le nom de cet établissement, pas sous
+                       celui de la destination. Rien n'est perdu, la
+                       vidéo change seulement de chaîne. */
+                    if ($etablissement) {
+                        $commun = [
+                            'channel' => $etablissement->name ?: 'Etablissement',
+                            'origin' => 'etablissement_map',
+                            'origin_label' => 'Carte etablissement',
+                            'owner_kind' => 'etablissement',
+                            'establishment_id' => (int) $etablissement->id,
+                            'establishment_name' => $etablissement->name ?: 'Etablissement',
+                            'establishment_url' => route('cms.company.home', ['etablissementId' => $etablissement->id]),
+                        ];
+                    } else {
+                        $commun = [
+                            'channel' => $nom,
+                            'origin' => 'destination_medias',
+                            'origin_label' => 'Medias destination',
+                            'owner_kind' => 'destination',
+                            'destination_id' => (int) $destination->id,
+                            'destination_level' => $niveau,
+                            'destination_level_label' => $libelleNiveau,
+                            'destination_name' => $nom,
+                            'destination_url' => $adresse,
+                            'establishment_id' => null,
+                            'establishment_name' => $nom,
+                            'establishment_url' => $adresse,
+                        ];
+                    }
 
                     $entrees = [];
 
                     $sienne = trim((string) ($point->youtube_url ?? ''));
                     if ($sienne !== '') {
                         $entrees[] = $this->makeVideoChannelItem(array_merge($commun, [
-                            'id' => 'destination-point-' . $point->id,
+                            'id' => ($etablissement ? 'point-' : 'destination-point-') . $point->id,
                             'title' => $point->title ?: $nom,
                             'description' => $point->description,
                             'url' => $sienne,
@@ -2807,7 +2867,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                         }
 
                         $entrees[] = $this->makeVideoChannelItem(array_merge($commun, [
-                            'id' => 'destination-video-' . $video->id,
+                            'id' => ($etablissement ? 'point-video-' : 'destination-video-') . $video->id,
                             'title' => $video->title ?: ($point->title ?: $nom),
                             'description' => $point->title,
                             'url' => $lien,

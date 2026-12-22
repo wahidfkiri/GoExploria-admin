@@ -169,12 +169,31 @@ $points = [
     // 11. sans vidéo propre, mais deux vidéos liées
     ['id' => 11, 'title' => 'Galerie', 'youtube_url' => '',
      'display_locations' => '["ville:13"]', 'is_active' => 1],
+    /* 12. point d'un ÉTABLISSEMENT, posé sur la carte d'une ville.
+       Il s'affiche sur la page de Montreal, mais la vidéo est celle de
+       l'hôtel : elle doit sortir sous SON nom, pas sous « Montreal ». */
+    ['id' => 12, 'title' => 'Bijouterie BP', 'youtube_url' => 'https://www.youtube.com/watch?v=ggggggggggg',
+     'display_locations' => '["ville:12"]', 'is_active' => 1, 'etablissement_id' => 1],
+    /* 13. point d'une ACTIVITÉ : ni destination, ni établissement.
+       Il sort de la chaîne plutôt que d'être rangé sous une
+       destination qui n'est pas la sienne. */
+    ['id' => 13, 'title' => 'Point activite', 'youtube_url' => 'https://www.youtube.com/watch?v=hhhhhhhhhhh',
+     'display_locations' => '["ville:12"]', 'is_active' => 1, 'activity_id' => 5],
+    /* 14. point d'un établissement ABSENT (ou inactif) : rien à
+       montrer, et surtout pas sous une destination. */
+    ['id' => 14, 'title' => 'Etab fantome', 'youtube_url' => 'https://www.youtube.com/watch?v=iiiiiiiiiii',
+     'display_locations' => '["ville:12"]', 'is_active' => 1, 'etablissement_id' => 999],
 ];
 
 foreach ($points as $p) {
     DB::table('map_points')->insert($p + [
         'youtube_id' => null, 'video_type' => 'youtube', 'main_image' => null,
-        'latitude' => 45.5, 'longitude' => -73.5, 'etablissement_id' => 1,
+        /* ⚠ Par défaut un point appartient à la DESTINATION :
+           etablissement_id vide, comme l'écrit l'administration quand
+           on crée un point depuis une destination. Le banc mettait 1
+           partout — il encodait le bug qu'on corrige. */
+        'latitude' => 45.5, 'longitude' => -73.5,
+        'etablissement_id' => null, 'activity_id' => null, 'category_id' => null,
         'is_featured' => 0, 'display_start_date' => null, 'display_end_date' => null,
         'views' => 0, 'created_at' => now(), 'updated_at' => now(),
     ]);
@@ -220,8 +239,8 @@ ksort($parChaine);
 verifier('Montreal : point 1 + sa video liee + points 2 et 9', 4, $parChaine['Montreal'] ?? 0);
 verifier('Quebec : point 4 + les 2 videos du point 11', 3, $parChaine['Quebec'] ?? 0);
 verifier('Ontario : le seul point province', 1, $parChaine['Ontario'] ?? 0);
-verifier('aucune autre chaine', ['Montreal', 'Ontario', 'Quebec'], array_keys($parChaine));
-verifier('total', 8, $items->count());
+verifier('aucune autre chaine', ['Hotel du banc', 'Montreal', 'Ontario', 'Quebec'], array_keys($parChaine));
+verifier('total', 9, $items->count());
 
 $titres = $items->pluck('title')->all();
 foreach (['Partout', 'Sans emplacement', 'Desactive', 'Expire', 'Ville fantome'] as $exclu) {
@@ -259,13 +278,37 @@ $globales = $m->invoke($controleur);
 $natures = $globales->pluck('owner_kind')->all();
 verifier('la liste melange bien les deux natures', ['destination', 'etablissement'],
     array_values(array_unique(array_values(array_count_values($natures) ? array_keys(array_count_values($natures)) : []))));
-verifier('8 destinations + 1 etablissement', 9, $globales->count());
+verifier('8 destinations + 2 etablissements', 10, $globales->count());
 verifier('les 8 premieres sont des destinations', true,
     array_slice($natures, 0, 8) === array_fill(0, 8, 'destination'));
 verifier('la video d etablissement est la derniere', 'etablissement', end($natures));
 verifier('rang 0 pour une destination', 0, $globales->first()['owner_rank']);
 verifier('rang 1 pour un etablissement', 1, $globales->last()['owner_rank']);
 verifier('la video en vedette vient d une destination', 'destination', $globales->first()['owner_kind']);
+
+echo PHP_EOL . '--- A qui appartient un point de carte ---' . PHP_EOL;
+
+/* `display_locations` dit OU un point se montre, pas A QUI il est. Une
+   boutique posee sur la carte du Canada n'est pas une video de Canada. */
+$parNature = $globales->groupBy('owner_kind');
+$titresDest = $parNature->get('destination', collect())->pluck('title')->all();
+$titresEtab = $parNature->get('etablissement', collect())->pluck('title')->all();
+
+verifier('la bijouterie n est PAS une video de destination', false, in_array('Bijouterie BP', $titresDest, true));
+verifier('elle est une video d etablissement', true, in_array('Bijouterie BP', $titresEtab, true));
+
+$bijou = $globales->firstWhere('title', 'Bijouterie BP');
+verifier('sous le nom de son etablissement', 'Hotel du banc', $bijou['channel'] ?? null);
+verifier('et non sous celui de la ville', false, ($bijou['channel'] ?? '') === 'Montreal');
+verifier('son lien mene a l etablissement', true, str_contains((string) ($bijou['establishment_url'] ?? ''), '/company/1'));
+verifier('pas de destination collee dessus', null, $bijou['destination_name'] ?? null);
+verifier('son identifiant n annonce plus une destination', false, str_starts_with((string) ($bijou['id'] ?? ''), 'destination-'));
+
+/* Ni destination, ni etablissement : hors chaine plutot que mal range. */
+verifier('le point d une activite est ecarte', null, $globales->firstWhere('title', 'Point activite'));
+verifier('le point d un etablissement absent aussi', null, $globales->firstWhere('title', 'Etab fantome'));
+
+verifier('les 8 videos de destination sont intactes', 8, $parNature->get('destination', collect())->count());
 
 echo PHP_EOL . '--- Recherche et filtres ---' . PHP_EOL;
 
@@ -276,19 +319,19 @@ $appel = function (array $parametres) use (&$controleur) {
 };
 
 $tout = $appel([]);
-verifier('sans filtre : 8 destinations + 1 etablissement', 9, $tout['total']);
+verifier('sans filtre : 8 destinations + 2 etablissements', 10, $tout['total']);
 verifier('compteur par nature : destination', 8, $tout['kinds']['destination']);
-verifier('compteur par nature : etablissement', 1, $tout['kinds']['etablissement']);
-verifier('compteur par nature : toutes', 9, $tout['kinds']['all']);
-verifier('4 pastilles de chaine', 4, count($tout['channels']));
+verifier('compteur par nature : etablissement', 2, $tout['kinds']['etablissement']);
+verifier('compteur par nature : toutes', 10, $tout['kinds']['all']);
+verifier('5 pastilles de chaine', 5, count($tout['channels']));
 verifier('chaque pastille porte sa nature', 'destination', $tout['channels'][0]['kind'] ?? null);
 
 $dest = $appel(['kind' => 'destination']);
 verifier('nature destination : 8 videos', 8, $dest['total']);
 
 $etab = $appel(['kind' => 'etablissement']);
-verifier('nature etablissement : le slider global', 1, $etab['total']);
-verifier('et sa pastille', 1, count($etab['channels']));
+verifier('nature etablissement : le slider et la bijouterie', 2, $etab['total']);
+verifier('et leurs pastilles', 2, count($etab['channels']));
 
 $mtl = $appel(['kind' => 'destination', 'channel' => 'Montreal']);
 verifier('chaine Montreal : 4 videos', 4, $mtl['total']);
@@ -354,7 +397,7 @@ try {
     verifier('niveau affiche', true, str_contains($page, 'Ville</span>'));
     verifier('section A suivre', true, str_contains($page, '<h2>A suivre</h2>'));
     /* 8 videos en tout, moins celle qu on regarde. */
-    verifier('8 videos a suivre', 8, substr_count($page, 'class="gmt-card"'));
+    verifier('9 videos a suivre', 9, substr_count($page, 'class="gmt-card"'));
 
     /* La fenetre de lecture restait NOIRE : « autoplay=1 » sans
        « mute=1 », et le navigateur refuse de demarrer. Les deux
