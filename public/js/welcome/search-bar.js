@@ -27,7 +27,9 @@ class SearchBarV2 {
         this.videosEndpoint = '/go-my-tube/search';
         this.videosMax = 6;
 
-        this.typeOrder = ['continent', 'country', 'province', 'region', 'ville', 'etablissement', 'secteur', 'activity', 'category', 'video'];
+        /* Les pages du site en tete : qui cherche « my tube » ou
+           « panier » veut la page, pas son contenu. */
+        this.typeOrder = ['page', 'continent', 'country', 'province', 'region', 'ville', 'etablissement', 'secteur', 'activity', 'category', 'video'];
         this.typeLabel = {
             continent: 'Continent',
             country: 'Pays',
@@ -38,7 +40,8 @@ class SearchBarV2 {
             secteur: 'Secteur',
             activity: 'Activité',
             category: 'Catégorie',
-            video: 'Vidéo'
+            video: 'Vidéo',
+            page: 'Page'
         };
 
         this.init();
@@ -151,7 +154,9 @@ class SearchBarV2 {
             etablissements: 'etablissement',
             secteurs: 'secteur',
             activities: 'activity',
-            categories: 'category'
+            categories: 'category',
+            /* Les pages du site, servies par le meme appel. */
+            pages: 'page'
         };
 
         var results = [];
@@ -345,6 +350,7 @@ class SearchBarV2 {
             case 'activity': return 'fas fa-running';
             case 'category': return 'fas fa-tags';
             case 'video': return 'fas fa-circle-play';
+            case 'page': return 'fas fa-file-lines';
             default: return 'fas fa-location-dot';
         }
     }
@@ -352,7 +358,7 @@ class SearchBarV2 {
     getDestinationUrl(dest) {
         /* Une video porte deja son adresse, calculee par la chaine.
            Rien a deduire ici. */
-        if (dest.type === 'video') return dest.url || '#';
+        if (dest.type === 'video' || dest.type === 'page') return dest.url || '#';
 
         var slug = dest.slug || this.slugify(dest.name || '');
         // Pages de destination : /travel-destination/{type}/{id}/{slug}

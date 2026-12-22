@@ -340,6 +340,7 @@ try {
     $r = Request::create('/go-my-tube/destination-point-1', 'GET');
     app()->instance('request', $r);
     $page = $controleur->globalVideoShow($r, 'destination-point-1')->getContent();
+    @file_put_contents(sys_get_temp_dir() . '/go-my-tube-video.html', $page);
     file_put_contents(sys_get_temp_dir() . '/page-video.html', $page);
 
     verifier('la page se rend', true, strlen($page) > 6000);
@@ -354,6 +355,34 @@ try {
     verifier('section A suivre', true, str_contains($page, '<h2>A suivre</h2>'));
     /* 8 videos en tout, moins celle qu on regarde. */
     verifier('8 videos a suivre', 8, substr_count($page, 'class="gmt-card"'));
+
+    /* La fenetre de lecture restait NOIRE : « autoplay=1 » sans
+       « mute=1 », et le navigateur refuse de demarrer. Les deux
+       lecteurs prennent desormais l'adresse construite par le
+       serveur, une seule fois, pour chaque hebergeur. */
+    $uneYoutube = $globales->first(fn ($v) => ($v['source'] ?? '') === 'youtube');
+    verifier('une video YouTube dans la chaine', true, $uneYoutube !== null);
+    verifier('elle porte son adresse de demarrage', true, !empty($uneYoutube['autoplay_url']));
+    verifier('demarrage automatique', true, str_contains((string) ($uneYoutube['autoplay_url'] ?? ''), 'autoplay=1'));
+    verifier('et son coupe, sinon rien ne demarre', true, str_contains((string) ($uneYoutube['autoplay_url'] ?? ''), 'mute=1'));
+    $vue = (string) file_get_contents(__DIR__ . '/../packages/vendor/cms/src/Views/web/fallback/landing-chaine-videos.blade.php');
+    verifier('la fenetre prend l adresse du serveur', true, str_contains($vue, 'video.autoplay_url'));
+    verifier('plus d adresse bricolee dans la page', false, str_contains($vue, "modalSrc(video.play_url)"));
+
+    /* L'en-tete du site est inclus dans cette page : sans ses feuilles
+       il s'affiche nu (menu en liste a puces, logo en pleine taille).
+       Elles avaient ete oubliees ici alors que la page de la chaine
+       les charge. */
+    foreach (['styles', 'navigation', 'mega-menu', 'search-bar', 'footer'] as $feuille) {
+        verifier('feuille de l en-tete : ' . $feuille, true,
+            str_contains($page, 'css/home-v2/' . $feuille . '.css'));
+    }
+    /* Les deux vues doivent charger le MEME jeu : l'en-tete est le
+       meme, une feuille qui manque d'un cote le casse de ce cote la. */
+    $vues = __DIR__ . '/../packages/vendor/cms/src/Views/web/fallback/';
+    verifier('autant de feuilles que la page de la chaine',
+        substr_count((string) file_get_contents($vues . 'landing-chaine-videos.blade.php'), 'css/home-v2/'),
+        substr_count((string) file_get_contents($vues . 'landing-video.blade.php'), 'css/home-v2/'));
     verifier('les voisines de Montreal viennent en tete', true,
         strpos($page, 'En cours') < strpos($page, 'Survol'));
     echo '      page ecrite dans ' . sys_get_temp_dir() . '/page-video.html' . PHP_EOL;
@@ -449,7 +478,10 @@ verifier('la chaine video est interrogee', true, str_contains($js, '/go-my-tube/
 verifier('le type video existe', true, str_contains($js, "video: 'Vid"));
 verifier('video dans l ordre des types', true, str_contains($js, "'category', 'video'"));
 verifier('son icone', true, str_contains($js, "case 'video': return 'fas fa-circle-play'"));
-verifier('adresse prise telle quelle', true, str_contains($js, "if (dest.type === 'video') return dest.url"));
+verifier('adresse prise telle quelle', true, str_contains($js, "dest.type === 'video' || dest.type === 'page'"));
+verifier('les pages du site sont un type', true, str_contains($js, "pages: 'page'"));
+verifier('les pages viennent en tete', true, str_contains($js, "'page', 'continent'"));
+verifier('leur icone', true, str_contains($js, "case 'page': return 'fas fa-file-lines'"));
 verifier('repli sur display_id', true, str_contains($js, 'video.id || video.display_id'));
 verifier('le service video est secondaire', true, str_contains($js, 'return null;'));
 

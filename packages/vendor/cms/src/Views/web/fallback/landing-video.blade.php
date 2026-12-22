@@ -29,17 +29,31 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400..800&family=DM+Sans:opsz,wght@9..40,300..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    {{-- L'en-tete du site est inclus plus bas : sans ces feuilles il
+         s'affiche nu — le menu en liste a puces, le logo en pleine
+         taille, le selecteur de langue brut. La page de la chaine les
+         charge deja ; celle d'une video les avait oubliees. --}}
+    <link rel="stylesheet" href="{{ asset('css/home-v2/styles.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/home-v2/navigation.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/home-v2/mega-menu.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/home-v2/search-bar.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/home-v2/footer.css') }}">
     <style>
         .gmt-page{--cream:#FAF8F4;--warm-white:#fff;--ink:#0F0E0C;--ink-soft:#3A3832;--ink-muted:#8A8880;--amber:#E8A020;--amber-light:#FDF3E0;--amber-dark:#B87A10;--border:rgba(15,14,12,.08);--border-md:rgba(15,14,12,.14);--shadow-sm:0 1px 3px rgba(15,14,12,.06),0 1px 2px rgba(15,14,12,.04);--shadow-md:0 4px 16px rgba(15,14,12,.08),0 2px 6px rgba(15,14,12,.05);--r-lg:20px;--r-xl:28px;--font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;margin:0;font-family:var(--font-body);background:var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
         .gmt-page *{box-sizing:border-box}
         .gmt-page a{color:inherit;text-decoration:none}
-        .gmt-wrap{padding-top:96px}
+        /* Hauteur de l'en-tete du site. 96px n'est qu'un depart : le
+           script de bas de page mesure l'en-tete reel et reecrit cette
+           variable. Il fait 116px en grand ecran, et une scene calee
+           sur 96 debordait d'une vingtaine de pixels. */
+        :root{--gmt-entete:96px}
+        .gmt-wrap{padding-top:var(--gmt-entete)}
         .gmt-container{max-width:1200px;margin:0 auto;padding:0 40px}
 
         /* La scene : la video occupe toute la page sous l'en-tete. */
-        .gmt-stage{position:relative;width:100%;height:calc(100vh - 96px);min-height:420px;background:#000;display:grid;place-items:center;overflow:hidden}
+        .gmt-stage{position:relative;width:100%;height:calc(100vh - var(--gmt-entete));min-height:420px;background:#000;display:grid;place-items:center;overflow:hidden}
         .gmt-frame{position:relative;width:100%;height:100%;display:grid;place-items:center}
-        .gmt-frame iframe{width:min(100%,calc((100vh - 96px) * 16 / 9));aspect-ratio:16/9;max-height:100%;border:0;display:block;background:#000}
+        .gmt-frame iframe{width:min(100%,calc((100vh - var(--gmt-entete)) * 16 / 9));aspect-ratio:16/9;max-height:100%;border:0;display:block;background:#000}
         .gmt-frame video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
 
         .gmt-overlay{position:absolute;left:0;right:0;top:0;padding:18px 24px;display:flex;align-items:center;gap:14px;background:linear-gradient(to bottom,rgba(0,0,0,.65),transparent);color:#fff;pointer-events:none;z-index:2}
@@ -270,6 +284,34 @@
                 if (essai && typeof essai.catch === 'function') { essai.catch(function () {}); }
             }
         })();
+    </script>
+
+    <script>
+    /**
+     * L'en-tete du site n'a pas une hauteur fixe : elle change avec la
+     * largeur de l'ecran (116px en grand, 62px en compact). La scene
+     * video occupe « tout sauf l'en-tete » — la supposer a 96px la
+     * faisait deborder, donc on la mesure.
+     */
+    (function () {
+        var entete = document.querySelector('header, .nav-container, nav');
+        if (!entete) { return; }
+
+        function caler() {
+            var h = Math.round(entete.getBoundingClientRect().height);
+            /* Un en-tete replie ou pas encore dessine rendrait 0 : on
+               garde alors la valeur de depart plutot qu'une scene
+               pleine hauteur qui sauterait a l'affichage. */
+            if (h > 0) {
+                document.documentElement.style.setProperty('--gmt-entete', h + 'px');
+            }
+        }
+
+        caler();
+        window.addEventListener('resize', caler, { passive: true });
+        window.addEventListener('load', caler);
+        if (window.ResizeObserver) { new ResizeObserver(caler).observe(entete); }
+    })();
     </script>
 
     @include('cms::web.fallback.partials.landing-back-to-top')

@@ -170,7 +170,7 @@ class DestinationController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $this->enrichSearchResults($results),
+            'data' => $this->enrichSearchResults($results, $request->input('query')),
             'query' => $request->input('query'),
         ]);
     }
@@ -265,7 +265,12 @@ class DestinationController extends Controller
         ], 404);
     }
 
-    private function enrichSearchResults(array $results): array
+    /**
+     * ⚠ Le terme cherche est NECESSAIRE ici : les pages du site ne
+     * viennent pas du service de destinations, elles sont filtrees
+     * sur place.
+     */
+    private function enrichSearchResults(array $results, ?string $terme = null): array
     {
         return [
             'continents' => $this->enrichCollection($results['continents'] ?? collect(), 'continent'),
@@ -279,6 +284,10 @@ class DestinationController extends Controller
             'categories' => collect($results['categories'] ?? [])
                 ->map(fn ($item) => $this->categoryPayload($item))
                 ->values(),
+            /* Les pages du site (Go My Tube, Contact, Panier…) : une
+               liste ecrite a la main, pas la table de routage, qui
+               contient aussi des pages de test et des sitemaps. */
+            'pages' => \App\Support\PagesDuSite::chercher($terme),
         ];
     }
 

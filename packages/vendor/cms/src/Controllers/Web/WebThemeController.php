@@ -2389,6 +2389,14 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             ->map(function ($video, $index) {
                 $video['id'] = $video['id'] ?: ('global-video-' . ($index + 1));
                 $video['display_id'] = 'global-video-' . ($index + 1);
+                /* Adresse de lecture immédiate, construite ICI et pas
+                   dans la page : « autoplay=1 » seul ne suffit pas —
+                   sans « mute=1 » le navigateur refuse de démarrer et
+                   l'iframe reste noire. La fenêtre de lecture et la
+                   page d'une vidéo partagent donc la même adresse.
+                   Chaque hébergeur a ses paramètres, un seul endroit
+                   les connaît. */
+                $video['autoplay_url'] = $this->videoChannelAutoplayUrl($video);
 
                 return $video;
             });

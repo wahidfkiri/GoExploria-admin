@@ -39,7 +39,7 @@
         .vh-video-channel-page .hero-brand{grid-column:1/-1;margin:0 0 4px;line-height:0;text-align:center}
         /* Le fichier a un fond blanc, pas transparent : arrondi et pose
            en carte, sinon on voit un rectangle blanc sur le creme. */
-        .vh-video-channel-page .hero-brand img{width:100%;max-width:820px;height:auto;display:inline-block;border-radius:26px;box-shadow:0 10px 30px -14px rgba(31,26,22,.28)}
+        .vh-video-channel-page .hero-brand img{width:100%;max-width:440px;height:auto;display:inline-block;border-radius:20px;box-shadow:0 10px 30px -14px rgba(31,26,22,.28)}
         .vh-video-channel-page .hero h1 em{font-style:normal;color:var(--amber)}
         .vh-video-channel-page .hero p{font-size:16px;line-height:1.7;color:var(--ink-soft);max-width:460px;margin:0 0 34px}
         .vh-video-channel-page .hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -655,9 +655,23 @@
             });
         }
 
-        function modalSrc(url) {
+        /**
+         * Adresse de lecture de la fenetre.
+         *
+         * Elle vient du serveur, qui la construit pour chaque
+         * hebergeur. Ajouter « autoplay=1 » ici ne suffisait pas :
+         * sans « mute=1 » le navigateur refuse de demarrer et la
+         * fenetre restait NOIRE, alors que la vignette de la carte,
+         * qui n'ajoute rien, jouait tres bien.
+         */
+        function modalSrc(video) {
+            if (video && video.autoplay_url) return video.autoplay_url;
+
+            /* Repli : une video servie par un cache anterieur a cette
+               correction n'a pas encore le champ. */
+            const url = (video && video.play_url) || '';
             if (!url) return '';
-            return url + (url.includes('?') ? '&' : '?') + 'autoplay=1';
+            return url + (url.includes('?') ? '&' : '?') + 'autoplay=1&mute=1&playsinline=1';
         }
 
         function openPlayer(video) {
@@ -666,7 +680,7 @@
             document.getElementById('modalVideoName').textContent = video.title || '';
             document.getElementById('modalVideoCh').textContent = [video.channel, video.source_label, video.origin_label].filter(Boolean).join(' - ');
             document.getElementById('modalFrame').innerHTML = video.is_iframe
-                ? `<iframe src="${esc(modalSrc(video.play_url))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(video.title)}"></iframe>`
+                ? `<iframe src="${esc(modalSrc(video))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(video.title)}"></iframe>`
                 : `<video src="${esc(video.play_url)}" controls autoplay playsinline></video>`;
             const lienPage = document.getElementById('modalVideoPage');
             if (lienPage) { lienPage.href = videoPageUrl(video); }
