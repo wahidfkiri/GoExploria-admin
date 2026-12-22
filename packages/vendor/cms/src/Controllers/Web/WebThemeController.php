@@ -2333,7 +2333,40 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             });
     }
 
+    /** Clé et durée du cache de la chaîne globale. */
+    protected const CACHE_CHAINE_VIDEOS = 'gx.chaine-videos.globale.v1';
+    protected const CACHE_CHAINE_VIDEOS_SECONDES = 120;
+
+    /**
+     * La chaîne complète, mise en cache.
+     *
+     * La construire coûte une quinzaine de requêtes (les points de
+     * carte et leurs vidéos, les huit niveaux de destination, les
+     * sliders, les médias). La barre de recherche du site l'interroge
+     * maintenant à chaque frappe, depuis n'importe quelle page : sans
+     * cache, chaque visiteur qui tape rejouerait tout cela.
+     *
+     * Deux minutes seulement, et pas d'invalidation : l'administration
+     * est un autre dépôt, ce code ne voit pas ses écritures. Une durée
+     * courte borne donc l'attente au lieu de promettre une purge qui
+     * n'arriverait jamais — c'est le piège où un cache de 24 h sans
+     * invalidation nous avait déjà menés côté destinations.
+     */
     protected function getGlobalVideoChannelItems(): Collection
+    {
+        $items = Cache::remember(
+            self::CACHE_CHAINE_VIDEOS,
+            self::CACHE_CHAINE_VIDEOS_SECONDES,
+            fn () => $this->construireChaineVideosGlobale()->all()
+        );
+
+        /* Le cache rend un tableau : on retrouve une collection, et la
+           méthode garde la signature que tout le reste attend. */
+        return collect(is_array($items) ? $items : []);
+    }
+
+    /** Construction réelle de la chaîne — voir le cache ci-dessus. */
+    protected function construireChaineVideosGlobale(): Collection
     {
         return collect()
             ->merge($this->getGlobalCmsSliderVideoChannelItems())

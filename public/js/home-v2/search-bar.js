@@ -20,8 +20,14 @@ class SearchBarV2 {
         this.searchTimeout = null;
         this.minQueryLength = 2;
         this.endpoint = '/api/v1/destinations/search';
+        /* Les videos ont leur propre service : celui de « Go Exploria My
+           Tube ». On ne les requete pas a part des destinations, on
+           interroge la chaine, qui est la seule a savoir construire un
+           lien vers la page d'une video. */
+        this.videosEndpoint = '/go-my-tube/search';
+        this.videosMax = 6;
 
-        this.typeOrder = ['continent', 'country', 'province', 'region', 'ville', 'etablissement', 'secteur', 'activity', 'category'];
+        this.typeOrder = ['continent', 'country', 'province', 'region', 'ville', 'etablissement', 'secteur', 'activity', 'category', 'video'];
         this.typeLabel = {
             continent: 'Continent',
             country: 'Pays',
@@ -31,7 +37,8 @@ class SearchBarV2 {
             etablissement: 'Établissement',
             secteur: 'Secteur',
             activity: 'Activité',
-            category: 'Catégorie'
+            category: 'Catégorie',
+            video: 'Vidéo'
         };
 
         this.init();
@@ -76,17 +83,62 @@ class SearchBarV2 {
     }
 
     async performSearch(query) {
+        /* Les deux services sont interroges en parallele. La chaine video
+           est le service secondaire : s'il echoue, les destinations
+           s'affichent quand meme — d'ou le .catch() qui rend une liste
+           vide plutot que de faire tomber la recherche entiere. */
+        var attentes = [
+            fetch(this.endpoint + '?query=' + encodeURIComponent(query), { headers: { Accept: 'application/json' } })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+            fetch(this.videosEndpoint + '?q=' + encodeURIComponent(query) + '&limit=' + this.videosMax, { headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .catch(function () { return null; })
+        ];
+
         try {
-            var url = this.endpoint + '?query=' + encodeURIComponent(query);
-            var response = await fetch(url, { headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            var payload = await response.json();
-            var flattened = this.flattenApiResults(payload && payload.data ? payload.data : {});
-            this.displayResults(flattened, query);
+            var reponses = await Promise.all(attentes);
+            var payload = reponses[0];
+            var resultats = this.flattenApiResults(payload && payload.data ? payload.data : {});
+            this.displayResults(resultats.concat(this.videosEnResultats(reponses[1])), query);
         } catch (error) {
             this.showNoResults(query);
             this.showResults();
         }
+    }
+
+    /**
+     * Une video de la chaine devient une ligne de resultat.
+     *
+     * L'adresse vient de l'identifiant que la chaine a attribue, jamais
+     * d'un calcul local : cet identifiant est positionnel pour les
+     * sources qui n'en portent pas, et le recalculer ici donnerait des
+     * liens vers la mauvaise video.
+     */
+    videosEnResultats(payload) {
+        var videos = (payload && Array.isArray(payload.videos)) ? payload.videos : [];
+
+        return videos.slice(0, this.videosMax).map(function (video) {
+            var identifiant = video.id || video.display_id || '';
+            /* Le propietaire de la video sert de sous-titre : la
+               destination pour une video de destination, le nom de la
+               chaine sinon. */
+            var proprietaire = (video.owner_kind === 'destination')
+                ? [video.destination_level_label, video.destination_name].filter(Boolean).join(' · ')
+                : (video.establishment_name || video.channel || '');
+
+            return {
+                id: identifiant,
+                type: 'video',
+                name: video.title || 'Video',
+                siteName: '',
+                slug: '',
+                path: '',
+                url: identifiant ? ('/go-my-tube/' + encodeURIComponent(identifiant)) : '',
+                description: proprietaire,
+                showImage: !!video.thumbnail,
+                image: video.thumbnail || null
+            };
+        }, this);
     }
 
     flattenApiResults(data) {
@@ -292,11 +344,16 @@ class SearchBarV2 {
             case 'secteur': return 'fas fa-location-dot';
             case 'activity': return 'fas fa-running';
             case 'category': return 'fas fa-tags';
+            case 'video': return 'fas fa-circle-play';
             default: return 'fas fa-location-dot';
         }
     }
 
     getDestinationUrl(dest) {
+        /* Une video porte deja son adresse, calculee par la chaine.
+           Rien a deduire ici. */
+        if (dest.type === 'video') return dest.url || '#';
+
         var slug = dest.slug || this.slugify(dest.name || '');
         // Pages de destination : /travel-destination/{type}/{id}/{slug}
         // (l'ancien format sans identifiant est redirigé en 301 par le site).

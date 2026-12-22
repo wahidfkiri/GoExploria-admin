@@ -420,6 +420,44 @@ try {
     verifier('la page se rend', true, 'EXCEPTION ' . get_class($e) . ' : ' . $e->getMessage());
 }
 
+
+/* ------------------------------------------------------------------
+   La recherche globale du site
+   ------------------------------------------------------------------ */
+echo PHP_EOL . '--- La recherche globale connait les videos ---' . PHP_EOL;
+
+$copies = [
+    'packages/vendor/welcome/src/resources/js/search-bar.js',
+    'packages/vendor/home-v2/src/resources/js/search-bar.js',
+    'public/js/welcome/search-bar.js',
+    'public/js/home-v2/search-bar.js',
+];
+
+$empreintes = [];
+foreach ($copies as $relatif) {
+    $chemin = __DIR__ . '/../' . $relatif;
+    $empreintes[] = is_file($chemin) ? md5_file($chemin) : 'absent:' . $relatif;
+}
+
+/* Le meme fichier existe en quatre exemplaires (deux sources, deux
+   publies). Les laisser diverger, c'est corriger un defaut dans une
+   copie et le garder dans les trois autres. */
+verifier('les 4 copies du script sont identiques', 1, count(array_unique($empreintes)));
+
+$js = (string) file_get_contents(__DIR__ . '/../public/js/welcome/search-bar.js');
+verifier('la chaine video est interrogee', true, str_contains($js, '/go-my-tube/search'));
+verifier('le type video existe', true, str_contains($js, "video: 'Vid"));
+verifier('video dans l ordre des types', true, str_contains($js, "'category', 'video'"));
+verifier('son icone', true, str_contains($js, "case 'video': return 'fas fa-circle-play'"));
+verifier('adresse prise telle quelle', true, str_contains($js, "if (dest.type === 'video') return dest.url"));
+verifier('repli sur display_id', true, str_contains($js, 'video.id || video.display_id'));
+verifier('le service video est secondaire', true, str_contains($js, 'return null;'));
+
+$ctrl = (string) file_get_contents(__DIR__ . '/../packages/vendor/cms/src/Controllers/Web/WebThemeController.php');
+verifier('la chaine est mise en cache', true, str_contains($ctrl, 'CACHE_CHAINE_VIDEOS'));
+verifier('peremption courte, faute d invalidation', true, str_contains($ctrl, 'CACHE_CHAINE_VIDEOS_SECONDES = 120'));
+verifier('construction isolee du cache', true, str_contains($ctrl, 'function construireChaineVideosGlobale'));
+
 echo PHP_EOL;
 printf("%d verification(s), %d echec(s)%s", $verifs, $echecs, PHP_EOL);
 exit($echecs === 0 ? 0 : 1);
