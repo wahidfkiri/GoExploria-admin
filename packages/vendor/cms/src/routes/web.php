@@ -18,6 +18,11 @@ Route::middleware(['web'])->group(function () {
        conservée en redirection permanente plutôt que supprimée. */
     Route::get('/go-my-tube', [WebThemeController::class, 'globalVideoChannel'])->name('cms.videos.channel');
     Route::get('/go-my-tube/search', [WebThemeController::class, 'globalVideoSearch'])->name('cms.videos.search');
+    /* Page d'une vidéo. Déclarée APRÈS /go-my-tube/search, que ce motif
+       avalerait sinon ; la contrainte le garantit en plus de l'ordre. */
+    Route::get('/go-my-tube/{video}', [WebThemeController::class, 'globalVideoShow'])
+        ->where('video', '(?!search$)[A-Za-z0-9_-]+')
+        ->name('cms.videos.show');
     Route::permanentRedirect('/chaine-videos', '/go-my-tube');
     Route::permanentRedirect('/chaine-videos/search', '/go-my-tube/search');
     Route::get('/achat', [PublicPageController::class, 'checkout'])->name('cms.checkout');

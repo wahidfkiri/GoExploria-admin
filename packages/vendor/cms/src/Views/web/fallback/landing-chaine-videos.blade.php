@@ -139,6 +139,11 @@
         .vh-video-channel-page .badge-vimeo{background:rgba(26,183,234,.85)}
         .vh-video-channel-page .badge-dailymotion{background:rgba(0,88,255,.85)}
         .vh-video-channel-page .badge-local{background:rgba(15,14,12,.75)}
+        .vh-video-channel-page .video-page-link{position:absolute;top:8px;right:8px;z-index:2;width:30px;height:30px;border-radius:50%;background:rgba(15,14,12,.72);color:#fff;display:grid;place-items:center;font-size:11px;opacity:0;transition:.2s;backdrop-filter:blur(6px)}
+        .vh-video-channel-page .video-card:hover .video-page-link,.vh-video-channel-page .video-page-link:focus-visible{opacity:1}
+        .vh-video-channel-page .video-page-link:hover{background:var(--ink);transform:scale(1.08)}
+        .vh-video-channel-page .modal-footer .modal-page-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;border-radius:50px;padding:9px 18px;font-size:13px;font-weight:500;background:var(--ink);color:#fff;text-decoration:none;transition:.2s}
+        .vh-video-channel-page .modal-footer .modal-page-link:hover{background:#2A2920}
         .vh-video-channel-page .video-origin-badge{position:absolute;bottom:8px;right:8px;max-width:calc(100% - 16px);background:rgba(15,14,12,.75);color:#fff;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .vh-video-channel-page .video-info{padding:14px 16px 16px}
         .vh-video-channel-page .video-info h3{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--ink);line-height:1.35;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -282,6 +287,7 @@
             <div class="modal-footer">
                 <h4 id="modalVideoName"></h4>
                 <p id="modalVideoCh"></p>
+                <a class="modal-page-link" id="modalVideoPage" href="#"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> Voir en pleine page</a>
             </div>
         </div>
     </div>
@@ -289,6 +295,16 @@
     <script>
         const initialVideos = @json($videos);
         const searchUrl = @json($videoSearchUrl);
+        const videoPageBase = @json($videoPageBase ?? '/go-my-tube');
+
+        /* L'adresse d'une vidéo utilise son `id` (stable, lié à sa source)
+           et non son `display_id`, qui n'est qu'un RANG : il change dès
+           qu'une vidéo apparaît ailleurs, et les liens partagés seraient
+           faux. Le rang sert de repli pour les vidéos sans id. */
+        function videoPageUrl(video) {
+            const cle = (video && (video.id || video.display_id)) || '';
+            return videoPageBase + '/' + encodeURIComponent(cle);
+        }
         let videos = Array.isArray(initialVideos) ? initialVideos : [];
         let activeFilter = 'all';
         /* Nature du proprietaire : all | etablissement | destination. */
@@ -516,6 +532,7 @@
                             <div class="play-overlay"><div class="play-circle"><i class="fa-solid fa-play"></i></div></div>
                             <span class="video-source-badge ${sourceClass(video.source)}">${esc(video.source_label || 'Video')}</span>
                             <span class="video-origin-badge">${esc(video.origin_label || '')}</span>
+                            <a class="video-page-link" href="${esc(videoPageUrl(video))}" title="Page de la video" aria-label="Ouvrir la page de ${esc(video.title)}"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></a>
                             <div class="thumb-bar"></div>
                         </div>
                         <div class="video-info">
@@ -529,6 +546,12 @@
                         </div>
                     </article>`;
             }).join('');
+
+            /* Le lien ouvre la page ; sans cela le clic remonterait a la
+               carte, qui ouvrirait la fenetre par-dessus la navigation. */
+            grid.querySelectorAll('.video-page-link').forEach(lien => {
+                lien.addEventListener('click', event => event.stopPropagation());
+            });
 
             grid.querySelectorAll('.video-card').forEach(card => {
                 card.addEventListener('click', () => openPlayer(list[Number(card.dataset.videoIndex)]));
@@ -554,6 +577,8 @@
             document.getElementById('modalFrame').innerHTML = video.is_iframe
                 ? `<iframe src="${esc(modalSrc(video.play_url))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(video.title)}"></iframe>`
                 : `<video src="${esc(video.play_url)}" controls autoplay playsinline></video>`;
+            const lienPage = document.getElementById('modalVideoPage');
+            if (lienPage) { lienPage.href = videoPageUrl(video); }
             document.getElementById('playerModal').classList.add('open');
             document.body.style.overflow = 'hidden';
         }

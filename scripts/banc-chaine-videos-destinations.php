@@ -266,6 +266,74 @@ verifier('nature + chaine + recherche', 1, $croise['total']);
 $vide = $appel(['kind' => 'etablissement', 'channel' => 'Montreal']);
 verifier('combinaison impossible : 0 video, sans erreur', 0, $vide['total']);
 
+echo PHP_EOL . '--- Page d une video ---' . PHP_EOL;
+
+/* Le motif /go-my-tube/{video} ne doit PAS avaler /go-my-tube/search. */
+$routes = app('router')->getRoutes();
+$resoudre = function (string $chemin) use ($routes) {
+    try {
+        return $routes->match(Request::create($chemin, 'GET'))->getName() ?: '(sans nom)';
+    } catch (\Throwable $e) {
+        return 'AUCUNE (' . class_basename($e) . ')';
+    }
+};
+verifier('/go-my-tube', 'cms.videos.channel', $resoudre('/go-my-tube'));
+verifier('/go-my-tube/search reste la recherche', 'cms.videos.search', $resoudre('/go-my-tube/search'));
+verifier('/go-my-tube/{id} est la page video', 'cms.videos.show', $resoudre('/go-my-tube/destination-point-1'));
+
+/* Adresse de lecture automatique, par source. */
+$auto = new ReflectionMethod($controleur, 'videoChannelAutoplayUrl');
+$auto->setAccessible(true);
+$vp = $items->firstWhere('title', 'Vieux-Port');
+$urlAuto = $auto->invoke($controleur, $vp);
+verifier('YouTube : demarrage automatique', true, str_contains($urlAuto, 'autoplay=1'));
+verifier('YouTube : son coupe au depart', true, str_contains($urlAuto, 'mute=1'));
+verifier('YouTube : pilotable par le bouton son', true, str_contains($urlAuto, 'enablejsapi=1'));
+verifier('un .mp4 garde son adresse telle quelle',
+    $survol['play_url'], $auto->invoke($controleur, $survol));
+
+/* Rendu de la page. */
+try {
+    $r = Request::create('/go-my-tube/destination-point-1', 'GET');
+    app()->instance('request', $r);
+    $page = $controleur->globalVideoShow($r, 'destination-point-1')->getContent();
+    file_put_contents(sys_get_temp_dir() . '/page-video.html', $page);
+
+    verifier('la page se rend', true, strlen($page) > 6000);
+    verifier('titre de la video', true, str_contains($page, '<h1>Vieux-Port</h1>'));
+    verifier('lecteur present', true, str_contains($page, 'id="gmtPlayer"'));
+    verifier('lecture automatique dans le lecteur', true, str_contains($page, 'autoplay=1'));
+    verifier('bouton son', true, str_contains($page, 'id="gmtSound"'));
+    verifier('bouton plein ecran', true, str_contains($page, 'id="gmtFull"'));
+    verifier('retour vers la chaine', true, str_contains($page, 'Go My Tube</span>'));
+    verifier('lien vers la destination', true, str_contains($page, '/travel-destination/city/12/montreal'));
+    verifier('niveau affiche', true, str_contains($page, 'Ville</span>'));
+    verifier('section A suivre', true, str_contains($page, '<h2>A suivre</h2>'));
+    /* 8 videos en tout, moins celle qu on regarde. */
+    verifier('7 videos a suivre', 7, substr_count($page, 'class="gmt-card"'));
+    verifier('les voisines de Montreal viennent en tete', true,
+        strpos($page, 'En cours') < strpos($page, 'Survol'));
+    echo '      page ecrite dans ' . sys_get_temp_dir() . '/page-video.html' . PHP_EOL;
+} catch (\Throwable $e) {
+    verifier('la page se rend', true, 'EXCEPTION ' . get_class($e) . ' : ' . $e->getMessage());
+}
+
+/* Le rang reste accepte, pour les adresses deja partagees. */
+try {
+    $parRang = $controleur->globalVideoShow(Request::create('/go-my-tube/global-video-1', 'GET'), 'global-video-1');
+    verifier('le rang est encore accepte', 200, $parRang->getStatusCode());
+} catch (\Throwable $e) {
+    verifier('le rang est encore accepte', 200, 'EXCEPTION : ' . $e->getMessage());
+}
+
+/* Identifiant inconnu : 404, pas une erreur serveur. */
+try {
+    $controleur->globalVideoShow(Request::create('/go-my-tube/nexiste-pas', 'GET'), 'nexiste-pas');
+    verifier('identifiant inconnu : 404', true, 'aucune exception');
+} catch (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e) {
+    verifier('identifiant inconnu : 404', true, true);
+}
+
 echo PHP_EOL . '--- Rendu de la page ---' . PHP_EOL;
 
 try {

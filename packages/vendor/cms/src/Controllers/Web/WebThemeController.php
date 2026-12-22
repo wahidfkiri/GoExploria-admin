@@ -1192,6 +1192,10 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             'siteDescription' => 'Toutes les videos publiees par les etablissements GoExploria (sliders, sliders CMS, medias videos) et par les destinations (points video de leur espace Geo Maps Videos).',
             'videoChannelVideos' => $videos,
             'videoSearchUrl' => route('cms.videos.search'),
+            /* Base des pages de vidéo : la page y ajoute l'identifiant.
+               La route est /go-my-tube/{video}, donc la chaîne suivie de
+               l'identifiant donne exactement l'adresse attendue. */
+            'videoPageBase' => rtrim(route('cms.videos.channel'), '/'),
         ])->render();
 
         return $this->buildResponse($html, [
@@ -1201,6 +1205,88 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             'site_name' => 'GoExploria',
             'robots' => 'index, follow',
         ]);
+    }
+
+    /**
+     * Page d'une vidéo — « Go Exploria My Tube », lecture pleine page.
+     *
+     * L'identifiant d'adresse est le `id` de la vidéo (`destination-point-12`,
+     * `cms-media-5`…), pas son `display_id` : ce dernier est un RANG, il change
+     * dès qu'une vidéo est ajoutée ailleurs et les liens deviendraient faux.
+     * Le rang reste accepté en entrée pour les adresses déjà partagées.
+     */
+    public function globalVideoShow(Request $request, string $video)
+    {
+        $toutes = $this->getGlobalVideoChannelItems();
+
+        $courante = $toutes->firstWhere('id', $video) ?: $toutes->firstWhere('display_id', $video);
+        if (!$courante) {
+            abort(404);
+        }
+
+        /* À suivre : d'abord la même chaîne, puis le reste, sans la courante. */
+        $memeChaine = $toutes
+            ->filter(fn ($v) => ($v['channel'] ?? '') === ($courante['channel'] ?? '') && ($v['id'] ?? '') !== ($courante['id'] ?? ''))
+            ->values();
+        $autres = $toutes
+            ->filter(fn ($v) => ($v['channel'] ?? '') !== ($courante['channel'] ?? ''))
+            ->values();
+        $aSuivre = $memeChaine->concat($autres)->take(12)->values();
+
+        $titre = trim((string) ($courante['title'] ?? 'Video')) ?: 'Video';
+        $chaine = trim((string) ($courante['channel'] ?? '')) ?: 'Go Exploria My Tube';
+
+        $html = view('cms::web.fallback.landing-video', [
+            'siteName' => 'Go Exploria My Tube',
+            'video' => $courante,
+            'videoAutoplayUrl' => $this->videoChannelAutoplayUrl($courante),
+            'videosASuivre' => $aSuivre,
+            'videoChannelUrl' => route('cms.videos.channel'),
+        ])->render();
+
+        return $this->buildResponse($html, [
+            'title' => $titre . ' - ' . $chaine . ' | Go Exploria My Tube',
+            'description' => trim((string) ($courante['description'] ?? '')) ?: ('Video publiee par ' . $chaine . ' sur Go Exploria My Tube.'),
+            'canonical' => route('cms.videos.show', ['video' => $courante['id']]),
+            'site_name' => 'Go Exploria',
+            'image' => $courante['thumbnail'] ?? null,
+            'og_type' => 'video.other',
+            'robots' => 'index, follow',
+        ]);
+    }
+
+    /**
+     * Adresse de lecture avec démarrage automatique.
+     *
+     * Le son est COUPÉ au départ : tous les navigateurs refusent de lancer
+     * seuls une vidéo sonore, et le refus porte sur la lecture entière — sans
+     * `mute`, rien ne démarre du tout. La page offre un bouton pour le rendre.
+     *
+     * `enablejsapi` (YouTube) permet à ce bouton de parler au lecteur par
+     * postMessage ; sans lui, le son ne se rétablit que dans le lecteur.
+     *
+     * Un fichier local n'a pas de paramètres : c'est la balise <video> qui
+     * porte `autoplay`, `muted` et `playsinline`.
+     */
+    protected function videoChannelAutoplayUrl(array $video): ?string
+    {
+        $url = trim((string) ($video['play_url'] ?? ''));
+        if ($url === '') {
+            return null;
+        }
+
+        $parametres = match ($video['source'] ?? 'local') {
+            'youtube' => ['autoplay' => 1, 'mute' => 1, 'playsinline' => 1, 'rel' => 0, 'modestbranding' => 1, 'enablejsapi' => 1],
+            'vimeo' => ['autoplay' => 1, 'muted' => 1, 'playsinline' => 1],
+            'dailymotion' => ['autoplay' => 1, 'mute' => 1],
+            default => [],
+        };
+
+        if ($parametres === []) {
+            return $url;
+        }
+
+        return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($parametres);
     }
 
     public function globalVideoSearch(Request $request)
