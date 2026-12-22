@@ -31,10 +31,15 @@
         .vh-video-channel-page .vh-page a{color:inherit;text-decoration:none}
         .vh-video-channel-page .vh-page img,.vh-video-channel-page .vh-page video,.vh-video-channel-page .vh-page iframe,.vh-video-channel-page .modal-video-frame iframe,.vh-video-channel-page .modal-video-frame video{max-width:100%}
         .vh-video-channel-page .vh-container{max-width:1200px;margin:0 auto;padding:0 40px}
-        .vh-video-channel-page .hero{padding:80px 40px 60px;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;max-width:1200px;margin:0 auto}
+        .vh-video-channel-page .hero{padding:48px 40px 60px;display:grid;grid-template-columns:1fr 1fr;gap:28px 60px;align-items:center;max-width:1200px;margin:0 auto}
         .vh-video-channel-page .hero-label{display:inline-flex;align-items:center;gap:6px;background:var(--amber-light);color:var(--amber-dark);border:1px solid rgba(232,160,32,.3);border-radius:50px;padding:4px 12px 4px 6px;font-size:12px;font-weight:500;margin-bottom:20px}
         .vh-video-channel-page .hero-label span{width:6px;height:6px;border-radius:50%;background:var(--amber);display:block}
         .vh-video-channel-page .hero h1{font-family:var(--font-display);font-size:clamp(38px,4.5vw,58px);font-weight:800;line-height:1.05;letter-spacing:0;color:var(--ink);margin:0 0 20px}
+        /* Le logo porte le titre : il traverse les deux colonnes. */
+        .vh-video-channel-page .hero-brand{grid-column:1/-1;margin:0 0 4px;line-height:0;text-align:center}
+        /* Le fichier a un fond blanc, pas transparent : arrondi et pose
+           en carte, sinon on voit un rectangle blanc sur le creme. */
+        .vh-video-channel-page .hero-brand img{width:100%;max-width:820px;height:auto;display:inline-block;border-radius:26px;box-shadow:0 10px 30px -14px rgba(31,26,22,.28)}
         .vh-video-channel-page .hero h1 em{font-style:normal;color:var(--amber)}
         .vh-video-channel-page .hero p{font-size:16px;line-height:1.7;color:var(--ink-soft);max-width:460px;margin:0 0 34px}
         .vh-video-channel-page .hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -187,7 +192,7 @@
         .vh-video-channel-page .modal-footer h4{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink);margin:0 0 4px}
         .vh-video-channel-page .modal-footer p{font-size:13px;color:var(--ink-muted);margin:0}
         .vh-video-channel-page .vh-footer{border-top:1px solid var(--border);padding:32px 40px;display:flex;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;color:var(--ink-muted);font-size:13px}
-        @media(max-width:900px){.vh-video-channel-page .vh-page{padding-top:82px}.vh-video-channel-page .vh-container{padding:0 20px}.vh-video-channel-page .hero{grid-template-columns:1fr;gap:40px;padding:48px 20px 40px}.vh-video-channel-page .hero-visual{order:-1}.vh-video-channel-page .search-line{grid-template-columns:1fr}.vh-video-channel-page .search-suggestions{top:132px}.vh-video-channel-page .modal-overlay{inset:82px 0 0}.vh-video-channel-page .modal-box{max-height:calc(100vh - 110px)}.vh-video-channel-page .vh-footer{padding:24px 20px;flex-direction:column;gap:12px;text-align:center}}
+        @media(max-width:900px){.vh-video-channel-page .vh-page{padding-top:82px}.vh-video-channel-page .vh-container{padding:0 20px}.vh-video-channel-page .hero{grid-template-columns:1fr;gap:28px;padding:30px 20px 40px}.vh-video-channel-page .hero-visual{order:-1}.vh-video-channel-page .hero-brand{order:-2}.vh-video-channel-page .search-line{grid-template-columns:1fr}.vh-video-channel-page .search-suggestions{top:132px}.vh-video-channel-page .modal-overlay{inset:82px 0 0}.vh-video-channel-page .modal-box{max-height:calc(100vh - 110px)}.vh-video-channel-page .vh-footer{padding:24px 20px;flex-direction:column;gap:12px;text-align:center}}
         @media(max-width:600px){.vh-video-channel-page .vh-container{padding:0 16px}.vh-video-channel-page .video-grid{grid-template-columns:1fr}.vh-video-channel-page .hero{padding:36px 16px 34px}.vh-video-channel-page .hero h1{font-size:34px}.vh-video-channel-page .hero-stats{gap:18px;flex-wrap:wrap}.vh-video-channel-page .floating-badge{display:none}.vh-video-channel-page .hero-thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}.vh-video-channel-page .search-panel{padding:14px;border-radius:20px}.vh-video-channel-page .search-suggestions{left:14px;right:14px}.vh-video-channel-page .vh-btn-primary,.vh-video-channel-page .vh-btn-ghost{width:100%;justify-content:center}.vh-video-channel-page .section-head{display:block}.vh-video-channel-page .modal-overlay{padding:14px}}
     </style>
 </head>
@@ -199,9 +204,17 @@
     <main class="vh-page">
     @include('cms::web.fallback.partials.landing-cms-header')
         <section class="hero">
+            {{-- Le logo EST le titre : une image dans le h1, avec son
+                 texte de remplacement. Pas de titre ecrit a cote, qui
+                 repeterait le nom deja dessine dans le logo. Il occupe
+                 les deux colonnes, sinon la grille le reduit de moitie
+                 et les mentions du pourtour deviennent illisibles. --}}
+            <h1 class="hero-brand">
+                <img src="{{ asset('go-exploria-my-tube-banniere.webp') }}"
+                     alt="{{ $siteName }}" width="1536" height="1024"
+                     fetchpriority="high" decoding="async">
+            </h1>
             <div class="hero-text">
-                <div class="hero-label"><span></span>{{ $siteName }}</div>
-                <h1>Go Exploria<br><em>My Tube</em></h1>
                 @if($siteDescription)
                     <p>{{ $siteDescription }}</p>
                 @else

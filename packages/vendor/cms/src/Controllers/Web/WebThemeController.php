@@ -1204,6 +1204,9 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             'canonical' => route('cms.videos.channel'),
             'site_name' => 'GoExploria',
             'robots' => 'index, follow',
+            /* Le logo sert d'image de partage : sans elle, un lien
+               vers la chaine s'affiche nu sur les reseaux. */
+            'image' => asset('go-exploria-my-tube-banniere.webp'),
         ]);
     }
 
