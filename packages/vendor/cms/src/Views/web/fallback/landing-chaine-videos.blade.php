@@ -144,6 +144,9 @@
         .vh-video-channel-page .video-group-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:50px;padding:3px 10px;background:var(--amber-light);color:var(--amber-dark);border:1px solid rgba(232,160,32,.3)}
         .vh-video-channel-page .video-group-chip.est-etab{background:#F1EFE8;color:var(--ink-soft);border-color:var(--border-md)}
         .vh-video-channel-page .video-group-count{font-size:12px;color:var(--ink-muted);margin-left:auto}
+        .vh-video-channel-page .voir-plus-ligne{display:flex;justify-content:center;padding:14px 0 6px}
+        .vh-video-channel-page .voir-plus-ligne .vh-btn-primary{gap:10px;padding:13px 26px}
+        .vh-video-channel-page .voir-plus-reste{font-size:12px;font-weight:600;opacity:.75;padding-left:10px;margin-left:2px;border-left:1px solid rgba(255,255,255,.3)}
         .vh-video-channel-page .video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
         .vh-video-channel-page .video-card{background:var(--warm-white);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.25s;position:relative}
         .vh-video-channel-page .video-card:hover{box-shadow:var(--shadow-md);transform:translateY(-3px)}
@@ -363,6 +366,12 @@
         let kindCounts = { all: 0, etablissement: 0, destination: 0 };
         let searchQuery = '';
         let debounceTimer = null;
+        /* Pagination : la chaine compte plus d'un millier de videos.
+           Tout poser d'un coup donnait une page de 471 000 px, que le
+           navigateur peinait a tenir. On en montre une tranche, et le
+           bouton « Voir plus » en ajoute une autre. */
+        const PAS_AFFICHAGE = 60;
+        let nbAffichees = PAS_AFFICHAGE;
         let featuredIndex = 0;
 
         const channelColors = ['#E8A020','#0D9B80','#E03040','#2060D8','#9B4DCA','#0DA86E','#E05020','#2090B8'];
@@ -617,26 +626,43 @@
             return groupes;
         }
 
-        function renderGrid() {
+        /**
+         * Pose la grille.
+         *
+         * @param garderLaTranche  true depuis « Voir plus » seulement.
+         *   Tout autre appel (filtre, recherche) repart de la premiere
+         *   tranche : sinon on garderait l'etendue d'une liste qui n'est
+         *   plus la meme.
+         */
+        function renderGrid(garderLaTranche = false) {
             const grid = document.getElementById('videoGrid');
             const empty = document.getElementById('emptyState');
             const title = document.getElementById('gridTitle');
             const meta = document.getElementById('gridMeta');
             const list = filteredVideos();
+            if (!garderLaTranche) {
+                nbAffichees = PAS_AFFICHAGE;
+            }
             title.textContent = activeFilter === 'all' ? 'Toutes les videos' : activeFilter;
-            meta.textContent = `${list.length} video(s)`;
 
             if (!list.length) {
+                meta.textContent = '0 video(s)';
                 grid.style.display = 'none';
                 empty.style.display = 'block';
                 return;
             }
 
+            const tranche = list.slice(0, nbAffichees);
+            const reste = list.length - tranche.length;
+            meta.textContent = reste > 0
+                ? `${tranche.length} sur ${list.length} video(s)`
+                : `${list.length} video(s)`;
+
             /* Le conteneur empile des groupes ; ce sont eux qui portent
                une grille. */
             grid.style.display = 'block';
             empty.style.display = 'none';
-            grid.innerHTML = grouperParChaine(list).map(groupe => {
+            grid.innerHTML = grouperParChaine(tranche).map(groupe => {
                 const estDest = groupe.kind === 'destination';
                 const nb = groupe.cartes.length;
                 return `
@@ -648,7 +674,28 @@
                         </div>
                         <div class="video-grid">${groupe.cartes.map(c => carteVideoHtml(c.video, c.rang)).join('')}</div>
                     </section>`;
-            }).join('');
+            }).join('') + (reste > 0 ? `
+                    <div class="voir-plus-ligne">
+                        <button type="button" class="vh-btn-primary" id="voirPlus">
+                            <i class="fa-solid fa-circle-chevron-down"></i>
+                            Voir plus
+                            <span class="voir-plus-reste">${reste} restante${reste > 1 ? 's' : ''}</span>
+                        </button>
+                    </div>` : '');
+
+            const bouton = grid.querySelector('#voirPlus');
+            if (bouton) {
+                bouton.addEventListener('click', () => {
+                    /* La grille est refaite en entier : sans cela, un
+                       groupe coupe par la tranche precedente se
+                       retrouverait en double. On rend la page ou elle
+                       etait, sinon le clic renverrait tout en haut. */
+                    const position = window.scrollY;
+                    nbAffichees += PAS_AFFICHAGE;
+                    renderGrid(true);
+                    window.scrollTo({ top: position });
+                });
+            }
 
             /* Le lien ouvre la page ; sans cela le clic remonterait a la
                carte, qui ouvrirait la fenetre par-dessus la navigation. */

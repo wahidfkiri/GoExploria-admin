@@ -525,6 +525,34 @@ verifier('le lecteur remplit son cadre sans pourcentage', 1, preg_match(
 verifier('et son cadre lui sert de repere', 1, preg_match(
     '~\.modal-video-frame\{position:relative;~', $vue));
 
+echo PHP_EOL . '--- Pagination par tranches ---' . PHP_EOL;
+
+/* Les 1418 videos posees d'un coup donnaient une page de 471 000 px. */
+verifier('une tranche de 60', 1, preg_match('~const PAS_AFFICHAGE = 60;~', $vue));
+verifier('seule la tranche est posee', 1, preg_match(
+    '~const tranche = list\.slice\(0, nbAffichees\);~', $vue));
+verifier('les groupes sont faits sur la tranche', 1, preg_match(
+    '~grouperParChaine\(tranche\)~', $vue));
+verifier('le bouton n apparait que s il reste', 1, preg_match(
+    '~reste > 0 \? `[^`]*id="voirPlus"~s', $vue));
+verifier('il annonce ce qui reste', 1, preg_match('~voir-plus-reste~', $vue));
+verifier('et il en redemande une tranche', 1, preg_match(
+    '~nbAffichees \+= PAS_AFFICHAGE;\s*renderGrid\(true\);~', $vue));
+/* Un filtre ou une recherche repart de la premiere tranche : garder
+   l'etendue d'une liste qui n'est plus la meme n'aurait aucun sens. */
+verifier('un autre appel repart du debut', 1, preg_match(
+    '~function renderGrid\(garderLaTranche = false\) \{.*?if \(!garderLaTranche\) \{\s*nbAffichees = PAS_AFFICHAGE;~s', $vue));
+verifier('le compteur dit la tranche et le total', 1, preg_match(
+    '~\$\{tranche\.length\} sur \$\{list\.length\} video~', $vue));
+/* Le clic refait la grille en entier : sans rendre la page ou elle
+   etait, il renverrait le lecteur tout en haut. */
+verifier('le clic ne renvoie pas en haut', 1, preg_match(
+    '~const position = window\.scrollY;.*?window\.scrollTo\(\{ top: position \}\);~s', $vue));
+/* La tranche est un prefixe de la liste : le rang d'une carte y
+   designe donc la meme video. */
+verifier('une carte ouvre bien sa video', 1, preg_match(
+    '~openPlayer\(list\[Number\(card\.dataset\.videoIndex\)\]\)~', $vue));
+
 echo PHP_EOL . '--- La recherche globale connait les videos ---' . PHP_EOL;
 
 $copies = [
