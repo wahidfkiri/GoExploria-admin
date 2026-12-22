@@ -234,7 +234,7 @@ class TemplateActivities extends TemplateGrid
             }
 
             return $query
-                ->where('activities.categorie_id', $categorie)
+                ->deLaCategorie($categorie)
                 ->whereKeyNot($this->activiteCouranteId)
                 ->orderBy('activities.name')
                 ->limit($limite)
@@ -242,11 +242,12 @@ class TemplateActivities extends TemplateGrid
         }
 
         if ($this->categorieId !== null) {
-            // Contexte CATÉGORIE : `activities.categorie_id` est une colonne
-            // obligatoire, pas un pivot — une activité appartient à UNE
-            // catégorie. Le filtre `data-gx-activities-category` n'a donc rien
-            // à restreindre ici, la grille l'est déjà.
-            $query->where('activities.categorie_id', $this->categorieId);
+            /* Contexte CATÉGORIE. ⚠ Une activité peut appartenir à PLUSIEURS
+               catégories : `activities.categorie_id` porte la principale, la
+               table `activity_category` la liste entière, et le scope regarde
+               les deux. Le filtre `data-gx-activities-category` n'a rien à
+               restreindre ici, la grille l'est déjà. */
+            $query->deLaCategorie($this->categorieId);
 
             return $query->orderBy('activities.name')->limit($limite)->get();
         }

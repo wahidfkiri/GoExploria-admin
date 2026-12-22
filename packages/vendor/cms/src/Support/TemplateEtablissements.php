@@ -207,9 +207,26 @@ class TemplateEtablissements extends TemplateGrid
      */
     protected function elementsDeLaCategorie(int $limite, array $options)
     {
+        $categorie = (int) $this->categorieId;
+
         $requete = \Illuminate\Support\Facades\DB::table('activity_etablissement')
             ->join('activities', 'activities.id', '=', 'activity_etablissement.activity_id')
-            ->where('activities.categorie_id', $this->categorieId)
+            /* ⚠ Requête brute, PAS Eloquent : le scope `deLaCategorie` du
+               modèle n'existe pas ici. La condition est donc écrite à la
+               main, et elle dit la même chose — catégorie principale OU
+               secondaire, une activité pouvant appartenir à plusieurs. */
+            ->where(function ($q) use ($categorie) {
+                $q->where('activities.categorie_id', $categorie);
+
+                if (\App\Models\Activity::liaisonDisponible()) {
+                    $q->orWhereExists(function ($sous) use ($categorie) {
+                        $sous->selectRaw('1')
+                            ->from('activity_category')
+                            ->whereColumn('activity_category.activity_id', 'activities.id')
+                            ->where('activity_category.category_id', $categorie);
+                    });
+                }
+            })
             ->where('activities.is_active', true);
 
         if ($this->pivotComplet()) {

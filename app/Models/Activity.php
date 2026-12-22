@@ -33,6 +33,63 @@ class Activity extends Model
         return $this->belongsTo(Category::class, 'categorie_id');
     }
 
+    /**
+     * TOUTES les catégories de l'activité, la principale comprise.
+     *
+     * ⚠ `categorie_id` reste la catégorie PRINCIPALE — celle qui décide du
+     * `type` et s'affiche en premier ; la table `activity_category` porte la
+     * liste entière. L'administration est seule à écrire les deux
+     * (Vendor\Activitie\Support\CategoriesActivite) ; ici, on ne fait que
+     * lire.
+     */
+    public function categories()
+    {
+        return $this->belongsToMany(Category::class, 'activity_category', 'activity_id', 'category_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Activités d'une catégorie, principale ou secondaire.
+     *
+     * ⚠ Les deux chemins sont regardés : la table de liaison PEUT ne pas
+     * exister (site déployé avant la migration de l'administration), et une
+     * activité créée avant elle n'y figure pas. La colonne reste donc le
+     * filet — sans elle, une page de catégorie se serait vidée le temps d'un
+     * déploiement.
+     */
+    public function scopeDeLaCategorie($query, $categorieId)
+    {
+        $categorieId = (int) $categorieId;
+
+        if ($categorieId <= 0) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($categorieId) {
+            $q->where('activities.categorie_id', $categorieId);
+
+            if (static::liaisonDisponible()) {
+                $q->orWhereHas('categories', fn ($c) => $c->where('categories.id', $categorieId));
+            }
+        });
+    }
+
+    /** La table de liaison existe-t-elle ? (vérifié une fois par requête) */
+    public static function liaisonDisponible(): bool
+    {
+        static $disponible = null;
+
+        if ($disponible === null) {
+            try {
+                $disponible = \Illuminate\Support\Facades\Schema::hasTable('activity_category');
+            } catch (\Throwable $e) {
+                $disponible = false;
+            }
+        }
+
+        return $disponible;
+    }
+
     // Relation avec le type de catégorie
     public function typeRelation()
     {

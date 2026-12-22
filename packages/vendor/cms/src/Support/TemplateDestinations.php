@@ -202,7 +202,24 @@ class TemplateDestinations extends TemplateGrid
         if ($this->activiteId !== null) {
             $requete->where('activities.id', $this->activiteId);
         } else {
-            $requete->where('activities.categorie_id', $this->categorieId);
+            /* Principale OU secondaire : une activité rangée dans plusieurs
+               catégories compte pour chacune d'elles. ⚠ Requête brute, pas
+               Eloquent : le scope du modèle n'existe pas ici, la condition
+               est écrite à la main. */
+            $categorie = (int) $this->categorieId;
+
+            $requete->where(function ($q) use ($categorie) {
+                $q->where('activities.categorie_id', $categorie);
+
+                if (\App\Models\Activity::liaisonDisponible()) {
+                    $q->orWhereExists(function ($sous) use ($categorie) {
+                        $sous->selectRaw('1')
+                            ->from('activity_category')
+                            ->whereColumn('activity_category.activity_id', 'activities.id')
+                            ->where('activity_category.category_id', $categorie);
+                    });
+                }
+            });
         }
 
         $ids = $requete
