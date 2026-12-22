@@ -462,13 +462,17 @@ try {
        h1, avec le nom en texte de remplacement. */
     verifier('le logo porte le titre', true, str_contains($html, '<h1 class="hero-brand">'));
     verifier('le fichier du logo', true, str_contains($html, 'go-exploria-my-tube-banniere.webp'));
+    /* Le logo est remplacé en gardant le même nom : sans marqueur de
+       version, les navigateurs continueraient de servir l'ancien. */
+    verifier('son adresse porte un marqueur de version', 1,
+        preg_match('~go-exploria-my-tube-banniere\.webp\?v=\d+~', $html));
     verifier('son texte de remplacement', true, str_contains($html, 'alt="Go Exploria My Tube"'));
     verifier('plus de titre ecrit en double', false, str_contains($html, '<h1>Go Exploria<br>'));
     /* Le banc rend la vue, pas la reponse : l'image de partage se lit
        dans la source du controleur. */
     verifier('image de partage de la chaine', true, str_contains(
         (string) file_get_contents(__DIR__ . '/../packages/vendor/cms/src/Controllers/Web/WebThemeController.php'),
-        "'image' => asset('go-exploria-my-tube-banniere.webp')"));
+        '\'image\' => $this->urlLogoMyTube()'));
     verifier('plus d ancien titre', false, str_contains($html, 'Go Exploria Business</h1>'));
     verifier('rangee des natures', true, str_contains($html, 'id="kindsRow"'));
     verifier('bouton Destinations', true, str_contains($html, "label: 'Destinations'"));

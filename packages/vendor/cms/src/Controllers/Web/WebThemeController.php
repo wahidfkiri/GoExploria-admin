@@ -1184,6 +1184,24 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
         return redirect()->route('cms.videos.channel');
     }
 
+    /**
+     * Adresse du logo « Go Exploria My Tube », marquée par la date du
+     * fichier.
+     *
+     * Le logo est remplacé en gardant le même nom. Sans ce marqueur,
+     * les navigateurs et les relais qui tiennent déjà l'ancien
+     * continueraient de le servir, et le changement passerait
+     * inaperçu — y compris chez qui vient de le remplacer.
+     */
+    protected function urlLogoMyTube(): string
+    {
+        $fichier = 'go-exploria-my-tube-banniere.webp';
+        $chemin = public_path($fichier);
+        $version = is_file($chemin) ? @filemtime($chemin) : null;
+
+        return asset($fichier) . ($version ? ('?v=' . $version) : '');
+    }
+
     public function globalVideoChannel(Request $request)
     {
         $videos = $this->getGlobalVideoChannelItems();
@@ -1196,6 +1214,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                La route est /go-my-tube/{video}, donc la chaîne suivie de
                l'identifiant donne exactement l'adresse attendue. */
             'videoPageBase' => rtrim(route('cms.videos.channel'), '/'),
+            'logoMyTube' => $this->urlLogoMyTube(),
         ])->render();
 
         return $this->buildResponse($html, [
@@ -1206,7 +1225,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             'robots' => 'index, follow',
             /* Le logo sert d'image de partage : sans elle, un lien
                vers la chaine s'affiche nu sur les reseaux. */
-            'image' => asset('go-exploria-my-tube-banniere.webp'),
+            'image' => $this->urlLogoMyTube(),
         ]);
     }
 

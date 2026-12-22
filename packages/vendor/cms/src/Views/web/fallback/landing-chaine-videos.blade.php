@@ -210,7 +210,7 @@
                  les deux colonnes, sinon la grille le reduit de moitie
                  et les mentions du pourtour deviennent illisibles. --}}
             <h1 class="hero-brand">
-                <img src="{{ asset('go-exploria-my-tube-banniere.webp') }}"
+                <img src="{{ $logoMyTube ?? asset('go-exploria-my-tube-banniere.webp') }}"
                      alt="{{ $siteName }}" width="1536" height="1024"
                      fetchpriority="high" decoding="async">
             </h1>
