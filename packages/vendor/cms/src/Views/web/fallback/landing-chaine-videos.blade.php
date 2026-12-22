@@ -186,8 +186,8 @@
         .vh-video-channel-page .modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
         .vh-video-channel-page .modal-title{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--ink)}
         .vh-video-channel-page .modal-close{width:34px;height:34px;border-radius:50%;background:var(--cream);border:1px solid var(--border);display:grid;place-items:center;cursor:pointer}
-        .vh-video-channel-page .modal-video-frame{width:100%;aspect-ratio:16/9;background:#0F0E0C;flex:0 1 auto;min-height:0}
-        .vh-video-channel-page .modal-video-frame iframe,.vh-video-channel-page .modal-video-frame video{width:100%;height:100%;border:0}
+        .vh-video-channel-page .modal-video-frame{position:relative;width:100%;aspect-ratio:16/9;background:#0F0E0C;flex:0 1 auto;min-height:0}
+        .vh-video-channel-page .modal-video-frame iframe,.vh-video-channel-page .modal-video-frame video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
         .vh-video-channel-page .modal-footer{padding:16px 20px}
         .vh-video-channel-page .modal-footer h4{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink);margin:0 0 4px}
         .vh-video-channel-page .modal-footer p{font-size:13px;color:var(--ink-muted);margin:0}
@@ -387,16 +387,35 @@
             return 'badge-' + (source || 'local');
         }
 
+        /* Une carte montre la VIGNETTE, jamais un lecteur.
+
+           Chrome ne dessine qu'un millier d'iframes par page. Avec 1418
+           videos, les cartes epuisaient ce quota a elles seules : l'iframe
+           de la fenetre de lecture, creee en dernier, n'obtenait plus
+           aucune boite. Elle mesurait 0x0 et restait insensible au CSS —
+           d'ou le cadre noir. Le lecteur n'est donc cree qu'au moment ou
+           l'on regarde. */
+        function apercuVideoHtml(video) {
+            if (video.thumbnail) {
+                return `<img src="${esc(video.thumbnail)}" alt="${esc(video.title || 'Video')}" loading="lazy" decoding="async">`;
+            }
+
+            /* Sans vignette, seule une video locale peut en tenir lieu —
+               et sans rien precharger. */
+            if (video.play_url && !video.is_iframe) {
+                return `<video src="${esc(video.play_url)}" muted playsinline preload="none"></video>`;
+            }
+
+            return '';
+        }
+
         function cardVideoPreviewHtml(video) {
-            if (!video?.play_url) {
-                return `<div class="video-thumb-placeholder"><i class="fa-solid fa-play"></i></div>`;
+            if (!video) {
+                return `<div class="video-thumb-placeholder"><i class="fa-solid fa-video-slash"></i></div>`;
             }
 
-            if (video.is_iframe) {
-                return `<iframe src="${esc(video.play_url)}" loading="lazy" allow="fullscreen; picture-in-picture" title="${esc(video.title || 'Video')}"></iframe>`;
-            }
-
-            return `<video src="${esc(video.play_url)}" muted autoplay loop playsinline preload="metadata"></video>`;
+            return apercuVideoHtml(video)
+                || `<div class="video-thumb-placeholder"><i class="fa-solid fa-play"></i></div>`;
         }
 
         function videoThumbHtml(video, iconClass = 'fa-play') {
@@ -404,15 +423,8 @@
                 return `<div class="video-thumb-placeholder"><i class="fa-solid fa-video-slash"></i></div>`;
             }
 
-            if (video.play_url && video.is_iframe) {
-                return `<iframe src="${esc(video.play_url)}" loading="lazy" allow="fullscreen; picture-in-picture" title="${esc(video.title || 'Video')}"></iframe>`;
-            }
-
-            if (video.play_url) {
-                return `<video src="${esc(video.play_url)}" muted playsinline></video>`;
-            }
-
-            return `<div class="hero-thumb-placeholder"><i class="fa-solid ${iconClass}"></i></div>`;
+            return apercuVideoHtml(video)
+                || `<div class="hero-thumb-placeholder"><i class="fa-solid ${iconClass}"></i></div>`;
         }
 
         function setFeaturedVideo(index) {

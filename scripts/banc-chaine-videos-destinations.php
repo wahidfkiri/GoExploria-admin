@@ -500,6 +500,31 @@ try {
 /* ------------------------------------------------------------------
    La recherche globale du site
    ------------------------------------------------------------------ */
+echo PHP_EOL . '--- Une seule iframe dans la page ---' . PHP_EOL;
+
+/* Chrome ne dessine qu'un millier d'iframes par page. Les cartes en
+   creaient une chacune : avec 1418 videos, l'iframe de la fenetre de
+   lecture, creee en dernier, n'obtenait plus aucune boite (0x0) et
+   restait insensible au CSS — le cadre etait noir. */
+$vue = (string) file_get_contents(__DIR__ . '/../packages/vendor/cms/src/Views/web/fallback/landing-chaine-videos.blade.php');
+
+verifier('un seul endroit cree une iframe', 1, substr_count($vue, '<iframe'));
+verifier('et c est celui du lecteur', 1, preg_match('~<iframe src="\$\{esc\(modalSrc\(video\)\)\}"~', $vue));
+verifier('une carte montre la vignette', 1, preg_match(
+    '~function apercuVideoHtml\(video\) \{\s*if \(video\.thumbnail\)~', $vue));
+verifier('les cartes passent par cet apercu', 1, preg_match(
+    '~function cardVideoPreviewHtml\(video\) \{(?:(?!function ).)*apercuVideoHtml\(video\)~s', $vue));
+verifier('les vignettes du heros aussi', 1, preg_match(
+    '~function videoThumbHtml\(video, iconClass = .fa-play.\) \{(?:(?!function ).)*apercuVideoHtml\(video\)~s', $vue));
+verifier('une video locale ne precharge rien', 1, preg_match('~preload="none"~', $vue));
+
+/* La hauteur du cadre vient d'un aspect-ratio que le flex peut
+   comprimer : un pourcentage ne s'y resout pas toujours, inset:0 si. */
+verifier('le lecteur remplit son cadre sans pourcentage', 1, preg_match(
+    '~\.modal-video-frame iframe,[^\{]*\{position:absolute;inset:0;~', $vue));
+verifier('et son cadre lui sert de repere', 1, preg_match(
+    '~\.modal-video-frame\{position:relative;~', $vue));
+
 echo PHP_EOL . '--- La recherche globale connait les videos ---' . PHP_EOL;
 
 $copies = [
