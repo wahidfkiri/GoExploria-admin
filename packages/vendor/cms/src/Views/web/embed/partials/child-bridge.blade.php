@@ -420,7 +420,7 @@
        ils y chargeraient un shell imbriqué ; on ouvre donc la page en haut,
        ce qui met aussi l'URL de la barre d'adresse à jour. Les autres routes
        du site (boutique, panier, recherche…) restent dans l'iframe. */
-    var ROUTES_INTERNES = /^(produits|achat|contact|search|chaine-videos|videos|themes|preview|clear-preview|sitemap\.xml|robots\.txt|embed|infolettre|immobilier|newsletter|api|blog)$/;
+    var ROUTES_INTERNES = /^(produits|achat|contact|search|chaine-videos|go-my-tube|videos|themes|preview|clear-preview|sitemap\.xml|robots\.txt|embed|infolettre|immobilier|newsletter|api|blog)$/;
     function estPageShell(url) {
         if (url.origin !== window.location.origin) return false;
         // page/{slug} éventuellement suivi du slug de l'entreprise (sauf /embed).

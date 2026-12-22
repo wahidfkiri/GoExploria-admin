@@ -1,0 +1,294 @@
+<?php
+/**
+ * Banc d'essai — vidéos de destinations sur /chaine-videos.
+ *
+ * MySQL local est souvent absent : on amorce l'application sur une SQLite
+ * jetable, on y pose le schéma minimal, et on appelle le vrai contrôleur.
+ *
+ *     php scripts/banc-chaine-videos-destinations.php
+ */
+
+putenv('CACHE_STORE=array');
+// (pas de DB_CONNECTION ici : la connexion « banc » n'existe pas encore a l'amorcage)
+
+$racine = dirname(__DIR__);
+require $racine . '/vendor/autoload.php';
+
+$app = require $racine . '/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
+
+$fichier = sys_get_temp_dir() . '/banc_chaine_' . getmypid() . '.sqlite';
+@unlink($fichier);
+touch($fichier);
+$sqlite = ['driver' => 'sqlite', 'database' => $fichier, 'prefix' => '', 'foreign_key_constraints' => false];
+config([
+    'database.default' => 'banc',
+    'database.connections.banc' => $sqlite,
+    'database.connections.cms' => $sqlite,
+    'cache.default' => 'array',
+]);
+DB::purge('banc');
+DB::purge('cms');
+
+register_shutdown_function(function () use ($fichier) { @unlink($fichier); });
+
+// ---------------------------------------------------------------- schéma
+Schema::create('etablissements', function (Blueprint $t) {
+    $t->id();
+    $t->string('name')->nullable();
+    $t->string('slug')->nullable();
+    $t->boolean('is_active')->default(true);
+    $t->timestamps();
+    $t->softDeletes();
+});
+
+Schema::create('map_points', function (Blueprint $t) {
+    $t->id();
+    $t->string('title')->nullable();
+    $t->text('description')->nullable();
+    $t->string('category')->nullable();
+    $t->unsignedBigInteger('map_category_id')->nullable();
+    $t->string('type')->nullable();
+    $t->string('main_image')->nullable();
+    $t->string('youtube_url')->nullable();
+    $t->string('youtube_id')->nullable();
+    $t->string('video_type')->default('youtube');
+    $t->decimal('latitude', 12, 8)->nullable();
+    $t->decimal('longitude', 12, 8)->nullable();
+    $t->unsignedBigInteger('etablissement_id')->nullable();
+    $t->unsignedBigInteger('activity_id')->nullable();
+    $t->unsignedBigInteger('category_id')->nullable();
+    $t->unsignedBigInteger('user_id')->nullable();
+    $t->boolean('is_active')->default(true);
+    $t->boolean('is_featured')->default(false);
+    $t->text('display_locations')->nullable();
+    $t->date('display_start_date')->nullable();
+    $t->date('display_end_date')->nullable();
+    $t->unsignedBigInteger('views')->default(0);
+    $t->timestamps();
+    $t->softDeletes();
+});
+
+Schema::create('map_point_videos', function (Blueprint $t) {
+    $t->id();
+    $t->unsignedBigInteger('map_point_id');
+    $t->string('title')->nullable();
+    $t->string('youtube_url')->nullable();
+    $t->string('youtube_id')->nullable();
+    $t->string('video_type')->default('youtube');
+    $t->integer('sort_order')->default(0);
+    $t->timestamps();
+});
+
+foreach (['continents', 'countries', 'provinces', 'regions', 'secteurs', 'villes', 'arrondissements', 'quartiers'] as $table) {
+    Schema::create($table, function (Blueprint $t) {
+        $t->id();
+        $t->string('name')->nullable();
+        $t->string('slug')->nullable();
+        $t->timestamps();
+        $t->softDeletes();
+    });
+}
+
+// ---------------------------------------------------------------- données
+DB::table('villes')->insert([
+    ['id' => 12, 'name' => 'Montreal', 'slug' => 'montreal'],
+    ['id' => 13, 'name' => 'Quebec',   'slug' => 'quebec'],
+]);
+DB::table('provinces')->insert([['id' => 7, 'name' => 'Ontario', 'slug' => 'ontario']]);
+DB::table('etablissements')->insert([['id' => 1, 'name' => 'Hotel du banc', 'slug' => 'hotel']]);
+
+$hier = now()->subDay()->toDateString();
+$avantHier = now()->subDays(3)->toDateString();
+$demain = now()->addDay()->toDateString();
+
+$points = [
+    // 1. le cas ordinaire : une ville, une vidéo YouTube
+    ['id' => 1, 'title' => 'Vieux-Port', 'youtube_url' => 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+     'display_locations' => '["ville:12"]', 'is_active' => 1],
+    // 2. deux jetons : la VILLE doit l'emporter sur la province
+    ['id' => 2, 'title' => 'Mont Royal', 'youtube_url' => 'https://youtu.be/dQw4w9WgXcQ',
+     'display_locations' => '["province:7","ville:12"]', 'is_active' => 1],
+    // 3. une province seule
+    ['id' => 3, 'title' => 'Chutes', 'youtube_url' => 'https://www.youtube.com/watch?v=9bZkp7q19f0',
+     'display_locations' => '["province:7"]', 'is_active' => 1],
+    // 4. fichier .mp4 : pas une iframe
+    ['id' => 4, 'title' => 'Survol', 'youtube_url' => 'https://exemple.test/survol.mp4', 'video_type' => 'file',
+     'display_locations' => '["ville:13"]', 'is_active' => 1],
+    // 5. aucun jeton précis : hors chaîne
+    ['id' => 5, 'title' => 'Partout', 'youtube_url' => 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
+     'display_locations' => '["home","ville"]', 'is_active' => 1],
+    // 6. aucun emplacement du tout : hors chaîne
+    ['id' => 6, 'title' => 'Sans emplacement', 'youtube_url' => 'https://www.youtube.com/watch?v=bbbbbbbbbbb',
+     'display_locations' => null, 'is_active' => 1],
+    // 7. désactivé : hors chaîne
+    ['id' => 7, 'title' => 'Desactive', 'youtube_url' => 'https://www.youtube.com/watch?v=ccccccccccc',
+     'display_locations' => '["ville:12"]', 'is_active' => 0],
+    // 8. période d'affichage expirée : hors chaîne
+    ['id' => 8, 'title' => 'Expire', 'youtube_url' => 'https://www.youtube.com/watch?v=ddddddddddd',
+     'display_locations' => '["ville:12"]', 'is_active' => 1,
+     'display_start_date' => $avantHier, 'display_end_date' => $hier],
+    // 9. période en cours : gardé
+    ['id' => 9, 'title' => 'En cours', 'youtube_url' => 'https://www.youtube.com/watch?v=eeeeeeeeeee',
+     'display_locations' => '["ville:12"]', 'is_active' => 1,
+     'display_start_date' => $avantHier, 'display_end_date' => $demain],
+    // 10. destination inconnue (ville 999 absente) : hors chaîne, sans erreur
+    ['id' => 10, 'title' => 'Ville fantome', 'youtube_url' => 'https://www.youtube.com/watch?v=fffffffffff',
+     'display_locations' => '["ville:999"]', 'is_active' => 1],
+    // 11. sans vidéo propre, mais deux vidéos liées
+    ['id' => 11, 'title' => 'Galerie', 'youtube_url' => '',
+     'display_locations' => '["ville:13"]', 'is_active' => 1],
+];
+
+foreach ($points as $p) {
+    DB::table('map_points')->insert($p + [
+        'youtube_id' => null, 'video_type' => 'youtube', 'main_image' => null,
+        'latitude' => 45.5, 'longitude' => -73.5, 'etablissement_id' => 1,
+        'is_featured' => 0, 'display_start_date' => null, 'display_end_date' => null,
+        'views' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+DB::table('map_point_videos')->insert([
+    ['map_point_id' => 1, 'title' => 'Visite guidee', 'youtube_url' => 'https://www.youtube.com/watch?v=11111111111', 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()],
+    ['map_point_id' => 11, 'title' => 'Ete',   'youtube_url' => 'https://www.youtube.com/watch?v=22222222222', 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()],
+    ['map_point_id' => 11, 'title' => 'Hiver', 'youtube_url' => 'https://www.youtube.com/watch?v=33333333333', 'sort_order' => 2, 'created_at' => now(), 'updated_at' => now()],
+    ['map_point_id' => 11, 'title' => 'Vide',  'youtube_url' => '',                                            'sort_order' => 3, 'created_at' => now(), 'updated_at' => now()],
+]);
+
+// ---------------------------------------------------------------- contrôle
+$echecs = 0;
+$verifs = 0;
+function verifier(string $quoi, $attendu, $obtenu): void
+{
+    global $echecs, $verifs;
+    $verifs++;
+    $ok = $attendu === $obtenu;
+    if (!$ok) {
+        $echecs++;
+    }
+    printf("%s %-58s %s%s", $ok ? ' OK ' : 'ECHEC', $quoi,
+        $ok ? json_encode($obtenu, JSON_UNESCAPED_UNICODE)
+            : 'attendu ' . json_encode($attendu, JSON_UNESCAPED_UNICODE) . ', obtenu ' . json_encode($obtenu, JSON_UNESCAPED_UNICODE),
+        PHP_EOL);
+}
+
+$requete = Request::create('/chaine-videos', 'GET');
+app()->instance('request', $requete);
+$controleur = new Vendor\Cms\Controllers\Web\WebThemeController($requete);
+
+$methode = new ReflectionMethod($controleur, 'getGlobalDestinationVideoChannelItems');
+$methode->setAccessible(true);
+$items = $methode->invoke($controleur);
+
+echo PHP_EOL . '--- Source « destinations » ---' . PHP_EOL;
+
+$parChaine = $items->groupBy('channel')->map->count()->toArray();
+ksort($parChaine);
+
+verifier('Montreal : point 1 + sa video liee + points 2 et 9', 4, $parChaine['Montreal'] ?? 0);
+verifier('Quebec : point 4 + les 2 videos du point 11', 3, $parChaine['Quebec'] ?? 0);
+verifier('Ontario : le seul point province', 1, $parChaine['Ontario'] ?? 0);
+verifier('aucune autre chaine', ['Montreal', 'Ontario', 'Quebec'], array_keys($parChaine));
+verifier('total', 8, $items->count());
+
+$titres = $items->pluck('title')->all();
+foreach (['Partout', 'Sans emplacement', 'Desactive', 'Expire', 'Ville fantome'] as $exclu) {
+    verifier('exclu : ' . $exclu, false, in_array($exclu, $titres, true));
+}
+verifier('garde le point dans sa periode', true, in_array('En cours', $titres, true));
+verifier('la video vide du point 11 est ignoree', false, in_array('Vide', $titres, true));
+
+$montRoyal = $items->firstWhere('title', 'Mont Royal');
+verifier('deux jetons : la ville l emporte', 'Montreal', $montRoyal['channel'] ?? null);
+verifier('niveau retenu', 'ville', $montRoyal['destination_level'] ?? null);
+verifier('libelle du niveau', 'Ville', $montRoyal['destination_level_label'] ?? null);
+verifier('adresse de la destination', '/travel-destination/city/12/montreal', $montRoyal['destination_url'] ?? null);
+verifier('nature', 'destination', $montRoyal['owner_kind'] ?? null);
+verifier('identifiant de destination', 12, $montRoyal['destination_id'] ?? null);
+
+$vieuxPort = $items->firstWhere('title', 'Vieux-Port');
+verifier('vignette YouTube deduite', 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg', $vieuxPort['thumbnail'] ?? null);
+verifier('lecture en iframe', true, $vieuxPort['is_iframe'] ?? null);
+
+$survol = $items->firstWhere('title', 'Survol');
+verifier('un .mp4 n est pas une iframe', false, $survol['is_iframe'] ?? null);
+verifier('source du .mp4', 'local', $survol['source'] ?? null);
+verifier('provenance affichee', 'Medias destination', $survol['origin_label'] ?? null);
+
+$ontario = $items->firstWhere('channel', 'Ontario');
+verifier('province : adresse publique', '/travel-destination/province/7/ontario', $ontario['destination_url'] ?? null);
+
+echo PHP_EOL . '--- Recherche et filtres ---' . PHP_EOL;
+
+$appel = function (array $parametres) use (&$controleur) {
+    $r = Request::create('/chaine-videos/search', 'GET', $parametres);
+    app()->instance('request', $r);
+    return json_decode($controleur->globalVideoSearch($r)->getContent(), true);
+};
+
+$tout = $appel([]);
+verifier('sans filtre : les 8 videos', 8, $tout['total']);
+verifier('compteur par nature : destination', 8, $tout['kinds']['destination']);
+verifier('compteur par nature : etablissement', 0, $tout['kinds']['etablissement']);
+verifier('compteur par nature : toutes', 8, $tout['kinds']['all']);
+verifier('3 pastilles de chaine', 3, count($tout['channels']));
+verifier('chaque pastille porte sa nature', 'destination', $tout['channels'][0]['kind'] ?? null);
+
+$dest = $appel(['kind' => 'destination']);
+verifier('nature destination : 8 videos', 8, $dest['total']);
+
+$etab = $appel(['kind' => 'etablissement']);
+verifier('nature etablissement : aucune ici', 0, $etab['total']);
+verifier('et aucune pastille', 0, count($etab['channels']));
+
+$mtl = $appel(['kind' => 'destination', 'channel' => 'Montreal']);
+verifier('chaine Montreal : 4 videos', 4, $mtl['total']);
+verifier('les AUTRES pastilles restent listees', 3, count($mtl['channels']));
+
+$cherche = $appel(['q' => 'Mont Royal']);
+verifier('recherche par titre', 1, $cherche['total']);
+
+$chercheDest = $appel(['q' => 'Montreal']);
+verifier('recherche par nom de destination', 4, $chercheDest['total']);
+
+$chercheNiveau = $appel(['q' => 'Province']);
+verifier('recherche par libelle de niveau', 1, $chercheNiveau['total']);
+
+$croise = $appel(['kind' => 'destination', 'channel' => 'Quebec', 'q' => 'Hiver']);
+verifier('nature + chaine + recherche', 1, $croise['total']);
+
+$vide = $appel(['kind' => 'etablissement', 'channel' => 'Montreal']);
+verifier('combinaison impossible : 0 video, sans erreur', 0, $vide['total']);
+
+echo PHP_EOL . '--- Rendu de la page ---' . PHP_EOL;
+
+try {
+    $reponse = $controleur->globalVideoChannel(Request::create('/go-my-tube', 'GET'));
+    $html = $reponse->getContent();
+    $sortie = sys_get_temp_dir() . '/go-my-tube.html';
+    file_put_contents($sortie, $html);
+
+    verifier('la page se rend', true, strlen($html) > 20000);
+    verifier('titre du bandeau', true, str_contains($html, '<h1>Go Exploria<br><em>My Tube</em></h1>'));
+    verifier('plus d ancien titre', false, str_contains($html, 'Go Exploria Business</h1>'));
+    verifier('rangee des natures', true, str_contains($html, 'id="kindsRow"'));
+    verifier('bouton Destinations', true, str_contains($html, "label: 'Destinations'"));
+    verifier('les 8 videos sont dans la page', 8, substr_count($html, '"owner_kind":"destination"'));
+    /* @json echappe les barres obliques : on cherche les deux ecritures. */
+    verifier('adresse de recherche', true,
+        str_contains($html, '/go-my-tube/search') || str_contains($html, '\\/go-my-tube\\/search'));
+    verifier('en-tete de section', true, str_contains($html, '<h2>Chaines</h2>'));
+    echo '      page ecrite dans ' . $sortie . PHP_EOL;
+} catch (\Throwable $e) {
+    verifier('la page se rend', true, 'EXCEPTION ' . get_class($e) . ' : ' . $e->getMessage());
+}
+
+echo PHP_EOL;
+printf("%d verification(s), %d echec(s)%s", $verifs, $echecs, PHP_EOL);
+exit($echecs === 0 ? 0 : 1);

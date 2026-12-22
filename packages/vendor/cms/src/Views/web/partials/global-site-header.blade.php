@@ -6,7 +6,7 @@
      ═══════════════════════════════════════════════════════════════════ --}}
 @php
     $cghVideoUrl = \Illuminate\Support\Facades\Route::has('cms.videos.channel')
-        ? route('cms.videos.channel') : url('/chaine-videos');
+        ? route('cms.videos.channel') : url('/go-my-tube');
     $cghLink = fn ($name, $fallback = '#') => \Illuminate\Support\Facades\Route::has($name) ? route($name) : $fallback;
 @endphp
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
@@ -58,7 +58,7 @@
             <a href="{{ url('/') }}">ACCUEIL</a>
             <a href="{{ $cghLink('valeurs') }}">NOS VALEURS</a>
             <a href="/company/3/go-exploria-business-next-level" target="_blank" rel="noopener" class="cgh-nextlevel">Next Level</a>
-            <a href="{{ $cghVideoUrl }}" target="_blank" rel="noopener"><i class="fas fa-video" style="font-size:11px"></i> Chaîne vidéos</a>
+            <a href="{{ $cghVideoUrl }}" target="_blank" rel="noopener"><i class="fas fa-video" style="font-size:11px"></i> Go My Tube</a>
             <a href="{{ $cghLink('contact') }}">CONTACTEZ NOUS</a>
             <a href="{{ $cghLink('mon-compte') }}" class="cgh-account"><i class="fas fa-user-circle"></i> Mon Compte</a>
             <a href="{{ $cghLink('devis') }}" target="_blank" rel="noopener" class="cgh-devis"><i class="fas fa-file-signature" style="font-size:12px"></i> PLANS PARTENAIRES</a>

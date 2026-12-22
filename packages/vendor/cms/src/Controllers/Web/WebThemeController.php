@@ -16,6 +16,7 @@ use App\Models\Etablissement;
 use App\Models\Activity;
 use App\Models\Plan;
 use App\Models\Slider;
+use App\Models\MapPoint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -1187,15 +1188,15 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
     {
         $videos = $this->getGlobalVideoChannelItems();
         $html = view('cms::web.fallback.landing-chaine-videos', [
-            'siteName' => 'GoExploria Chaine videos',
-            'siteDescription' => 'Toutes les videos publiees par les etablissements GoExploria, regroupees depuis les sliders, les sliders CMS et les medias videos.',
+            'siteName' => 'Go Exploria My Tube',
+            'siteDescription' => 'Toutes les videos publiees par les etablissements GoExploria (sliders, sliders CMS, medias videos) et par les destinations (points video de leur espace Geo Maps Videos).',
             'videoChannelVideos' => $videos,
             'videoSearchUrl' => route('cms.videos.search'),
         ])->render();
 
         return $this->buildResponse($html, [
-            'title' => 'GoExploria Chaine videos',
-            'description' => 'Toutes les videos publiees par les etablissements GoExploria.',
+            'title' => 'Go Exploria My Tube',
+            'description' => 'Toutes les videos publiees par les etablissements GoExploria et par les destinations.',
             'canonical' => route('cms.videos.channel'),
             'site_name' => 'GoExploria',
             'robots' => 'index, follow',
@@ -1206,10 +1207,22 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
     {
         $query = trim((string) $request->query('q', ''));
         $channel = trim((string) $request->query('channel', 'all'));
+        /* Nature du propriétaire : all | etablissement | destination. */
+        $kind = trim((string) $request->query('kind', 'all'));
         $limit = max(1, min((int) $request->query('limit', 36), 90));
 
         $allVideos = $this->getGlobalVideoChannelItems();
         $videos = $allVideos;
+
+        if ($kind !== '' && $kind !== 'all') {
+            $videos = $videos->filter(fn ($video) => ($video['owner_kind'] ?? 'etablissement') === $kind);
+        }
+
+        /* Les pastilles se calculent AVANT le filtre par chaîne. Sinon choisir
+           une chaîne renvoie une liste qui ne contient qu'elle, toutes les
+           autres pastilles disparaissent, et on ne peut plus changer de chaîne
+           sans repasser par « Toutes ». */
+        $pourPastilles = $videos;
 
         if ($channel !== '' && $channel !== 'all') {
             $videos = $videos->filter(fn ($video) => strcasecmp((string) ($video['channel'] ?? ''), $channel) === 0);
@@ -1225,6 +1238,8 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                     $video['source_label'] ?? '',
                     $video['origin_label'] ?? '',
                     $video['establishment_name'] ?? '',
+                    $video['destination_name'] ?? '',
+                    $video['destination_level_label'] ?? '',
                 ])));
 
                 return str_contains($haystack, $needle);
@@ -1238,16 +1253,22 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             'total' => $videos->count(),
             'suggestions' => $this->buildGlobalVideoSuggestions($allVideos, $query),
             'video_suggestions' => $this->buildGlobalVideoItemSuggestions($videos, $query),
-            'channels' => $allVideos
+            'channels' => $pourPastilles
                 ->groupBy('channel')
-                ->map(fn ($items, $name) => ['name' => $name, 'count' => $items->count()])
+                ->map(fn ($items, $name) => [
+                    'name' => $name,
+                    'count' => $items->count(),
+                    'kind' => $items->first()['owner_kind'] ?? 'etablissement',
+                ])
                 ->values(),
+            'kinds' => [
+                'all' => $allVideos->count(),
+                'etablissement' => $allVideos->filter(fn ($v) => ($v['owner_kind'] ?? 'etablissement') === 'etablissement')->count(),
+                'destination' => $allVideos->filter(fn ($v) => ($v['owner_kind'] ?? '') === 'destination')->count(),
+            ],
         ]);
     }
 
-    /**
-     * Build data for the no-theme landing page.
-     */
     protected function prepareNoThemeLandingData(?string $message = null): array
     {
         $activities = $this->getEtablissementActivities();
@@ -2229,6 +2250,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             ->merge($this->getGlobalCmsSliderVideoChannelItems())
             ->merge($this->getGlobalCmsMediaVideoChannelItems())
             ->merge($this->getGlobalSliderVideoChannelItems())
+            ->merge($this->getGlobalDestinationVideoChannelItems())
             ->filter(fn ($video) => !empty($video['play_url']))
             ->unique(fn ($video) => md5(
                 mb_strtolower((string) ($video['play_url'] ?? ''), 'UTF-8') . '|'
@@ -2470,6 +2492,210 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
         }
     }
 
+    /**
+     * Niveaux de destination, du PLUS PRÉCIS au plus large.
+     *
+     *   jeton de `display_locations` => [modèle, segment d'adresse publique]
+     *
+     * ⚠ L'ordre fait foi : il décide à quelle destination un point est
+     * rattaché quand il en coche plusieurs (voir destinationLaPlusPrecise).
+     */
+    protected const NIVEAUX_VIDEOS_DESTINATION = [
+        'quartier'       => [\App\Models\Quartier::class,       'quartier',       'Quartier'],
+        'arrondissement' => [\App\Models\Arrondissement::class, 'arrondissement', 'Arrondissement'],
+        'ville'          => [\App\Models\Ville::class,          'city',           'Ville'],
+        'secteur'        => [\App\Models\Secteur::class,        'secteur',        'Secteur'],
+        'region'         => [\App\Models\Region::class,         'region',         'Région'],
+        'province'       => [\App\Models\Province::class,       'province',       'Province'],
+        'country'        => [\App\Models\Country::class,        'country',        'Pays'],
+        'continent'      => [\App\Models\Continent::class,      'continent',      'Continent'],
+    ];
+
+    /**
+     * La destination la plus précise cochée par un point de carte.
+     *
+     * `display_locations` mêle deux sortes de jetons : un NIVEAU entier
+     * (`ville` = toutes les pages Ville) et une DESTINATION précise
+     * (`ville:12`). Seuls les seconds rattachent le point à une destination
+     * nommée ; les premiers ne disent pas LAQUELLE et sont ignorés ici.
+     *
+     * Un point peut en cocher plusieurs (une ville ET sa province). On garde
+     * la plus précise : sans cela la même vidéo apparaîtrait sous deux
+     * chaînes et la grille se répéterait.
+     *
+     * @return array{0:string,1:int}|null  [niveau, identifiant]
+     */
+    protected function destinationLaPlusPrecise($emplacements): ?array
+    {
+        $emplacements = (array) ($emplacements ?: []);
+        if ($emplacements === []) {
+            return null;
+        }
+
+        $trouves = [];
+        foreach ($emplacements as $jeton) {
+            if (!is_string($jeton) || !preg_match('/^([a-z]+):(\d+)$/', trim($jeton), $m)) {
+                continue;
+            }
+            if (array_key_exists($m[1], static::NIVEAUX_VIDEOS_DESTINATION)) {
+                $trouves[$m[1]] = (int) $m[2];
+            }
+        }
+
+        if ($trouves === []) {
+            return null;
+        }
+
+        // Les clés de la constante sont déjà rangées du plus précis au plus
+        // large : le premier niveau présent est le bon.
+        foreach (array_keys(static::NIVEAUX_VIDEOS_DESTINATION) as $niveau) {
+            if (isset($trouves[$niveau])) {
+                return [$niveau, $trouves[$niveau]];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Vidéos des DESTINATIONS — onglet « Géo Maps Vidéos » de leur espace.
+     *
+     * Une destination n'a pas de médiathèque à elle : ses vidéos sont celles
+     * de ses points de carte, ceux dont « Destinations précises » porte son
+     * jeton `niveau:id`. Même règle que, côté administration,
+     * DestinationEspaceController::requetePointsCarte.
+     *
+     * Deux provenances par point :
+     *   · sa vidéo à lui (`youtube_url`, obligatoire à la saisie) ;
+     *   · celles de `map_point_videos`, ajoutées dans l'onglet
+     *     « Général & médias » de la fenêtre du point.
+     *
+     * La vignette reste nulle quand on ne la connaît pas : makeVideoChannelItem
+     * la déduit alors de l'identifiant YouTube. `$point->thumbnail` ne convient
+     * pas, il retombe sur une image par défaut qui masquerait cette déduction.
+     */
+    protected function getGlobalDestinationVideoChannelItems(): Collection
+    {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('map_points')) {
+                return collect();
+            }
+
+            $points = MapPoint::query()
+                ->active()
+                ->inDisplayPeriod()
+                ->whereNotNull('display_locations')
+                ->with('videos')
+                ->orderByDesc('is_featured')
+                ->orderBy('title')
+                ->limit(1500)
+                ->get();
+
+            // 1. Rattacher chaque point à SA destination.
+            $parNiveau = [];
+            $rattachement = [];
+
+            foreach ($points as $point) {
+                $jeton = $this->destinationLaPlusPrecise($point->display_locations);
+                if ($jeton === null) {
+                    continue;
+                }
+                $rattachement[$point->id] = $jeton;
+                $parNiveau[$jeton[0]][] = $jeton[1];
+            }
+
+            if ($rattachement === []) {
+                return collect();
+            }
+
+            // 2. Un seul SELECT par niveau présent, jamais un par point.
+            $destinations = [];
+            foreach ($parNiveau as $niveau => $ids) {
+                [$modele] = static::NIVEAUX_VIDEOS_DESTINATION[$niveau];
+                try {
+                    $destinations[$niveau] = $modele::query()
+                        ->whereIn('id', array_values(array_unique($ids)))
+                        ->get()
+                        ->keyBy('id');
+                } catch (\Throwable $e) {
+                    $destinations[$niveau] = collect();
+                }
+            }
+
+            // 3. Une entrée par vidéo.
+            return $points
+                ->flatMap(function ($point) use ($rattachement, $destinations) {
+                    if (!isset($rattachement[$point->id])) {
+                        return [];
+                    }
+
+                    [$niveau, $destinationId] = $rattachement[$point->id];
+                    $destination = ($destinations[$niveau] ?? collect())->get($destinationId);
+                    if (!$destination) {
+                        return [];
+                    }
+
+                    [, $segment, $libelleNiveau] = static::NIVEAUX_VIDEOS_DESTINATION[$niveau];
+                    $nom = trim((string) ($destination->name ?? '')) ?: 'Destination';
+                    $adresse = \Vendor\TravelDestination\Support\UrlDestination::pour($segment, $destination);
+
+                    $commun = [
+                        'channel' => $nom,
+                        'origin' => 'destination_medias',
+                        'origin_label' => 'Medias destination',
+                        'owner_kind' => 'destination',
+                        'destination_id' => (int) $destination->id,
+                        'destination_level' => $niveau,
+                        'destination_level_label' => $libelleNiveau,
+                        'destination_name' => $nom,
+                        'destination_url' => $adresse,
+                        'establishment_id' => $point->etablissement_id,
+                        'establishment_name' => $nom,
+                        'establishment_url' => $adresse,
+                    ];
+
+                    $entrees = [];
+
+                    $sienne = trim((string) ($point->youtube_url ?? ''));
+                    if ($sienne !== '') {
+                        $entrees[] = $this->makeVideoChannelItem(array_merge($commun, [
+                            'id' => 'destination-point-' . $point->id,
+                            'title' => $point->title ?: $nom,
+                            'description' => $point->description,
+                            'url' => $sienne,
+                            'thumbnail' => $point->main_image_url,
+                            'order' => $point->is_featured ? 10 : 500,
+                        ]));
+                    }
+
+                    foreach ($point->videos as $rang => $video) {
+                        $lien = trim((string) ($video->youtube_url ?? ''));
+                        if ($lien === '') {
+                            continue;
+                        }
+
+                        $entrees[] = $this->makeVideoChannelItem(array_merge($commun, [
+                            'id' => 'destination-video-' . $video->id,
+                            'title' => $video->title ?: ($point->title ?: $nom),
+                            'description' => $point->title,
+                            'url' => $lien,
+                            'thumbnail' => null,
+                            'order' => 600 + (int) ($video->sort_order ?? $rang),
+                        ]));
+                    }
+
+                    return $entrees;
+                })
+                ->values();
+        } catch (\Throwable $e) {
+            Log::warning('Chaine videos : videos de destinations indisponibles', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return collect();
+        }
+    }
+
     protected function makeVideoChannelItem(array $data): array
     {
         $rawUrl = trim((string) ($data['url'] ?? ''));
@@ -2500,6 +2726,18 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             'establishment_id' => $data['establishment_id'] ?? null,
             'establishment_name' => $data['establishment_name'] ?? null,
             'establishment_url' => $data['establishment_url'] ?? null,
+
+            /* Propriétaire de la vidéo : un établissement (le cas
+               historique, donc la valeur par défaut) ou une destination.
+               Les champs suivants ne sont remplis que dans le second cas :
+               la page s'en sert pour son filtre par nature, la recherche
+               pour retrouver une vidéo par le nom de sa destination. */
+            'owner_kind' => $data['owner_kind'] ?? 'etablissement',
+            'destination_id' => $data['destination_id'] ?? null,
+            'destination_level' => $data['destination_level'] ?? null,
+            'destination_level_label' => $data['destination_level_label'] ?? null,
+            'destination_name' => $data['destination_name'] ?? null,
+            'destination_url' => $data['destination_url'] ?? null,
         ];
     }
 
@@ -2514,6 +2752,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                 $video['source_label'] ?? null,
                 $video['origin_label'] ?? null,
                 $video['establishment_name'] ?? null,
+                $video['destination_name'] ?? null,
             ])
             ->filter()
             ->unique()

@@ -11,8 +11,15 @@ use Vendor\Cms\Controllers\Web\WebThemeController;
 |--------------------------------------------------------------------------
 */
 Route::middleware(['web'])->group(function () {
-    Route::get('/chaine-videos', [WebThemeController::class, 'globalVideoChannel'])->name('cms.videos.channel');
-    Route::get('/chaine-videos/search', [WebThemeController::class, 'globalVideoSearch'])->name('cms.videos.search');
+    /* « Go Exploria My Tube » — anciennement /chaine-videos.
+       Les NOMS de route ne changent pas : tout le site passe par
+       route('cms.videos.channel'), rien d'autre n'est à reprendre.
+       L'ancienne adresse est indexée (robots: index, follow) : elle est
+       conservée en redirection permanente plutôt que supprimée. */
+    Route::get('/go-my-tube', [WebThemeController::class, 'globalVideoChannel'])->name('cms.videos.channel');
+    Route::get('/go-my-tube/search', [WebThemeController::class, 'globalVideoSearch'])->name('cms.videos.search');
+    Route::permanentRedirect('/chaine-videos', '/go-my-tube');
+    Route::permanentRedirect('/chaine-videos/search', '/go-my-tube/search');
     Route::get('/achat', [PublicPageController::class, 'checkout'])->name('cms.checkout');
     Route::post('/achat', [PublicPageController::class, 'submitCheckout'])->name('cms.checkout.submit');
     // Confirmation d'achat. La référence est celle du PANIER : elle est commune

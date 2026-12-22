@@ -1,7 +1,7 @@
 ﻿@php
     $siteName = trim((string) ($siteName ?? 'GoExploria Chaine videos'));
     $siteDescription = trim((string) ($siteDescription ?? ''));
-    $videoSearchUrl = $videoSearchUrl ?? (\Illuminate\Support\Facades\Route::has('cms.videos.search') ? route('cms.videos.search') : url('/chaine-videos/search'));
+    $videoSearchUrl = $videoSearchUrl ?? (\Illuminate\Support\Facades\Route::has('cms.videos.search') ? route('cms.videos.search') : url('/go-my-tube/search'));
     $videos = collect($videoChannelVideos ?? [])->values();
     $featuredVideo = $videos->first();
     $channels = $videos
@@ -114,6 +114,13 @@
         .vh-video-channel-page .channel-pill-info .name{font-size:13px;font-weight:500;display:block;line-height:1.2}
         .vh-video-channel-page .channel-pill-info .count{font-size:11px;color:var(--ink-muted);display:block}
         .vh-video-channel-page .channel-pill.active .count{color:rgba(255,255,255,.6)}
+        .vh-video-channel-page .kinds-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+        .vh-video-channel-page .kind-pill{display:inline-flex;align-items:center;gap:8px;background:var(--warm-white);border:1.5px solid var(--border);border-radius:50px;padding:8px 16px;font-size:13px;font-weight:500;font-family:var(--font-body);color:var(--ink-soft);cursor:pointer;transition:.2s}
+        .vh-video-channel-page .kind-pill:hover{border-color:var(--border-md);box-shadow:var(--shadow-sm)}
+        .vh-video-channel-page .kind-pill.active{border-color:var(--ink);background:var(--ink);color:#fff}
+        .vh-video-channel-page .kind-pill .kind-count{font-size:11px;background:var(--amber-light);color:var(--amber-dark);border-radius:50px;padding:1px 8px;font-weight:600}
+        .vh-video-channel-page .kind-pill.active .kind-count{background:rgba(255,255,255,.18);color:#fff}
+        .vh-video-channel-page .kind-pill[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
         .vh-video-channel-page .videos-section{padding:12px 0 56px}
         .vh-video-channel-page .video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
         .vh-video-channel-page .video-card{background:var(--warm-white);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.25s;position:relative}
@@ -168,11 +175,11 @@
         <section class="hero">
             <div class="hero-text">
                 <div class="hero-label"><span></span>{{ $siteName }}</div>
-                <h1>Chaine<br><em>videos</em><br>Go Exploria Business</h1>
+                <h1>Go Exploria<br><em>My Tube</em></h1>
                 @if($siteDescription)
                     <p>{{ $siteDescription }}</p>
                 @else
-                    <p>Retrouvez automatiquement les videos publiees par les etablissements depuis les sliders, les sliders CMS et les medias videos.</p>
+                    <p>Retrouvez automatiquement les videos publiees par les etablissements (sliders, sliders CMS, medias videos) et par les destinations (onglet Geo Maps Videos de leur espace).</p>
                 @endif
                 <div class="hero-actions">
                     <button class="vh-btn-primary" type="button" data-scroll-videos>Voir les videos</button>
@@ -180,8 +187,8 @@
                 </div>
                 <div class="hero-stats">
                     <div class="stat"><span class="stat-num" id="statVideos">{{ $videos->count() }}</span><span class="stat-label">Videos</span></div>
-                    <div class="stat"><span class="stat-num" id="statChannels">{{ $channels->count() }}</span><span class="stat-label">Etablissements</span></div>
-                    <div class="stat"><span class="stat-num">3</span><span class="stat-label">Sources</span></div>
+                    <div class="stat"><span class="stat-num" id="statChannels">{{ $channels->count() }}</span><span class="stat-label">Chaines</span></div>
+                    <div class="stat"><span class="stat-num">4</span><span class="stat-label">Sources</span></div>
                 </div>
             </div>
             <div class="hero-visual">
@@ -236,8 +243,9 @@
         <section class="channels-section">
             <div class="vh-container">
                 <div class="section-head">
-                    <div><h2>Etablissements</h2><p>Filtrer les videos par etablissement</p></div>
+                    <div><h2>Chaines</h2><p>Filtrer par nature, puis par etablissement ou par destination</p></div>
                 </div>
+                <div class="kinds-row" id="kindsRow" role="group" aria-label="Filtrer par nature"></div>
                 <div class="channels-row" id="channelsRow"></div>
             </div>
         </section>
@@ -251,7 +259,7 @@
                 <div id="emptyState" class="empty-state" style="display:none">
                     <div style="font-size:48px;margin-bottom:16px"><i class="fa-solid fa-video-slash"></i></div>
                     <h3 style="font-family:var(--font-display);font-size:20px;color:var(--ink);margin:0 0 8px">Aucune video trouvee</h3>
-                    <p style="color:var(--ink-muted);font-size:14px;margin:0">Ajoutez des videos dans les sliders, les sliders CMS ou cms_media.</p>
+                    <p style="color:var(--ink-muted);font-size:14px;margin:0">Ajoutez des videos dans les sliders, les sliders CMS, cms_media, ou sur un point de carte dans l'onglet Geo Maps Videos d'une destination.</p>
                 </div>
             </div>
         </section>
@@ -283,6 +291,13 @@
         const searchUrl = @json($videoSearchUrl);
         let videos = Array.isArray(initialVideos) ? initialVideos : [];
         let activeFilter = 'all';
+        /* Nature du proprietaire : all | etablissement | destination. */
+        let activeKind = 'all';
+        /* Toutes les chaines de la nature courante, pastilles comprises
+           celles qu'un filtre vient d'ecarter : sans cette liste, choisir
+           une chaine ferait disparaitre toutes les autres pastilles. */
+        let allChannels = [];
+        let kindCounts = { all: 0, etablissement: 0, destination: 0 };
         let searchQuery = '';
         let debounceTimer = null;
         let featuredIndex = 0;
@@ -381,25 +396,72 @@
             });
         }
 
-        function getChannels() {
-            const map = {};
+        /* Chaines deduites des videos en main : point de depart au premier
+           rendu, et repli si la recherche serveur echoue. */
+        function chainesDesVideos() {
+            const map = new Map();
             videos.forEach(video => {
                 const name = video.channel || 'Videos';
-                map[name] = (map[name] || 0) + 1;
+                const kind = video.owner_kind || 'etablissement';
+                const ligne = map.get(name) || { name: name, count: 0, kind: kind };
+                ligne.count += 1;
+                map.set(name, ligne);
             });
-            return map;
+            return Array.from(map.values());
+        }
+
+        function compterNatures(liste) {
+            return {
+                all: liste.length,
+                etablissement: liste.filter(v => (v.owner_kind || 'etablissement') === 'etablissement').length,
+                destination: liste.filter(v => v.owner_kind === 'destination').length,
+            };
+        }
+
+        const NATURES = [
+            { key: 'all', label: 'Toutes', icon: 'fa-film' },
+            { key: 'etablissement', label: 'Etablissements', icon: 'fa-store' },
+            { key: 'destination', label: 'Destinations', icon: 'fa-location-dot' },
+        ];
+
+        function renderKinds() {
+            const row = document.getElementById('kindsRow');
+            if (!row) return;
+
+            row.innerHTML = NATURES.map(nature => {
+                const count = kindCounts[nature.key] || 0;
+                const active = activeKind === nature.key;
+                const vide = nature.key !== 'all' && count === 0;
+                return `
+                    <button class="kind-pill ${active ? 'active' : ''}" type="button" data-kind="${nature.key}" aria-pressed="${active}" ${vide ? 'disabled' : ''}>
+                        <i class="fa-solid ${nature.icon}"></i>${esc(nature.label)}<span class="kind-count">${count}</span>
+                    </button>`;
+            }).join('');
+
+            row.querySelectorAll('[data-kind]').forEach(button => {
+                button.addEventListener('click', () => {
+                    if (button.hasAttribute('disabled')) return;
+                    activeKind = button.dataset.kind || 'all';
+                    /* La chaine retenue n'existe pas forcement dans l'autre
+                       nature : on repart de toutes. */
+                    activeFilter = 'all';
+                    runSearch(document.getElementById('videoSearchInput').value);
+                });
+            });
         }
 
         function renderChannels() {
             const row = document.getElementById('channelsRow');
-            const channels = getChannels();
+            const channels = (allChannels.length ? allChannels : chainesDesVideos())
+                .filter(c => activeKind === 'all' || (c.kind || 'etablissement') === activeKind);
+            const totalNature = channels.reduce((n, c) => n + (c.count || 0), 0) || videos.length;
             let html = `
                 <button class="channel-pill ${activeFilter === 'all' ? 'active' : ''}" type="button" data-channel="all">
                     <div class="channel-pill-avatar" style="background:${activeFilter === 'all' ? 'rgba(255,255,255,.2)' : '#F1EFE8'};color:${activeFilter === 'all' ? '#fff' : '#3A3832'}"><i class="fa-solid fa-film"></i></div>
-                    <div class="channel-pill-info"><span class="name">Toutes</span><span class="count">${videos.length} videos</span></div>
+                    <div class="channel-pill-info"><span class="name">Toutes</span><span class="count">${totalNature} videos</span></div>
                 </button>`;
 
-            Object.entries(channels).forEach(([name, count]) => {
+            channels.forEach(({ name, count }) => {
                 const active = activeFilter === name;
                 const color = channelColor(name);
                 html += `
@@ -420,9 +482,10 @@
         function filteredVideos() {
             const q = searchQuery.trim().toLowerCase();
             return videos.filter(video => {
+                const kindOk = activeKind === 'all' || (video.owner_kind || 'etablissement') === activeKind;
                 const channelOk = activeFilter === 'all' || video.channel === activeFilter;
-                const text = [video.title, video.description, video.channel, video.source_label, video.origin_label].join(' ').toLowerCase();
-                return channelOk && (!q || text.includes(q));
+                const text = [video.title, video.description, video.channel, video.source_label, video.origin_label, video.destination_name, video.destination_level_label].join(' ').toLowerCase();
+                return kindOk && channelOk && (!q || text.includes(q));
             });
         }
 
@@ -588,15 +651,19 @@
             const url = new URL(searchUrl, window.location.origin);
             if (searchQuery) url.searchParams.set('q', searchQuery);
             if (activeFilter !== 'all') url.searchParams.set('channel', activeFilter);
+            if (activeKind !== 'all') url.searchParams.set('kind', activeKind);
 
             try {
                 const response = await fetch(url.toString(), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
                 if (!response.ok) throw new Error('search failed');
                 const payload = await response.json();
                 videos = Array.isArray(payload.videos) ? payload.videos : [];
+                if (Array.isArray(payload.channels)) allChannels = payload.channels;
+                if (payload.kinds) kindCounts = payload.kinds;
                 featuredIndex = 0;
                 setSuggestions(payload.suggestions || [], payload.video_suggestions || []);
                 renderHeroVideo();
+                renderKinds();
                 renderChannels();
                 renderGrid();
             } catch (error) {
@@ -618,7 +685,10 @@
         document.getElementById('heroPrevVideo')?.addEventListener('click', () => setFeaturedVideo(featuredIndex - 1));
         document.getElementById('heroNextVideo')?.addEventListener('click', () => setFeaturedVideo(featuredIndex + 1));
 
+        kindCounts = compterNatures(videos);
+        allChannels = chainesDesVideos();
         renderHeroVideo();
+        renderKinds();
         renderChannels();
         renderGrid();
     </script>

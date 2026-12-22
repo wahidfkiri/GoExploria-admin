@@ -37,7 +37,7 @@
     $currentLanguage = $supportedLocales[$currentLocale];
     $headerVideoChannelUrl = \Illuminate\Support\Facades\Route::has('cms.videos.channel')
         ? route('cms.videos.channel')
-        : url('/chaine-videos');
+        : url('/go-my-tube');
 @endphp
 
 {{-- Header Component --}}
@@ -85,7 +85,7 @@
                     <li>
                         <a href="{{ $headerVideoChannelUrl }}" class="nav-video-channel-link" target="_blank" rel="noopener noreferrer">
                             <i class="fas fa-video" aria-hidden="true"></i>
-                            <span>Chaîne vidéos</span>
+                            <span>Go My Tube</span>
                         </a>
                     </li>
                     {{-- « ACTIVITÉS » : seulement si la page l'active (pages destination,

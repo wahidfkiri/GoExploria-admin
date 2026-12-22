@@ -155,7 +155,7 @@ class InjectGoogleAnalytics
             (bool) preg_match('~^/company/\d+(/|$)~', $path) => 'etablissements',
             (bool) preg_match('~^/landing(/|$)~', $path) => 'landing',
             (bool) preg_match('~^/achat(/|$)~', $path) => 'boutique',
-            (bool) preg_match('~^/chaine-videos(/|$)~', $path) => 'videos',
+            (bool) preg_match('~^/(go-my-tube|chaine-videos)(/|$)~', $path) => 'videos',
             default => 'autres',
         };
     }
