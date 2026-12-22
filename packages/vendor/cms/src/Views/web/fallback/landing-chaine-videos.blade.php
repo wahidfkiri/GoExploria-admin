@@ -122,6 +122,14 @@
         .vh-video-channel-page .kind-pill.active .kind-count{background:rgba(255,255,255,.18);color:#fff}
         .vh-video-channel-page .kind-pill[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
         .vh-video-channel-page .videos-section{padding:12px 0 56px}
+        .vh-video-channel-page .video-groups{display:block}
+        .vh-video-channel-page .video-group{margin:0 0 40px}
+        .vh-video-channel-page .video-group:last-child{margin-bottom:0}
+        .vh-video-channel-page .video-group-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+        .vh-video-channel-page .video-group-head h3{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--ink);margin:0}
+        .vh-video-channel-page .video-group-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:50px;padding:3px 10px;background:var(--amber-light);color:var(--amber-dark);border:1px solid rgba(232,160,32,.3)}
+        .vh-video-channel-page .video-group-chip.est-etab{background:#F1EFE8;color:var(--ink-soft);border-color:var(--border-md)}
+        .vh-video-channel-page .video-group-count{font-size:12px;color:var(--ink-muted);margin-left:auto}
         .vh-video-channel-page .video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
         .vh-video-channel-page .video-card{background:var(--warm-white);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.25s;position:relative}
         .vh-video-channel-page .video-card:hover{box-shadow:var(--shadow-md);transform:translateY(-3px)}
@@ -264,7 +272,7 @@
                 <div class="section-head">
                     <div><h2 id="gridTitle">Toutes les videos</h2><p id="gridMeta">{{ $videos->count() }} video(s)</p></div>
                 </div>
-                <div class="video-grid" id="videoGrid"></div>
+                <div class="video-groups" id="videoGrid"></div>
                 <div id="emptyState" class="empty-state" style="display:none">
                     <div style="font-size:48px;margin-bottom:16px"><i class="fa-solid fa-video-slash"></i></div>
                     <h3 style="font-family:var(--font-display);font-size:20px;color:var(--ink);margin:0 0 8px">Aucune video trouvee</h3>
@@ -522,24 +530,10 @@
             });
         }
 
-        function renderGrid() {
-            const grid = document.getElementById('videoGrid');
-            const empty = document.getElementById('emptyState');
-            const title = document.getElementById('gridTitle');
-            const meta = document.getElementById('gridMeta');
-            const list = filteredVideos();
-            title.textContent = activeFilter === 'all' ? 'Toutes les videos' : activeFilter;
-            meta.textContent = `${list.length} video(s)`;
-
-            if (!list.length) {
-                grid.style.display = 'none';
-                empty.style.display = 'block';
-                return;
-            }
-
-            grid.style.display = 'grid';
-            empty.style.display = 'none';
-            grid.innerHTML = list.map((video, index) => {
+        /* Le HTML d'une carte. `index` est le rang de la video dans la
+           liste affichee : il sert au clic pour la retrouver, et doit
+           donc rester continu d'un groupe a l'autre. */
+        function carteVideoHtml(video, index) {
                 const color = channelColor(video.channel);
                 const thumb = cardVideoPreviewHtml(video);
                 return `
@@ -562,6 +556,64 @@
                             </div>
                         </div>
                     </article>`;
+                    }
+
+        /* « Videos de Quebec », « Videos d'Alma » : elision devant une
+           voyelle ou un h, sinon le titre sonne faux. */
+        function titreGroupe(nom) {
+            const n = String(nom || '').trim();
+            if (!n) { return 'Videos'; }
+            return /^[aeiouyàâäéèêëîïôöùûüh]/i.test(n) ? `Videos d'${n}` : `Videos de ${n}`;
+        }
+
+        /* Groupe en conservant l'ordre d'arrivee : la liste est deja
+           triee destinations d'abord, les groupes le sont donc aussi.
+           Chaque carte garde son rang d'origine dans la liste. */
+        function grouperParChaine(list) {
+            const groupes = [];
+            const vus = new Map();
+            list.forEach((video, rang) => {
+                const nom = video.channel || 'Videos';
+                if (!vus.has(nom)) {
+                    vus.set(nom, groupes.length);
+                    groupes.push({ nom: nom, kind: video.owner_kind || 'etablissement', cartes: [] });
+                }
+                groupes[vus.get(nom)].cartes.push({ video: video, rang: rang });
+            });
+            return groupes;
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('videoGrid');
+            const empty = document.getElementById('emptyState');
+            const title = document.getElementById('gridTitle');
+            const meta = document.getElementById('gridMeta');
+            const list = filteredVideos();
+            title.textContent = activeFilter === 'all' ? 'Toutes les videos' : activeFilter;
+            meta.textContent = `${list.length} video(s)`;
+
+            if (!list.length) {
+                grid.style.display = 'none';
+                empty.style.display = 'block';
+                return;
+            }
+
+            /* Le conteneur empile des groupes ; ce sont eux qui portent
+               une grille. */
+            grid.style.display = 'block';
+            empty.style.display = 'none';
+            grid.innerHTML = grouperParChaine(list).map(groupe => {
+                const estDest = groupe.kind === 'destination';
+                const nb = groupe.cartes.length;
+                return `
+                    <section class="video-group">
+                        <div class="video-group-head">
+                            <h3>${esc(titreGroupe(groupe.nom))}</h3>
+                            <span class="video-group-chip ${estDest ? '' : 'est-etab'}"><i class="fa-solid ${estDest ? 'fa-location-dot' : 'fa-store'}"></i>${estDest ? 'Destination' : 'Etablissement'}</span>
+                            <span class="video-group-count">${nb} video${nb > 1 ? 's' : ''}</span>
+                        </div>
+                        <div class="video-grid">${groupe.cartes.map(c => carteVideoHtml(c.video, c.rang)).join('')}</div>
+                    </section>`;
             }).join('');
 
             /* Le lien ouvre la page ; sans cela le clic remonterait a la

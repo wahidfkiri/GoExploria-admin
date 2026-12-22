@@ -2344,6 +2344,8 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                 . (string) ($video['establishment_id'] ?? '')
             ))
             ->sortBy([
+                /* Les destinations d'abord, puis l'ordre habituel. */
+                ['owner_rank', 'asc'],
                 ['order', 'asc'],
                 ['id', 'desc'],
             ])
@@ -2789,6 +2791,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
         $source = $this->detectVideoChannelSource($iframeSrc);
         $embed = $this->toVideoChannelEmbedUrl($iframeSrc, $source);
         $thumbnail = trim((string) ($data['thumbnail'] ?? ''));
+        $proprietaire = $data['owner_kind'] ?? 'etablissement';
 
         if ($thumbnail === '' && $source['name'] === 'youtube' && $source['id']) {
             $thumbnail = 'https://i.ytimg.com/vi/' . $source['id'] . '/hqdefault.jpg';
@@ -2818,7 +2821,10 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                Les champs suivants ne sont remplis que dans le second cas :
                la page s'en sert pour son filtre par nature, la recherche
                pour retrouver une vidéo par le nom de sa destination. */
-            'owner_kind' => $data['owner_kind'] ?? 'etablissement',
+            'owner_kind' => $proprietaire,
+            /* Rang de tri : les vidéos de destination passent devant
+               celles des établissements, partout où la liste est triée. */
+            'owner_rank' => $proprietaire === 'destination' ? 0 : 1,
             'destination_id' => $data['destination_id'] ?? null,
             'destination_level' => $data['destination_level'] ?? null,
             'destination_level_label' => $data['destination_level_label'] ?? null,

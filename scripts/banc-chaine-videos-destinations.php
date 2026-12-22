@@ -85,6 +85,25 @@ Schema::create('map_point_videos', function (Blueprint $t) {
     $t->timestamps();
 });
 
+/* Un slider global donne une vidéo « établissement » : sans elle, impossible
+   de vérifier que les destinations passent bien DEVANT. */
+Schema::create('sliders', function (Blueprint $t) {
+    $t->id();
+    $t->string('name')->nullable();
+    $t->text('description')->nullable();
+    $t->string('type')->default('video');
+    $t->string('image_path')->nullable();
+    $t->string('video_path')->nullable();
+    $t->string('video_type')->nullable();
+    $t->string('video_url')->nullable();
+    $t->string('thumbnail_path')->nullable();
+    $t->text('settings')->nullable();
+    $t->integer('order')->default(0);
+    $t->boolean('is_active')->default(true);
+    $t->timestamps();
+    $t->softDeletes();   /* Slider utilise SoftDeletes : sans deleted_at, la requete echoue en silence. */
+});
+
 foreach (['continents', 'countries', 'provinces', 'regions', 'secteurs', 'villes', 'arrondissements', 'quartiers'] as $table) {
     Schema::create($table, function (Blueprint $t) {
         $t->id();
@@ -102,6 +121,13 @@ DB::table('villes')->insert([
 ]);
 DB::table('provinces')->insert([['id' => 7, 'name' => 'Ontario', 'slug' => 'ontario']]);
 DB::table('etablissements')->insert([['id' => 1, 'name' => 'Hotel du banc', 'slug' => 'hotel']]);
+
+DB::table('sliders')->insert([[
+    'name' => 'Promo GoExploria', 'type' => 'video', 'video_type' => 'youtube',
+    'video_url' => 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
+    'settings' => null, 'order' => 1, 'is_active' => 1,
+    'created_at' => now(), 'updated_at' => now(),
+]]);
 
 $hier = now()->subDay()->toDateString();
 $avantHier = now()->subDays(3)->toDateString();
@@ -224,6 +250,23 @@ verifier('provenance affichee', 'Medias destination', $survol['origin_label'] ??
 $ontario = $items->firstWhere('channel', 'Ontario');
 verifier('province : adresse publique', '/travel-destination/province/7/ontario', $ontario['destination_url'] ?? null);
 
+echo PHP_EOL . '--- Les destinations passent devant ---' . PHP_EOL;
+
+$m = new ReflectionMethod($controleur, 'getGlobalVideoChannelItems');
+$m->setAccessible(true);
+$globales = $m->invoke($controleur);
+
+$natures = $globales->pluck('owner_kind')->all();
+verifier('la liste melange bien les deux natures', ['destination', 'etablissement'],
+    array_values(array_unique(array_values(array_count_values($natures) ? array_keys(array_count_values($natures)) : []))));
+verifier('8 destinations + 1 etablissement', 9, $globales->count());
+verifier('les 8 premieres sont des destinations', true,
+    array_slice($natures, 0, 8) === array_fill(0, 8, 'destination'));
+verifier('la video d etablissement est la derniere', 'etablissement', end($natures));
+verifier('rang 0 pour une destination', 0, $globales->first()['owner_rank']);
+verifier('rang 1 pour un etablissement', 1, $globales->last()['owner_rank']);
+verifier('la video en vedette vient d une destination', 'destination', $globales->first()['owner_kind']);
+
 echo PHP_EOL . '--- Recherche et filtres ---' . PHP_EOL;
 
 $appel = function (array $parametres) use (&$controleur) {
@@ -233,19 +276,19 @@ $appel = function (array $parametres) use (&$controleur) {
 };
 
 $tout = $appel([]);
-verifier('sans filtre : les 8 videos', 8, $tout['total']);
+verifier('sans filtre : 8 destinations + 1 etablissement', 9, $tout['total']);
 verifier('compteur par nature : destination', 8, $tout['kinds']['destination']);
-verifier('compteur par nature : etablissement', 0, $tout['kinds']['etablissement']);
-verifier('compteur par nature : toutes', 8, $tout['kinds']['all']);
-verifier('3 pastilles de chaine', 3, count($tout['channels']));
+verifier('compteur par nature : etablissement', 1, $tout['kinds']['etablissement']);
+verifier('compteur par nature : toutes', 9, $tout['kinds']['all']);
+verifier('4 pastilles de chaine', 4, count($tout['channels']));
 verifier('chaque pastille porte sa nature', 'destination', $tout['channels'][0]['kind'] ?? null);
 
 $dest = $appel(['kind' => 'destination']);
 verifier('nature destination : 8 videos', 8, $dest['total']);
 
 $etab = $appel(['kind' => 'etablissement']);
-verifier('nature etablissement : aucune ici', 0, $etab['total']);
-verifier('et aucune pastille', 0, count($etab['channels']));
+verifier('nature etablissement : le slider global', 1, $etab['total']);
+verifier('et sa pastille', 1, count($etab['channels']));
 
 $mtl = $appel(['kind' => 'destination', 'channel' => 'Montreal']);
 verifier('chaine Montreal : 4 videos', 4, $mtl['total']);
@@ -310,7 +353,7 @@ try {
     verifier('niveau affiche', true, str_contains($page, 'Ville</span>'));
     verifier('section A suivre', true, str_contains($page, '<h2>A suivre</h2>'));
     /* 8 videos en tout, moins celle qu on regarde. */
-    verifier('7 videos a suivre', 7, substr_count($page, 'class="gmt-card"'));
+    verifier('8 videos a suivre', 8, substr_count($page, 'class="gmt-card"'));
     verifier('les voisines de Montreal viennent en tete', true,
         strpos($page, 'En cours') < strpos($page, 'Survol'));
     echo '      page ecrite dans ' . sys_get_temp_dir() . '/page-video.html' . PHP_EOL;
