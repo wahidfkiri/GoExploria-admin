@@ -89,18 +89,27 @@
         .vh-video-channel-page .search-box:focus-within{border-color:var(--amber);box-shadow:0 0 0 3px rgba(232,160,32,.18)}
         .vh-video-channel-page .search-box i{color:var(--ink-muted);flex:0 0 auto}
         .vh-video-channel-page .search-box input{width:100%;min-width:0;border:0;background:transparent;outline:0;font:inherit;color:var(--ink)}
-        .vh-video-channel-page .search-suggestions{position:absolute;top:78px;left:18px;right:18px;z-index:20;max-height:420px;overflow-y:auto;background:#fff;border:1px solid var(--border-md);border-radius:18px;box-shadow:var(--shadow-lg);padding:8px;display:none}
-        .vh-video-channel-page .search-suggestions.is-open{display:grid}
-        .vh-video-channel-page .suggestion-label{padding:7px 10px 4px;color:var(--ink-muted);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-        .vh-video-channel-page .suggestion{border:0;background:transparent;text-align:left;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;color:var(--ink-soft)}
+        .vh-video-channel-page .search-suggestions{position:absolute;top:78px;left:18px;right:18px;z-index:20;max-height:min(58vh,380px);overflow-y:auto;overscroll-behavior:contain;background:var(--warm-white);border:1px solid var(--border-md);border-radius:18px;box-shadow:var(--shadow-lg);padding:6px;display:none}
+        .vh-video-channel-page .search-suggestions.is-open{display:grid;gap:1px;animation:vh-suggestions .14s ease-out}
+        @keyframes vh-suggestions{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+        .vh-video-channel-page .search-suggestions::-webkit-scrollbar{width:8px}
+        .vh-video-channel-page .search-suggestions::-webkit-scrollbar-track{background:transparent}
+        .vh-video-channel-page .search-suggestions::-webkit-scrollbar-thumb{background:var(--border-md);border-radius:50px;border:2px solid var(--warm-white)}
+        .vh-video-channel-page .search-suggestions::-webkit-scrollbar-thumb:hover{background:var(--ink-muted)}
+        .vh-video-channel-page .suggestion-label{padding:9px 10px 5px;color:var(--ink-muted);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+        /* Un trait separe les deux sections, jamais au-dessus de la premiere. */
+        .vh-video-channel-page .suggestion-label + * ~ .suggestion-label,.vh-video-channel-page .suggestion-label:not(:first-child){margin-top:5px;padding-top:11px;border-top:1px solid var(--border)}
+        .vh-video-channel-page .suggestion{display:flex;align-items:center;gap:9px;border:0;background:transparent;text-align:left;border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink-soft);transition:background .15s}
+        .vh-video-channel-page .suggestion:before{content:"\f002";font-family:"Font Awesome 6 Free";font-weight:900;font-size:10px;color:var(--ink-muted);flex-shrink:0}
         .vh-video-channel-page .suggestion:hover{background:var(--amber-light);color:var(--ink)}
-        .vh-video-channel-page .video-suggestion{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;border:0;background:transparent;text-align:left;border-radius:14px;padding:8px;cursor:pointer;color:var(--ink)}
-        .vh-video-channel-page .video-suggestion:hover{background:var(--amber-light)}
-        .vh-video-channel-page .video-suggestion-thumb{width:76px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#E8E4DC;display:grid;place-items:center;color:#fff}
+        .vh-video-channel-page .video-suggestion{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;border:0;background:transparent;text-align:left;border-radius:13px;padding:7px 8px;cursor:pointer;color:var(--ink);transition:background .15s}
+        .vh-video-channel-page .video-suggestion:hover,.vh-video-channel-page .video-suggestion:focus-visible{background:var(--amber-light);outline:none}
+        .vh-video-channel-page .video-suggestion:hover .video-suggestion-play{background:var(--amber);transform:scale(1.06)}
+        .vh-video-channel-page .video-suggestion-thumb{width:72px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#E8E4DC;display:grid;place-items:center;color:#fff}
         .vh-video-channel-page .video-suggestion-thumb img,.vh-video-channel-page .video-suggestion-thumb video{width:100%;height:100%;object-fit:cover;display:block}
-        .vh-video-channel-page .video-suggestion-title{display:block;font-size:13px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .vh-video-channel-page .video-suggestion-title{display:block;font-family:var(--font-display);font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .vh-video-channel-page .video-suggestion-meta{display:block;margin-top:3px;font-size:11px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .vh-video-channel-page .video-suggestion-play{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:11px}
+        .vh-video-channel-page .video-suggestion-play{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:10px;flex-shrink:0;transition:.15s}
         .vh-video-channel-page .section-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
         .vh-video-channel-page .section-head h2{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--ink);margin:0}
         .vh-video-channel-page .section-head p{font-size:13px;color:var(--ink-muted);margin:4px 0 0}
@@ -300,7 +309,7 @@
                 <h4 id="modalVideoName"></h4>
                 <p id="modalVideoCh"></p>
                 <div class="modal-actions">
-                    <a class="modal-page-link" id="modalVideoPage" href="#"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> Voir en pleine page</a>
+                    <a class="modal-page-link" id="modalVideoPage" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-circle-info"></i> En savoir plus</a>
                     <a class="modal-site-link" id="modalVideoSite" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> <span id="modalVideoSiteLabel">Visiter le site</span></a>
                 </div>
             </div>
@@ -712,6 +721,13 @@
             openPlayer(videos[index]);
         }
 
+        function fermerSuggestions() {
+            const box = document.getElementById('videoSuggestions');
+            if (!box) { return; }
+            box.classList.remove('is-open');
+            box.innerHTML = '';
+        }
+
         function setSuggestions(items, videoItems = []) {
             const box = document.getElementById('videoSuggestions');
             if ((!items || !items.length) && (!videoItems || !videoItems.length)) {
@@ -756,7 +772,14 @@
             });
         }
 
-        async function runSearch(value) {
+        /**
+         * `avecSuggestions` : le panneau de suggestions n'a de sens que
+         * pendant la saisie. Les filtres (nature, chaine) relancent la
+         * meme recherche, et la reponse porte toujours des suggestions —
+         * sans ce drapeau, cliquer « Destinations » faisait surgir la
+         * liste par-dessus la page.
+         */
+        async function runSearch(value, avecSuggestions = false) {
             searchQuery = value || '';
             const url = new URL(searchUrl, window.location.origin);
             if (searchQuery) url.searchParams.set('q', searchQuery);
@@ -771,7 +794,11 @@
                 if (Array.isArray(payload.channels)) allChannels = payload.channels;
                 if (payload.kinds) kindCounts = payload.kinds;
                 featuredIndex = 0;
-                setSuggestions(payload.suggestions || [], payload.video_suggestions || []);
+                if (avecSuggestions) {
+                    setSuggestions(payload.suggestions || [], payload.video_suggestions || []);
+                } else {
+                    fermerSuggestions();
+                }
                 renderHeroVideo();
                 renderKinds();
                 renderChannels();
@@ -783,9 +810,19 @@
 
         document.getElementById('videoSearchInput').addEventListener('input', event => {
             clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(() => runSearch(event.target.value), 240);
+            debounceTimer = setTimeout(() => runSearch(event.target.value, true), 240);
         });
-        document.getElementById('videoSearchButton').addEventListener('click', () => runSearch(document.getElementById('videoSearchInput').value));
+        document.getElementById('videoSearchButton').addEventListener('click', () => runSearch(document.getElementById('videoSearchInput').value, true));
+        /* Cliquer ailleurs referme les suggestions. */
+        document.addEventListener('click', event => {
+            const panneau = document.getElementById('videoSuggestions');
+            const champ = document.getElementById('videoSearchInput');
+            if (!panneau || !panneau.classList.contains('is-open')) { return; }
+            if (panneau.contains(event.target) || event.target === champ) { return; }
+            fermerSuggestions();
+        });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') { fermerSuggestions(); } });
+
         document.getElementById('modalClose').addEventListener('click', closeModal);
         document.getElementById('playerModal').addEventListener('click', event => { if (event.target.id === 'playerModal') closeModal(); });
         document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });

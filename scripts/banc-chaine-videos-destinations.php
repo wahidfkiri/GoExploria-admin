@@ -396,6 +396,13 @@ try {
         str_contains($html, '/go-my-tube/search') || str_contains($html, '\\/go-my-tube\\/search'));
     verifier('en-tete de section', true, str_contains($html, '<h2>Chaines</h2>'));
     verifier('bouton Visiter le site', true, str_contains($html, 'id="modalVideoSite"'));
+    verifier('bouton En savoir plus', true, str_contains($html, 'En savoir plus</a>'));
+    verifier('plus de Voir en pleine page', false, str_contains($html, 'Voir en pleine page'));
+    verifier('les suggestions sont conditionnees', true, str_contains($html, 'avecSuggestions = false'));
+    verifier('fermeture des suggestions', true, str_contains($html, 'function fermerSuggestions()'));
+    verifier('les filtres ne demandent pas de suggestions', 2,
+        substr_count($html, "runSearch(document.getElementById('videoSearchInput').value);"));
+    verifier('la saisie et le bouton, si', 2, substr_count($html, 'value, true)'));
     verifier('il s ouvre dans un onglet', true, str_contains($html, 'rel="noopener"'));
     verifier('adresses de site dans les donnees', 8, substr_count($html, '"destination_url":"\\/travel-destination'));
     echo '      page ecrite dans ' . $sortie . PHP_EOL;
