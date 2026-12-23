@@ -57,7 +57,7 @@ class Service extends Model
         if (Str::startsWith($path, 'storage/')) {
             $path = substr($path, strlen('storage/'));
         }
-        $base = rtrim((string) env('ADMIN_ASSET_URL', ''), '/');
+        $base = rtrim((string) config('services.admin.asset_url'), '/');
         if ($base !== '') {
             return $base . '/storage/' . $path;
         }

@@ -14,7 +14,7 @@ class GeminiChatService
 
     public function __construct()
     {
-        $this->apiKey = config('services.gemini.api_key', env('GEMINI_API_KEY'));
+        $this->apiKey = config('gemini.api_key');
         // Utiliser un modèle plus courant et disponible
         $this->model = 'gemini-2.5-flash';
         

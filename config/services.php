@@ -101,4 +101,14 @@ return [
         'bic' => env('BANK_BIC'),
     ],
 
+    // Adresse de l'administration, qui héberge les images des services.
+    'admin' => [
+        'asset_url' => env('ADMIN_ASSET_URL', ''),
+    ],
+
+    // Établissement qui porte les factures des demandes de devis.
+    'devis' => [
+        'etablissement_id' => env('DEVIS_INVOICE_ETABLISSEMENT_ID'),
+    ],
+
 ];

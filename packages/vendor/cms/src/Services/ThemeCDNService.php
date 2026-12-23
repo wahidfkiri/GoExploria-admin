@@ -18,11 +18,11 @@ class ThemeCDNService
     
     public function __construct()
     {
-        $this->baseUrl = rtrim(env('THEME_CDN_URL', 'https://goexploriabusiness.com'), '/');
-        $this->apiKey = env('THEME_CDN_API_KEY');
-        $this->apiSecret = env('THEME_CDN_API_SECRET');
-        $this->timeout = env('THEME_CDN_TIMEOUT', 60); // Longer timeout for theme files
-        $this->retryTimes = env('THEME_CDN_RETRY_TIMES', 3);
+        $this->baseUrl = rtrim(config('cdn.theme.url'), '/');
+        $this->apiKey = config('cdn.theme.key');
+        $this->apiSecret = config('cdn.theme.secret');
+        $this->timeout = config('cdn.theme.timeout'); // Longer timeout for theme files
+        $this->retryTimes = config('cdn.theme.retry_times');
         
         Log::channel('theme_cdn')->info('Theme CDN Service initialized', [
             'base_url' => $this->baseUrl,

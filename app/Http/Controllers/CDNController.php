@@ -16,13 +16,12 @@ class CDNController extends Controller
     
     public function __construct()
     {
-        $this->apiKey = env('API_KEY');
-        $this->apiSecret = env('API_SECRET');
+        $this->apiKey = config('cdn.reception.key');
+        $this->apiSecret = config('cdn.reception.secret');
         
         Log::channel('cdn_upload')->info('CDN Controller initialized', [
             'has_api_key' => !empty($this->apiKey),
             'has_api_secret' => !empty($this->apiSecret),
-            'api_key_preview' => $this->apiKey ? substr($this->apiKey, 0, 10) . '...' : null
         ]);
     }
     

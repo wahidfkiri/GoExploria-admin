@@ -29,7 +29,7 @@
             
             <div class="resto-header-logo-right">
                 
-                <a href="{{ env('APP_URL') }}/avis-clients#blog-page" title="{{ $tr('En savoir plus') }}" target="_blank" rel="noopener noreferrer">
+                <a href="{{ config('app.url') }}/avis-clients#blog-page" title="{{ $tr('En savoir plus') }}" target="_blank" rel="noopener noreferrer">
                     <!-- <i class="fas fa-circle-info"></i>
                     <span>Go Next Level</span> -->
                     <img

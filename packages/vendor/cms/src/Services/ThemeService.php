@@ -18,7 +18,7 @@ class ThemeService
     public function __construct(ThemeCDNService $themeCdnService)
     {
         $this->themeCdnService = $themeCdnService;
-        $this->cdnEnabled = env('THEME_CDN_ENABLED', false);
+        $this->cdnEnabled = config('cdn.theme.enabled');
     }
     
     /**
@@ -1064,7 +1064,7 @@ class ThemeService
             return false;
         }
         
-        $cdnUrl = env('CDN_URL', 'https://upload.goexploriabusiness.com');
+        $cdnUrl = config('cdn.url');
         return Str::startsWith($url, $cdnUrl);
     }
     
@@ -1073,7 +1073,7 @@ class ThemeService
      */
     protected function extractPathFromCdnUrl($url)
     {
-        $cdnUrl = env('CDN_URL', 'https://upload.goexploriabusiness.com');
+        $cdnUrl = config('cdn.url');
         $path = str_replace($cdnUrl . '/storage/', '', $url);
         return $path;
     }

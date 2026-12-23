@@ -22,8 +22,8 @@ class CdnAuthMiddleware
         $apiSecret = $request->header('X-API-Secret');
         
         // Récupérer les clés attendues du fichier .env
-        $expectedKey = env('API_KEY');
-        $expectedSecret = env('API_SECRET');
+        $expectedKey = config('cdn.reception.key');
+        $expectedSecret = config('cdn.reception.secret');
         
         // Log pour debug
         Log::channel('cdn_upload')->debug('Authentication attempt', [

@@ -170,7 +170,7 @@ if (!function_exists('theme_asset')) {
         
         // Check if theme uses CDN storage
          if ($theme->isCdnStorage()) {
-            $cdnUrl = rtrim(env('THEME_CDN_URL', 'https://goexploriabusiness.com'), '/');
+            $cdnUrl = rtrim(config('cdn.theme.url'), '/');
             return "{$cdnUrl}/storage/theme/cms/themes/{$theme->slug}/assets/" . ltrim($path, '/');
         }
         

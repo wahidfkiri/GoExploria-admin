@@ -50,6 +50,11 @@ Route::get('/robots.txt', function () {
     ]);
 })->name('robots');
 
+// Pièces jointes des visiteurs : lien signé, vérifié par le contrôleur.
+Route::get('/piece-jointe/{chemin}', \App\Http\Controllers\PieceJointeController::class)
+    ->where('chemin', '.+')
+    ->name('piece-jointe');
+
 Route::get('/cdn-storage/{path}', [CDNController::class, 'getFile'])
     ->where('path', '.*')
     ->name('cdn.public-file');

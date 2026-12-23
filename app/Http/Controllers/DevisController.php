@@ -17,6 +17,7 @@ use App\Models\MapPoint;
 use App\Models\Plan;
 use App\Models\Tax;
 use App\Services\Payment\DevisPayPalCheckoutService;
+use App\Support\PieceJointePublique;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -117,7 +118,7 @@ class DevisController extends Controller
             'project_deadline' => ['nullable', 'date'],
             'project_details' => ['nullable', 'string', 'min:10', 'max:4000'],
             'media_files' => ['nullable', 'array', 'max:10'],
-            'media_files.*' => ['file', 'max:20480', 'mimes:jpg,jpeg,png,gif,webp,bmp,svg,pdf,csv,txt,xls,xlsx,ods,doc,docx,ppt,pptx,zip,rar'],
+            'media_files.*' => ['file', 'max:20480', 'mimes:jpg,jpeg,png,gif,webp,bmp,pdf,csv,txt,xls,xlsx,ods,doc,docx,ppt,pptx,zip,rar'],
             'consent' => ['accepted'],
         ], [
             'service_quantities.required' => 'Veuillez sélectionner au moins un service.',
@@ -739,24 +740,22 @@ class DevisController extends Controller
                 }
 
                 $originalName = (string) $file->getClientOriginalName();
-                $safeOriginal = preg_replace('/[^A-Za-z0-9._-]/', '-', $originalName) ?: 'media-file';
-                $storedPath = $file->storeAs(
-                    'devis-media/' . now()->format('Y/m'),
-                    Str::uuid() . '-' . $safeOriginal,
-                    'public'
-                );
+                $mime = (string) $file->getMimeType();
+                $extension = (string) $file->extension();
+                $size = (int) $file->getSize();
+                $piece = PieceJointePublique::ranger($file, 'devis/' . now()->format('Y/m'));
 
-                if (!$storedPath) {
+                if (!$piece) {
                     continue;
                 }
 
                 $storedMedia[] = [
                     'original_name' => $originalName,
-                    'stored_path' => $storedPath,
-                    'url' => Storage::disk('public')->url($storedPath),
-                    'size' => (int) $file->getSize(),
-                    'mime' => (string) $file->getClientMimeType(),
-                    'extension' => (string) $file->getClientOriginalExtension(),
+                    'stored_path' => $piece['chemin'],
+                    'url' => $piece['lien'],
+                    'size' => $size,
+                    'mime' => $mime,
+                    'extension' => $extension,
                 ];
             }
         }
@@ -812,7 +811,7 @@ class DevisController extends Controller
                     ->replyTo($validated['email'], $fullName !== '' ? $fullName : null);
 
                 foreach ($storedMedia as $media) {
-                    $path = Storage::disk('public')->path($media['stored_path'] ?? '');
+                    $path = PieceJointePublique::cheminAbsolu($media['stored_path'] ?? '');
                     if (!is_file($path)) {
                         continue;
                     }
@@ -906,7 +905,7 @@ class DevisController extends Controller
     private function persistInvoice(string $invoiceNumber, array $validated, BillingRequest $billingRequest, $issuedAt, $dueAt): ?Invoice
     {
         try {
-            $etablissementId = (int) (env('DEVIS_INVOICE_ETABLISSEMENT_ID') ?: 0);
+            $etablissementId = (int) (config('services.devis.etablissement_id') ?: 0);
             if ($etablissementId <= 0) {
                 $etablissementId = (int) (optional(Etablissement::query()->orderBy('id')->first())->id ?? 0);
             }

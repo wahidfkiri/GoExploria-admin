@@ -1179,7 +1179,7 @@
                     <h2 class="block-title"><span class="step">3</span> Médias et documents</h2>
                     <div class="form-group">
                         <label for="media_files">Fichiers joints (images, PDF, XLSX, CSV, DOC...)</label>
-                        <input id="media_files" name="media_files[]" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.svg,.pdf,.csv,.txt,.xls,.xlsx,.ods,.doc,.docx,.ppt,.pptx,.zip,.rar">
+                        <input id="media_files" name="media_files[]" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.pdf,.csv,.txt,.xls,.xlsx,.ods,.doc,.docx,.ppt,.pptx,.zip,.rar">
                         <small style="color:#6a7a95;">Maximum 10 fichiers, 20 Mo par fichier.</small>
                         @error('media_files')<span class="field-error">{{ $message }}</span>@enderror
                         @error('media_files.*')<span class="field-error">{{ $message }}</span>@enderror

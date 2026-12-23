@@ -115,7 +115,7 @@ class DiagnosticPageDestination extends Command
 
         $this->line('<options=bold>Dépôt de contenus :</> ' . ($racine ?: '—') . " ({$etat}) — écriture : "
             . (config('cms.contenus.ecriture', true) ? 'oui' : 'non') . ' — CONTENUS_RACINE '
-            . (env('CONTENUS_RACINE') ? 'défini' : 'NON défini dans .env (dossier propre à cette application !)'));
+            . ($racine !== storage_path('app/contenus') ? 'défini' : 'NON défini dans .env (dossier propre à cette application !)'));
     }
 
     private function afficherStockage(string $classe, int $id, ?Page $defaut): void

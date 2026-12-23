@@ -51,7 +51,7 @@ class Theme extends Model
         // Set default storage type on creating
         static::creating(function ($theme) {
             if (!$theme->storage_type) {
-                $theme->storage_type = env('CDN_ENABLED', false) ? 'cdn' : 'local';
+                $theme->storage_type = config('cdn.enabled') ? 'cdn' : 'local';
             }
         });
     }
@@ -192,7 +192,7 @@ class Theme extends Model
         
         if ($this->isCdnStorage()) {
             // Get base URL from environment
-            $cdnUrl = rtrim(env('THEME_CDN_URL', 'https://goexploriabusiness.com'), '/');
+            $cdnUrl = rtrim(config('cdn.theme.url'), '/');
             $themePath = $this->getFullPath();
             return "{$cdnUrl}/storage/{$themePath}/assets/{$assetPath}";
         }
@@ -206,7 +206,7 @@ class Theme extends Model
      */
     public function isCdnStorage(): bool
     {
-        return $this->storage_type === 'cdn' && env('THEME_CDN_ENABLED', false);
+        return $this->storage_type === 'cdn' && config('cdn.theme.enabled');
     }
 
     /**
@@ -401,7 +401,7 @@ class Theme extends Model
             return false;
         }
         
-        $cdnUrl = env('THEME_CDN_URL', 'https://goexploriabusiness.com');
+        $cdnUrl = config('cdn.theme.url');
         return Str::startsWith($url, $cdnUrl);
     }
 
@@ -410,7 +410,7 @@ class Theme extends Model
      */
     protected function extractPathFromCdnUrl($url): string
     {
-        $cdnUrl = env('THEME_CDN_URL', 'https://goexploriabusiness.com');
+        $cdnUrl = config('cdn.theme.url');
         $path = str_replace($cdnUrl . '/storage/', '', $url);
         return $path;
     }

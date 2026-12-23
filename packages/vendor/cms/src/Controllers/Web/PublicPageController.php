@@ -2101,23 +2101,14 @@ class PublicPageController extends Controller
             $metadata['service'] = $service;
         }
 
-        // Pièce jointe optionnelle → stockée sur le disque public.
+        // Pièce jointe optionnelle, rangée hors du dossier public.
         $attachmentPath = null;
         $attachmentName = null;
         if ($request->hasFile('attachment') && $request->file('attachment')->isValid()) {
             $file = $request->file('attachment');
             $attachmentName = $file->getClientOriginalName();
-            $safeName = Str::slug(pathinfo($attachmentName, PATHINFO_FILENAME)) ?: 'piece-jointe';
-            $storedName = $safeName . '-' . Str::random(8) . '.' . $file->getClientOriginalExtension();
-            $relativePath = $file->storeAs(
-                'cms/contact-attachments/' . $etablissement->id,
-                $storedName,
-                'public'
-            );
-            // On sauvegarde l'URL complète (https://.../storage/...) en base.
-            $attachmentPath = $relativePath
-                ? url(Storage::disk('public')->url($relativePath))
-                : null;
+            // En base : le lien complet et signé, seul moyen de lire le fichier.
+            $attachmentPath = \App\Support\PieceJointePublique::ranger($file, 'contact/' . $etablissement->id)['lien'] ?? null;
         }
 
         $message = ContactMessage::create([
@@ -2136,7 +2127,7 @@ class PublicPageController extends Controller
             'subject' => $subject,
             'message' => $validated['message'],
             'attachment_path' => $attachmentPath,
-            'attachment_name' => $attachmentName,
+            'attachment_name' => $attachmentName === null ? null : Str::limit($attachmentName, 180, ''),
             'status' => 'new',
             'priority' => 'normal',
             'consent' => (bool) $request->boolean('consent', true),
