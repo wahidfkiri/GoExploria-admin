@@ -24,3 +24,7 @@ yarn-error.log
 
 # Ignore archive artifacts
 *.zip
+
+# Copies de base de données : jamais dans le dépôt
+*.sql
+*.sql.gz

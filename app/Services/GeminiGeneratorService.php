@@ -17,7 +17,7 @@ class GeminiGeneratorService
     
     public function __construct()
     {
-        //$this->apiKey = config('gemini.api_key');
+        $this->apiKey = config('gemini.api_key');
         
         if (empty($this->apiKey)) {
             throw new Exception('Clé API Gemini non configurée. Ajoutez GEMINI_API_KEY dans .env');
