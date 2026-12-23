@@ -841,6 +841,26 @@ class WebThemeController extends Controller
     }
 
     /**
+     * Fichier d'un dossier d'assets, ou null.
+     *
+     * L'adresse demandée est résolue sur le disque PUIS comparée au dossier :
+     * « ../ » (même encodé) permettait de lire n'importe quel fichier du serveur.
+     */
+    private function fichierDansDossier(string $dossier, string $chemin): ?string
+    {
+        if (str_contains($chemin, "\0")) {
+            return null;
+        }
+
+        $dossier = realpath($dossier);
+        $fichier = $dossier ? realpath($dossier . DIRECTORY_SEPARATOR . $chemin) : false;
+
+        return $fichier && is_file($fichier) && str_starts_with($fichier, $dossier . DIRECTORY_SEPARATOR)
+            ? $fichier
+            : null;
+    }
+
+    /**
  * Assets du thème (CSS, JS, images)
  */
 public function asset($etablissementId, $themeId, $path)
@@ -848,18 +868,11 @@ public function asset($etablissementId, $themeId, $path)
     try {
         $theme = Theme::findOrFail($themeId);
 
-        $assetPaths = [
-            storage_path("app/public/cms/themes/{$etablissementId}/{$theme->slug}/assets/{$path}"),
-            storage_path("app/public/cms/themes/{$theme->slug}/assets/{$path}"),
-        ];
-
         $fullPath = null;
-        foreach ($assetPaths as $candidate) {
-            if (File::exists($candidate)) {
-                $fullPath = str_replace('\\', '/', $candidate);
-                break;
-            }
+        if (ctype_digit((string) $etablissementId)) {
+            $fullPath = $this->fichierDansDossier(storage_path("app/public/cms/themes/{$etablissementId}/{$theme->slug}/assets"), $path);
         }
+        $fullPath ??= $this->fichierDansDossier(storage_path("app/public/cms/themes/{$theme->slug}/assets"), $path);
 
         if (!$fullPath) {
             abort(404);

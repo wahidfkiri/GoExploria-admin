@@ -414,21 +414,14 @@ class PublicPageController extends Controller
         $paypal = ['enabled' => false, 'client_id' => null, 'mode' => 'sandbox', 'currency' => 'CAD'];
         try {
             if (class_exists(\App\Models\PaymentGateway::class)) {
-                $gateway = \App\Models\PaymentGateway::where('code', 'paypal')
-                    ->where('is_active', true)
-                    ->whereNotNull('paypal_client_id')
-                    ->where('paypal_client_id', '!=', '')
-                    ->orderByDesc('is_default')
-                    ->first();
+                $gateway = $this->passerellePayPal();
 
                 if ($gateway) {
                     $paypal = [
                         'enabled' => true,
                         'client_id' => $gateway->paypal_client_id,
                         'mode' => $gateway->mode ?: 'sandbox',
-                        'currency' => (is_array($gateway->supported_currencies) && !empty($gateway->supported_currencies))
-                            ? (string) $gateway->supported_currencies[0]
-                            : 'CAD',
+                        'currency' => $this->devisePayPal($gateway),
                     ];
                 }
             }
@@ -576,12 +569,19 @@ class PublicPageController extends Controller
         $reference = 'CMD-' . now()->format('YmdHis') . '-' . strtoupper(\Illuminate\Support\Str::random(5));
         $paymentMethod = $request->input('payment_method') === 'paypal' ? 'paypal' : 'cod';
         $paymentReference = trim((string) $request->input('payment_reference'));
-        $paymentLabel = $paymentMethod === 'paypal'
-            ? 'PayPal' . ($paymentReference !== '' ? ' (réf. ' . $paymentReference . ')' : '')
-            : 'Paiement à la livraison';
         $visitorName = trim((string) $request->input('first_name') . ' ' . (string) $request->input('last_name'));
         $grandTotal = round((float) $lines->sum('line_total'), 2);
-        $paye = $paymentMethod === 'paypal' && $paymentReference !== '';
+        // La référence vient du navigateur : seule la réponse de PayPal compte.
+        // En cas de doute la commande est gardée « en attente de paiement » (le
+        // client a peut-être bien payé), et le commerçant tranche.
+        $doutePayPal = $paymentMethod === 'paypal'
+            ? $this->doutePaiementPayPal($paymentReference, $grandTotal)
+            : null;
+        $paye = $paymentMethod === 'paypal' && $doutePayPal === null;
+        $paymentLabel = $paymentMethod === 'paypal'
+            ? ($paye ? 'PayPal, paiement confirmé' : 'PayPal, paiement NON confirmé : à vérifier dans votre compte PayPal')
+                . ($paymentReference !== '' ? ' (réf. ' . $paymentReference . ')' : '')
+            : 'Paiement à la livraison';
         $commandes = collect();
         $aNotifier = collect();
 
@@ -591,7 +591,7 @@ class PublicPageController extends Controller
         try {
             DB::transaction(function () use (
                 $request, $lines, $reference, $paymentMethod, $paymentReference,
-                $visitorName, $grandTotal, $paye, &$commandes, &$aNotifier
+                $visitorName, $grandTotal, $paye, $doutePayPal, &$commandes, &$aNotifier
             ) {
                 $rang = 0;
 
@@ -631,6 +631,7 @@ class PublicPageController extends Controller
                             'reference_panier' => $reference,
                             'payment_method' => $paymentMethod,
                             'payment_reference' => $paymentReference ?: null,
+                            'payment_doubt' => $doutePayPal,
                             'grand_total_panier' => $grandTotal,
                             'ip' => $request->ip(),
                         ],
@@ -666,6 +667,11 @@ class PublicPageController extends Controller
                 }
             });
         } catch (\Throwable $e) {
+            // Commande non enregistrée : la référence doit pouvoir resservir.
+            if ($paye) {
+                Cache::forget($this->cleReferencePayPal($paymentReference));
+            }
+
             \Log::error('Unable to save checkout order: ' . $e->getMessage(), [
                 'reference' => $reference,
                 'exception' => $e,
@@ -706,6 +712,69 @@ class PublicPageController extends Controller
         }
 
         return redirect()->route('cms.checkout.success', ['reference' => $reference]);
+    }
+
+    /** Passerelle PayPal proposée sur la page de commande. */
+    protected function passerellePayPal(): ?\App\Models\PaymentGateway
+    {
+        return \App\Models\PaymentGateway::where('code', 'paypal')
+            ->where('is_active', true)
+            ->whereNotNull('paypal_client_id')
+            ->where('paypal_client_id', '!=', '')
+            ->orderByDesc('is_default')
+            ->first();
+    }
+
+    protected function devisePayPal(\App\Models\PaymentGateway $passerelle): string
+    {
+        return (is_array($passerelle->supported_currencies) && !empty($passerelle->supported_currencies))
+            ? (string) $passerelle->supported_currencies[0]
+            : 'CAD';
+    }
+
+    /**
+     * Motif pour lequel un paiement PayPal ne peut pas être tenu pour acquis,
+     * ou null s'il est confirmé.
+     */
+    protected function doutePaiementPayPal(string $reference, float $total): ?string
+    {
+        if ($reference === '') {
+            return 'reference_absente';
+        }
+
+        try {
+            $passerelle = $this->passerellePayPal();
+            if (!$passerelle) {
+                return 'passerelle_absente';
+            }
+
+            $doute = app(\App\Services\Payment\VerificationCommandePayPal::class)
+                ->motifDeDoute($passerelle, $reference, $total, $this->devisePayPal($passerelle));
+            if ($doute !== null) {
+                return $doute;
+            }
+
+            // Un paiement ne règle qu'une commande : la même référence présentée
+            // deux fois, même au même instant, ne vaut qu'une fois.
+            $dejaUtilisee = OnlineOrder::withTrashed()
+                ->where('payment_status', '!=', 'pending')
+                ->where('metadata->payment_reference', $reference)
+                ->exists();
+            if ($dejaUtilisee || !Cache::add($this->cleReferencePayPal($reference), true, now()->addDay())) {
+                return 'reference_deja_utilisee';
+            }
+
+            return null;
+        } catch (\Throwable $e) {
+            \Log::error('Contrôle du paiement PayPal impossible : ' . $e->getMessage());
+
+            return 'verification_impossible';
+        }
+    }
+
+    protected function cleReferencePayPal(string $reference): string
+    {
+        return 'paypal_reference_utilisee:' . sha1($reference);
     }
 
     /**

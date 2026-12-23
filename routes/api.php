@@ -38,7 +38,6 @@ Route::prefix('v1')->group(function () {
     
     // Authentication
     Route::post('/auth/login', [\App\Http\Controllers\AuthController::class, 'apiLogin']);
-    Route::post('/auth/register', [\App\Http\Controllers\AuthController::class, 'apiRegister']);
     Route::post('/auth/logout', [\App\Http\Controllers\AuthController::class, 'apiLogout'])->middleware('auth:sanctum');
     
     // Protected routes

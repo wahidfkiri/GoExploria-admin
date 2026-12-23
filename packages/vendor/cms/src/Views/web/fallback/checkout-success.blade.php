@@ -76,6 +76,8 @@
                     </div>
                     @if ($commande->payment_status === 'paid')
                         <span class="badge paid">Payée</span>
+                    @elseif ($commande->payment_gateway_code === 'paypal')
+                        <span class="badge pending">Paiement PayPal en cours de vérification</span>
                     @else
                         <span class="badge pending">Paiement à la livraison</span>
                     @endif
@@ -121,7 +123,9 @@
                 <li>Conservez {{ $commandes->count() > 1 ? 'les numéros de commande' : 'le numéro de commande' }} : c'est
                     {{ $commandes->count() > 1 ? 'eux' : 'lui' }} qui {{ $commandes->count() > 1 ? 'permettent' : 'permet' }}
                     de retrouver votre dossier.</li>
-                @if ($commandes->contains(fn ($c) => $c->payment_status !== 'paid'))
+                @if ($commandes->contains(fn ($c) => $c->payment_status !== 'paid' && $c->payment_gateway_code === 'paypal'))
+                    <li>Le commerçant vérifie la réception de votre paiement PayPal. Ne payez pas une seconde fois.</li>
+                @elseif ($commandes->contains(fn ($c) => $c->payment_status !== 'paid'))
                     <li>Le règlement se fera à la remise de la commande.</li>
                 @endif
             </ul>

@@ -162,8 +162,10 @@ Route::get('/home', function () {
 
 // Authentification Ajax
 Route::post('/ajax-login', [AjaxAuthController::class, 'login'])->name('ajax.login');
-Route::post('/ajax/register', [AuthController::class, 'ajaxRegister'])->name('ajax.register');
-Route::get('/ajax-register', [AjaxAuthController::class, 'showRegisterForm'])->name('register');
+// Une seule inscription publique : le parcours /register du paquet individuals
+// (courriel vérifié, rôle « individual »). Les anciennes créaient un compte actif
+// sans vérification ni rôle, accepté ensuite par l'administration.
+Route::redirect('/ajax-register', '/register')->name('register');
 // Authentification sociale : Google est servi par le paquet individuals
 // (liaison de compte sécurisée). Facebook est désactivé.
 
@@ -245,7 +247,6 @@ Route::prefix('api')->group(function () {
     
     // Routes publiques
     Route::post('/auth/login', [AuthController::class, 'apiLogin']);
-    Route::post('/auth/register', [AuthController::class, 'apiRegister']);
     Route::get('/status', function () {
         return response()->json([
             'status' => 'online',
