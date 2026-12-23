@@ -21,18 +21,19 @@ use Vendor\TravelDestination\Support\UrlDestination;
  *     la même image, et une coupure à 1500 points en écartait de vraies. Une
  *     vidéo partagée paraît une fois ; ses emplacements sont réunis.
  *
- *  2. LA CATÉGORIE est la « catégorie carte » de l'administration
- *     (`map_categories`), celle que porte déjà chaque point. Une vidéo
- *     d'établissement sans catégorie prend celle des points de cet
- *     établissement. À défaut : « Autres vidéos ».
+ *  2. LA CATÉGORIE est celle du site (`categories`), avec ses ACTIVITÉS
+ *     (`activities`). Dans l'ordre : ce que l'administration a coché pour la
+ *     vidéo ; sinon pour sa destination ; sinon, d'après la catégorie de son
+ *     point de carte (voir associer()). Une vidéo d'établissement prend les
+ *     activités de cet établissement. À défaut : « Autres vidéos ».
  *
  *  3. LE LIEU est une chaîne complète, du continent au quartier. Une vidéo de
  *     Baie-Saint-Paul se trouve donc aussi en choisissant Charlevoix, le
  *     Québec ou le Canada. Un niveau peut manquer (ville sans secteur).
  *
- * L'administration relie en plus une destination à des catégories (table
- * `destination_map_category`) : les vidéos propres à cette destination y sont
- * alors rangées aussi, et la destination y est proposée même sans vidéo.
+ * Une destination reliée à une catégorie y est proposée même sans vidéo. Les
+ * liaisons sont dans `go_my_tube_liens`, écrite par l'administration
+ * (Vendor\Destination\Support\CategoriesVideoDestination).
  */
 class ExplorationVideos
 {
@@ -53,34 +54,53 @@ class ExplorationVideos
         'continent'      => [\App\Models\Continent::class,      'continent',      'Continent'],
     ];
 
-    /** Variantes d'écriture rencontrées en base → clé retenue. */
+    /** Catégorie d'un point de carte → mot employé par le catalogue du site. */
     private const SYNONYMES = [
-        'centre info tourisque' => 'centre info touristique',
-        'immoblier' => 'immobilier',
-        'history' => 'historique', 'historic' => 'historique',
-        'entertainment' => 'divertissement',
-        'museum' => 'musee', 'beach' => 'plage', 'natural' => 'naturel',
-        'cultural' => 'culturel', 'religious' => 'religieux',
+        'centre info tourisque' => 'info touristique', 'centre info touristique' => 'info touristique',
+        'immoblier' => 'immobilier', 'hotel' => 'hebergement', 'hebergement restaurant' => 'hebergement',
+        'history' => 'culture', 'historic' => 'culture', 'historique' => 'culture', 'cultural' => 'culture', 'culturel' => 'culture',
+        'entertainment' => 'divertissement', 'attraction' => 'attrait', 'museum' => 'musee', 'beach' => 'plage',
+        'natural' => 'plein air', 'naturel' => 'plein air', 'shopping' => 'magasinez', 'sport' => 'sport plein air',
+        'parc provinciaux' => 'parc', 'parc canada' => 'parc', 'garage mecanique' => 'automobile',
     ];
 
     /** Valeurs techniques : elles ne disent rien au visiteur. */
     private const SANS_CATEGORIE = ['', 'video map', 'video', 'point', 'autre'];
 
-    /** @var array<string, array> clé normalisée → fiche de catégorie */
+    /** Mot du nom → pictogramme. Le premier trouvé l'emporte. */
+    private const PICTOGRAMMES = [
+        'restaurant' => 'utensils', 'alimentation' => 'utensils', 'hebergement' => 'bed', 'chalet' => 'house-chimney', 'camping' => 'campground',
+        'hivern' => 'snowflake', 'estivale' => 'sun', 'nautique' => 'sailboat', 'aerienne' => 'plane', 'plein' => 'person-hiking', 'sport' => 'person-running',
+        'motorise' => 'motorcycle', 'chasse' => 'fish', 'peche' => 'fish', 'parc' => 'tree', 'terroir' => 'wheat-awn', 'agri' => 'wheat-awn', 'agro' => 'wheat-awn',
+        'sante' => 'heart-pulse', 'culture' => 'palette', 'art' => 'palette', 'evenement' => 'calendar-days', 'attrait' => 'ticket', 'divertissement' => 'ticket',
+        'info' => 'circle-info', 'road' => 'road', 'vehicule' => 'car', 'auto' => 'car', 'transport' => 'bus', 'voyage' => 'plane-departure', 'forfait' => 'suitcase',
+        'immobilier' => 'building', 'maison' => 'house', 'magasin' => 'bag-shopping', 'boutique' => 'bag-shopping', 'commerce' => 'store', 'cadeau' => 'gift',
+        'web' => 'tv', 'photo' => 'camera', 'media' => 'photo-film', 'ville' => 'city', 'entreprise' => 'briefcase', 'enseignement' => 'graduation-cap', 'education' => 'graduation-cap',
+    ];
+
+    private const COULEURS = ['#E8A020', '#0D9B80', '#E03040', '#2060D8', '#9B4DCA', '#0DA86E', '#E05020', '#2090B8'];
+
+    /** @var array<int, array> categories.id → fiche */
     private array $categories = [];
 
-    /** @var array<int, string> map_categories.id → clé normalisée */
-    private array $categorieParId = [];
+    /** @var array<int, array> activities.id → [slug, nom, categories (ids)] */
+    private array $activites = [];
 
-    /** @var array<string, string[]>|null lu une fois (voir liensDestinations) */
+    /** @var array<int, string> map_categories.id → nom ('' si désactivée) */
+    private array $categoriesCarte = [];
+
+    /** @var array<string, array>|null `ville:12` ou `point:3` → classement */
     private ?array $liens = null;
+
+    /** @var array<string, ?array> */
+    private array $associations = [];
 
     /** @var array<string, array> `ville:12` → nœud de l'arbre */
     private array $noeuds = [];
 
     public function __construct()
     {
-        $this->chargerCategories();
+        $this->chargerCatalogue();
     }
 
     // ------------------------------------------------------------------
@@ -160,33 +180,36 @@ class ExplorationVideos
     // ------------------------------------------------------------------
 
     /**
-     * Réunit les vidéos identiques et leur donne `categories` et `lieux`.
+     * Réunit les vidéos identiques et leur donne `categories`, `activites` et
+     * `lieux`.
      *
      * Champs lus sur chaque vidéo, retirés ensuite : `_jetons` (destinations),
-     * `_categorie_id` et `_categorie` (celles du point).
+     * `_point_id`, `_categorie_id` et `_categorie` (ceux du point de carte).
      */
     public function ranger(Collection $videos): Collection
     {
         $etablissements = $this->etablissements($videos);
-        $parEtablissement = $this->categoriesParEtablissement(array_keys($etablissements));
+        $parEtablissement = $this->classementsEtablissements($etablissements);
 
         // 1. Les jetons de chaque vidéo, puis l'arbre qui les contient tous.
         $lignes = $videos->map(function ($video) use ($etablissements, $parEtablissement) {
             $jetons = $video['_jetons'] ?? [];
-            $categorie = $this->cleCategorie($video['_categorie_id'] ?? null, $video['_categorie'] ?? null);
+            $auto = $this->associer($video['_categorie_id'] ?? null, $video['_categorie'] ?? null);
+            $choisi = $this->liens()['point:' . (int) ($video['_point_id'] ?? 0)] ?? null;
 
             $etab = $etablissements[(int) ($video['establishment_id'] ?? 0)] ?? null;
             if ($etab) {
                 $jetons = array_merge($jetons, $this->jetonsEtablissement($etab));
-                $categorie ??= $parEtablissement[(int) $etab->id] ?? null;
+                $auto = $parEtablissement[(int) $etab->id] ?? $auto;
             }
 
-            unset($video['_jetons'], $video['_categorie_id'], $video['_categorie']);
+            unset($video['_jetons'], $video['_point_id'], $video['_categorie_id'], $video['_categorie']);
 
-            return ['video' => $video, 'jetons' => array_values(array_unique($jetons)), 'categorie' => $categorie];
+            return ['video' => $video, 'jetons' => array_values(array_unique($jetons)), 'choisi' => $choisi, 'auto' => $auto];
         });
 
         $liens = $this->liensDestinations();
+        $vide = ['categories' => [], 'activites' => []];
         $this->chargerNoeuds($lignes->flatMap(fn ($l) => $l['jetons'])->merge(array_keys($liens))->unique()->all());
 
         // 2. Une seule entrée par vidéo.
@@ -195,35 +218,38 @@ class ExplorationVideos
             $video = $ligne['video'];
             $cle = self::cleVideo($video);
             $lieux = $this->lieuxPrecis($ligne['jetons']);
-            $categories = array_filter([$ligne['categorie']]);
+            $classement = $ligne['choisi'];
 
-            /* La liaison posée dans l'administration vaut pour les vidéos
-               PROPRES à la destination, pas pour celles des commerces qui s'y
-               trouvent, ni pour la vidéo générique. */
-            if (($video['owner_kind'] ?? '') === 'destination' && empty($video['generique'])) {
+            /* La liaison d'une destination vaut pour ses vidéos PROPRES, pas
+               pour celles des commerces qui s'y trouvent, ni pour la vidéo
+               générique. */
+            if (!$classement && ($video['owner_kind'] ?? '') === 'destination' && empty($video['generique'])) {
                 foreach ($lieux as $lieu) {
-                    $categories = array_merge($categories, $liens[$lieu] ?? []);
+                    if (isset($liens[$lieu])) {
+                        $classement = array_merge_recursive($classement ?? $vide, $liens[$lieu]);
+                    }
                 }
             }
+            $classement ??= $ligne['auto'] ?? $vide;
 
             if (!isset($uniques[$cle])) {
                 $video['lieux'] = $lieux;
-                $video['categories'] = $categories;
+                $video['categories'] = $classement['categories'];
+                $video['activites'] = $classement['activites'];
                 $video['autres_ids'] = [];
                 $uniques[$cle] = $video;
                 continue;
             }
 
             $uniques[$cle]['lieux'] = $this->sansAncetres(array_merge($uniques[$cle]['lieux'], $lieux));
-            $uniques[$cle]['categories'] = array_merge($uniques[$cle]['categories'], $categories);
+            $uniques[$cle]['categories'] = array_merge($uniques[$cle]['categories'], $classement['categories']);
+            $uniques[$cle]['activites'] = array_merge($uniques[$cle]['activites'], $classement['activites']);
             $uniques[$cle]['autres_ids'][] = (string) $video['id'];
         }
 
         return collect(array_values($uniques))->map(function ($video) {
-            $cles = array_values(array_unique($video['categories']));
-            $video['categories'] = $cles === []
-                ? [self::AUTRES]
-                : array_values(array_unique(array_map(fn ($c) => $this->categories[$c]['slug'], $cles)));
+            $video['categories'] = $this->slugs($this->categories, $video['categories']) ?: [self::AUTRES];
+            $video['activites'] = $this->slugs($this->activites, $video['activites']);
 
             return $video;
         });
@@ -236,11 +262,12 @@ class ExplorationVideos
     public function reperes(Collection $videos): array
     {
         $destinations = [];
-        foreach ($this->liensDestinations() as $jeton => $categories) {
+        foreach ($this->liensDestinations() as $jeton => $classement) {
             if (isset($this->noeuds[$jeton])) {
                 $destinations[] = [
                     'noeud' => $jeton,
-                    'categories' => array_values(array_unique(array_map(fn ($c) => $this->categories[$c]['slug'], $categories))),
+                    'categories' => $this->slugs($this->categories, $classement['categories']),
+                    'activites' => $this->slugs($this->activites, $classement['activites']),
                 ];
             }
         }
@@ -251,13 +278,22 @@ class ExplorationVideos
 
         $categories = collect($this->categories)
             ->filter(fn ($c) => $employees->has($c['slug']))
-            ->sortBy([['ordre', 'asc'], ['nom', 'asc']])
+            ->sortBy(fn ($c) => $this->normaliser($c['nom']))
             ->map(fn ($c) => ['slug' => $c['slug'], 'nom' => $c['nom'], 'icone' => $c['icone'], 'couleur' => $c['couleur'], 'image' => $c['image']])
             ->values();
 
         if ($employees->has(self::AUTRES)) {
             $categories->push(['slug' => self::AUTRES, 'nom' => 'Autres vidéos', 'icone' => 'fa-solid fa-clapperboard', 'couleur' => '#8A8880', 'image' => null]);
         }
+
+        $activitesEmployees = $videos->flatMap(fn ($v) => $v['activites'])
+            ->merge(collect($destinations)->flatMap(fn ($d) => $d['activites']))
+            ->unique()->flip();
+        $activites = collect($this->activites)
+            ->filter(fn ($a) => $activitesEmployees->has($a['slug']))
+            ->sortBy(fn ($a) => $this->normaliser($a['nom']))
+            ->map(fn ($a) => ['slug' => $a['slug'], 'nom' => $a['nom'], 'categories' => $this->slugs($this->categories, $a['categories'])])
+            ->values();
 
         // L'arbre utile seulement : les lieux employés et leurs ancêtres.
         $utiles = [];
@@ -267,46 +303,62 @@ class ExplorationVideos
             }
         }
 
-        return ['categories' => $categories->all(), 'noeuds' => $utiles, 'destinations' => $destinations];
+        return ['categories' => $categories->all(), 'activites' => $activites->all(), 'noeuds' => $utiles, 'destinations' => $destinations];
     }
 
     // ------------------------------------------------------------------
-    // Catégories
+    // Catégories et activités
     // ------------------------------------------------------------------
 
-    private function chargerCategories(): void
+    /** Le catalogue du site. Une fiche désactivée n'y figure pas. */
+    private function chargerCatalogue(): void
     {
         try {
-            if (!Schema::hasTable('map_categories')) {
-                return;
-            }
-
-            foreach (DB::table('map_categories')->orderBy('sort_order')->orderBy('id')->get() as $c) {
-                $cle = $this->normaliser($c->name);
-                if ($cle === '') {
-                    continue;
-                }
-
-                // Catégorie coupée dans l'administration : ses vidéos restent
-                // visibles, mais sous « Autres vidéos ».
-                if (!$c->is_active) {
-                    $this->categorieParId[(int) $c->id] = '';
-                    continue;
-                }
-
-                $this->categorieParId[(int) $c->id] = $cle;
-                $this->categories[$cle] ??= [
-                    'slug' => Str::slug($c->slug ?: $c->name),
+            foreach (DB::table('categories')->where('is_active', true)->orderBy('id')->get() as $c) {
+                $this->categories[(int) $c->id] = [
+                    'slug' => Str::slug($c->slug ?: $c->name) ?: 'categorie-' . $c->id,
                     'nom' => trim((string) $c->name),
-                    'icone' => $c->icon_class ?: 'fa-solid fa-tag',
-                    'couleur' => preg_match('/^#[0-9a-f]{3,8}$/i', (string) $c->color) ? $c->color : '#E8A020',
-                    'image' => $this->imageCategorie($c->image ?? null),
-                    'ordre' => (int) $c->sort_order,
+                    'icone' => $this->pictogramme((string) $c->name),
+                    'couleur' => self::COULEURS[$c->id % count(self::COULEURS)],
+                    'image' => $this->imageCategorie($c->icon ?? null),
                 ];
             }
+
+            foreach (DB::table('activities')->where('is_active', true)->get(['id', 'name', 'slug', 'categorie_id']) as $a) {
+                $this->activites[(int) $a->id] = [
+                    'slug' => Str::slug($a->slug ?: $a->name) ?: 'activite-' . $a->id,
+                    'nom' => trim((string) $a->name),
+                    'categories' => isset($this->categories[(int) $a->categorie_id]) ? [(int) $a->categorie_id] : [],
+                ];
+            }
+            if (Schema::hasTable('activity_category')) {
+                foreach (DB::table('activity_category')->get(['activity_id', 'category_id']) as $l) {
+                    if (isset($this->activites[(int) $l->activity_id], $this->categories[(int) $l->category_id])) {
+                        $this->activites[(int) $l->activity_id]['categories'][] = (int) $l->category_id;
+                    }
+                }
+            }
+
+            if (Schema::hasTable('map_categories')) {
+                foreach (DB::table('map_categories')->get(['id', 'name', 'is_active']) as $m) {
+                    $this->categoriesCarte[(int) $m->id] = $m->is_active ? (string) $m->name : '';
+                }
+            }
         } catch (\Throwable $e) {
-            Log::warning('Go My Tube : catégories illisibles', ['message' => $e->getMessage()]);
+            Log::warning('Go My Tube : catalogue illisible', ['message' => $e->getMessage()]);
         }
+    }
+
+    private function pictogramme(string $nom): string
+    {
+        $nom = $this->normaliser($nom);
+        foreach (self::PICTOGRAMMES as $mot => $icone) {
+            if (str_contains(' ' . $nom, ' ' . $mot)) {
+                return 'fa-solid fa-' . $icone;
+            }
+        }
+
+        return 'fa-solid fa-tag';
     }
 
     private function imageCategorie(?string $image): ?string
@@ -319,59 +371,118 @@ class ExplorationVideos
         return class_exists(\App\Support\MediaAdmin::class) ? \App\Support\MediaAdmin::url($image) : $image;
     }
 
-    /** Clé de catégorie d'un point, ou null s'il n'en a pas d'utile. */
-    private function cleCategorie($id, ?string $slug): ?string
+    /** @return string[] */
+    private function slugs(array $catalogue, array $ids): array
     {
-        if ($id && isset($this->categorieParId[(int) $id])) {
-            return $this->categorieParId[(int) $id] ?: null;
-        }
+        return array_values(array_unique(array_map(fn ($id) => $catalogue[$id]['slug'], array_filter($ids, fn ($id) => isset($catalogue[$id])))));
+    }
 
-        $cle = $this->normaliser((string) $slug);
+    /**
+     * Un classement complet : une activité range aussi dans ses catégories.
+     *
+     * @return array{categories: int[], activites: int[]}|null null si rien d'utile
+     */
+    private function classer(array $categories, array $activites): ?array
+    {
+        $activites = array_values(array_unique(array_filter($activites, fn ($a) => isset($this->activites[$a]))));
+        foreach ($activites as $a) {
+            $categories = array_merge($categories, $this->activites[$a]['categories']);
+        }
+        $categories = array_values(array_unique(array_filter($categories, fn ($c) => isset($this->categories[$c]))));
+
+        return $categories === [] && $activites === [] ? null : ['categories' => $categories, 'activites' => $activites];
+    }
+
+    /**
+     * Le classement qui répond le mieux à la catégorie d'un point de carte :
+     * « Restaurants » → « Restaurants et Alimentation ». D'abord une catégorie
+     * qui contient tous ses mots (la plus fournie en activités), sinon une
+     * activité du même nom.
+     */
+    private function associer($id, ?string $texte): ?array
+    {
+        $nom = $id && isset($this->categoriesCarte[(int) $id]) ? $this->categoriesCarte[(int) $id] : (string) $texte;
+        $cle = $this->normaliser($nom);
         if (in_array($cle, self::SANS_CATEGORIE, true)) {
             return null;
         }
+        if (array_key_exists($cle, $this->associations)) {
+            return $this->associations[$cle];
+        }
 
-        // Une catégorie écrite sur le point mais absente du catalogue.
-        $this->categories[$cle] ??= [
-            'slug' => Str::slug((string) $slug),
-            'nom' => Str::ucfirst(str_replace(['-', '_'], ' ', trim((string) $slug))),
-            'icone' => 'fa-solid fa-tag', 'couleur' => '#E8A020', 'image' => null, 'ordre' => 900,
-        ];
+        $contient = function (string $candidat) use ($cle) {
+            foreach (explode(' ', self::SYNONYMES[$cle] ?? $cle) as $mot) {
+                if (!str_contains(' ' . $candidat . ' ', ' ' . $mot . ' ')) {
+                    return false;
+                }
+            }
 
-        return $cle;
+            return true;
+        };
+
+        $activitesPar = array_count_values(array_merge([], ...array_column($this->activites, 'categories')));
+        $retenue = null;
+        $meilleure = -1;
+        foreach ($this->categories as $idCategorie => $c) {
+            $nomCategorie = $this->normaliser($c['nom']);
+            if (!$contient($nomCategorie)) {
+                continue;
+            }
+            $note = ($nomCategorie === $cle ? 100000 : 0) + ($activitesPar[$idCategorie] ?? 0);
+            if ($note > $meilleure) {
+                $meilleure = $note;
+                $retenue = $idCategorie;
+            }
+        }
+        if ($retenue !== null) {
+            return $this->associations[$cle] = $this->classer([$retenue], []);
+        }
+
+        foreach ($this->activites as $idActivite => $a) {
+            if (in_array($this->normaliser($a['nom']), [$cle, self::SYNONYMES[$cle] ?? $cle], true)) {
+                return $this->associations[$cle] = $this->classer([], [$idActivite]);
+            }
+        }
+
+        return $this->associations[$cle] = null;
     }
 
-    /** « Restaurants », « restaurant » et « RESTAURANT » : une seule catégorie. */
+    /** « Restaurants », « restaurant » et « RESTAURANT » : le même nom. */
     private function normaliser(string $nom): string
     {
         $mots = preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($nom)), -1, PREG_SPLIT_NO_EMPTY);
-        $cle = implode(' ', array_map(fn ($m) => strlen($m) > 3 ? rtrim($m, 's') : $m, $mots));
 
-        return self::SYNONYMES[$cle] ?? $cle;
+        return implode(' ', array_map(fn ($m) => strlen($m) > 3 ? rtrim($m, 's') : $m, $mots));
     }
 
-    /** @return array<string, string[]> `ville:12` → clés de catégories */
-    private function liensDestinations(): array
+    /** @return array<string, array> `ville:12` ou `point:3` → classement */
+    private function liens(): array
     {
         if ($this->liens !== null) {
             return $this->liens;
         }
 
-        $liens = [];
+        $bruts = [];
         try {
-            if (Schema::hasTable('destination_map_category')) {
-                foreach (DB::table('destination_map_category')->get() as $l) {
-                    $cle = $this->categorieParId[(int) $l->map_category_id] ?? '';
-                    if ($cle !== '' && isset(self::NIVEAUX[$l->niveau])) {
-                        $liens[$l->niveau . ':' . (int) $l->destination_id][] = $cle;
-                    }
+            if (Schema::hasTable('go_my_tube_liens')) {
+                foreach (DB::table('go_my_tube_liens')->orderBy('id')->get() as $l) {
+                    $bruts[$l->porteur . ':' . (int) $l->porteur_id][$l->cible][] = (int) $l->cible_id;
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('Go My Tube : liaisons destination / catégorie illisibles', ['message' => $e->getMessage()]);
+            Log::warning('Go My Tube : liaisons illisibles', ['message' => $e->getMessage()]);
         }
 
-        return $this->liens = $liens;
+        return $this->liens = array_filter(array_map(
+            fn ($l) => $this->classer($l['category'] ?? [], $l['activity'] ?? []),
+            $bruts
+        ));
+    }
+
+    /** Les seules liaisons posées sur des destinations. */
+    private function liensDestinations(): array
+    {
+        return array_filter($this->liens(), fn ($cle) => isset(self::NIVEAUX[strtok($cle, ':')]), ARRAY_FILTER_USE_KEY);
     }
 
     // ------------------------------------------------------------------
@@ -398,26 +509,52 @@ class ExplorationVideos
         return [];
     }
 
-    /** Catégorie la plus fréquente parmi les points de chaque établissement. */
-    private function categoriesParEtablissement(array $ids): array
+    /**
+     * Les activités de chaque établissement ; sans activité, la catégorie la
+     * plus fréquente parmi ses points de carte.
+     */
+    private function classementsEtablissements(array $etablissements): array
     {
-        if ($ids === [] || !Schema::hasTable('map_points')) {
+        $ids = array_keys($etablissements);
+        if ($ids === []) {
             return [];
         }
 
+        $activites = [];
+        foreach ($etablissements as $id => $e) {
+            $activites[$id] = array_filter([(int) $e->getAttribute('primary_activity_id')]);
+        }
+        try {
+            if (Schema::hasTable('activity_etablissement')) {
+                foreach (DB::table('activity_etablissement')->whereIn('etablissement_id', $ids)->where('is_active', true)->get(['etablissement_id', 'activity_id']) as $l) {
+                    $activites[(int) $l->etablissement_id][] = (int) $l->activity_id;
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Go My Tube : activités des établissements illisibles', ['message' => $e->getMessage()]);
+        }
+
+        $classements = array_filter(array_map(fn ($a) => $this->classer([], $a), $activites));
+        $restants = array_values(array_diff($ids, array_keys($classements)));
+        if ($restants === [] || !Schema::hasTable('map_points')) {
+            return $classements;
+        }
+
         $comptes = [];
-        foreach (MapPoint::query()->active()->whereIn('etablissement_id', $ids)->get(['id', 'etablissement_id', 'category', 'map_category_id']) as $p) {
-            $cle = $this->cleCategorie($p->map_category_id, $p->category);
-            if ($cle !== null) {
+        $trouves = [];
+        foreach (MapPoint::query()->active()->whereIn('etablissement_id', $restants)->get(['id', 'etablissement_id', 'category', 'map_category_id']) as $p) {
+            if ($classement = $this->associer($p->map_category_id, $p->category)) {
+                $cle = json_encode($classement);
+                $trouves[$cle] = $classement;
                 $comptes[(int) $p->etablissement_id][$cle] = ($comptes[(int) $p->etablissement_id][$cle] ?? 0) + 1;
             }
         }
-
-        return array_map(function ($c) {
+        foreach ($comptes as $id => $c) {
             arsort($c);
+            $classements[$id] = $trouves[array_key_first($c)];
+        }
 
-            return array_key_first($c);
-        }, $comptes);
+        return $classements;
     }
 
     // ------------------------------------------------------------------

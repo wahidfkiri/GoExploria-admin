@@ -29,7 +29,7 @@ class SearchBarV2 {
 
         /* Les pages du site en tete : qui cherche « my tube » ou
            « panier » veut la page, pas son contenu. */
-        this.typeOrder = ['page', 'continent', 'country', 'province', 'region', 'ville', 'etablissement', 'secteur', 'activity', 'category', 'video'];
+        this.typeOrder = ['page', 'continent', 'country', 'province', 'region', 'ville', 'arrondissement', 'quartier', 'etablissement', 'secteur', 'activity', 'category', 'video'];
         this.typeLabel = {
             continent: 'Continent',
             country: 'Pays',
@@ -38,6 +38,8 @@ class SearchBarV2 {
             ville: 'Ville',
             etablissement: 'Établissement',
             secteur: 'Secteur',
+            arrondissement: 'Arrondissement',
+            quartier: 'Quartier',
             activity: 'Activité',
             category: 'Catégorie',
             video: 'Vidéo',
@@ -100,10 +102,17 @@ class SearchBarV2 {
 
         try {
             var reponses = await Promise.all(attentes);
+            /* Une reponse lente ne doit pas recouvrir une saisie plus recente. */
+            if (this.searchInput.value.trim() !== query) return;
             var payload = reponses[0];
+            /* Ecritures a surligner, choisies par le serveur : « resto »
+               ramene « Restaurant ». */
+            this.mots = (payload && Array.isArray(payload.mots)) ? payload.mots : [];
+            this.correction = (payload && payload.correction) || '';
             var resultats = this.flattenApiResults(payload && payload.data ? payload.data : {});
             this.displayResults(resultats.concat(this.videosEnResultats(reponses[1])), query);
         } catch (error) {
+            if (this.searchInput.value.trim() !== query) return;
             this.showNoResults(query);
             this.showResults();
         }
@@ -139,7 +148,8 @@ class SearchBarV2 {
                 url: identifiant ? ('/go-my-tube/' + encodeURIComponent(identifiant)) : '',
                 description: proprietaire,
                 showImage: !!video.thumbnail,
-                image: video.thumbnail || null
+                image: video.thumbnail || null,
+                pertinence: video.pertinence || 0
             };
         }, this);
     }
@@ -155,6 +165,8 @@ class SearchBarV2 {
             secteurs: 'secteur',
             activities: 'activity',
             categories: 'category',
+            arrondissements: 'arrondissement',
+            quartiers: 'quartier',
             /* Les pages du site, servies par le meme appel. */
             pages: 'page'
         };
@@ -194,7 +206,8 @@ class SearchBarV2 {
                     url: item.url || '',
                     description: computedDescription,
                     showImage: showImage,
-                    image: normalizedImage
+                    image: normalizedImage,
+                    pertinence: Number(item.pertinence) || 0
                 });
             });
         });
@@ -225,6 +238,8 @@ class SearchBarV2 {
 
     displayResults(results, query) {
         this.searchBarResultsList.innerHTML = '';
+        var ancienne = this.searchBarResultsList.parentNode.querySelector('.search-bar-v2-correction');
+        if (ancienne) ancienne.remove();
 
         if (!results.length) {
             this.showNoResults(query);
@@ -234,6 +249,16 @@ class SearchBarV2 {
 
         var maxResults = 21;
         var displayed = this.repartirParType(results, maxResults);
+
+        /* « restorant » : on dit ce qui a ete cherche a la place. */
+        if (this.correction) {
+            var note = document.createElement('p');
+            note.className = 'search-bar-v2-correction';
+            note.style.cssText = 'margin:0;padding:12px 28px 0;font-size:14px;color:#5b6472';
+            note.innerHTML = 'Résultats pour « <strong>' + this.escapeHtml(this.correction) + '</strong> »';
+            /* Avant la liste : dans sa grille, la ligne prendrait la hauteur d'une carte. */
+            this.searchBarResultsList.before(note);
+        }
 
         displayed.forEach((dest, index) => {
             var li = document.createElement('li');
@@ -257,11 +282,11 @@ class SearchBarV2 {
                 mediaHtml +
                 '<div class="search-bar-v2-result-content">' +
                     '<div class="search-bar-v2-result-head">' +
-                        '<h5 class="search-bar-v2-result-name">' + this.highlightMatch(this.escapeHtml(dest.name), query) + '</h5>' +
+                        '<h5 class="search-bar-v2-result-name">' + this.highlightMatch(dest.name, query) + '</h5>' +
                         '<span class="search-bar-v2-result-badge">' + this.escapeHtml(libelleType) + '</span>' +
                     '</div>' +
                     ((dest.type === 'etablissement' && dest.siteName)
-                        ? ('<div class="search-bar-v2-result-site">' + this.highlightMatch(this.escapeHtml(dest.siteName), query) + '</div>')
+                        ? ('<div class="search-bar-v2-result-site">' + this.highlightMatch(dest.siteName, query) + '</div>')
                         : '') +
                     (dest.description
                         ? ('<div class="search-bar-v2-result-description">' + this.escapeHtml(dest.description) + '</div>')
@@ -283,7 +308,10 @@ class SearchBarV2 {
      * 21 places avant d'atteindre les derniers groupes — les activites et les
      * categories ne s'afficheraient jamais. Chaque type presente garde donc
      * une part minimale, et les places restantes sont redistribuees a ceux qui
-     * ont encore des resultats. L'ordre des groupes est conserve.
+     * ont encore des resultats.
+     *
+     * Le groupe qui contient la meilleure reponse passe devant : « panier »
+     * montre la page Panier, « montreal » la ville. `typeOrder` departage.
      */
     repartirParType(results, max) {
         var parType = {};
@@ -295,6 +323,12 @@ class SearchBarV2 {
             return parType[type] && parType[type].length;
         });
         if (ordre.length <= 1) return results.slice(0, max);
+
+        var rang = this.typeOrder;
+        var note = function (type) {
+            return Math.max.apply(null, parType[type].map(function (item) { return item.pertinence || 0; }));
+        };
+        ordre.sort(function (a, b) { return note(b) - note(a) || rang.indexOf(a) - rang.indexOf(b); });
 
         var part = {};
         var restant = max;
@@ -377,6 +411,8 @@ class SearchBarV2 {
             case 'ville': return destination('city');
             case 'etablissement': return '/company/' + dest.id + '/' + (slug || ('etablissement-' + dest.id));
             case 'secteur': return destination('secteur');
+            case 'arrondissement': return destination('arrondissement');
+            case 'quartier': return destination('quartier');
             case 'activity': return '/activity/' + slug;
             // Page d'une categorie (route `category.show`).
             case 'category': return '/categories/' + slug;
@@ -401,10 +437,38 @@ class SearchBarV2 {
         if (url && url !== '#') window.location.href = url;
     }
 
+    /**
+     * Met en gras les mots trouves, sans tenir compte des accents ni des
+     * tirets. Rend du HTML deja echappe.
+     */
     highlightMatch(text, query) {
-        var escapedQuery = this.escapeRegExp(query);
-        var regex = new RegExp('(' + escapedQuery + ')', 'gi');
-        return text.replace(regex, '<strong>$1</strong>');
+        var source = Array.from(String(text || ''));
+        /* Une lettre donne une lettre : les positions restent alignees. */
+        var plat = source.map(function (c) {
+            var simple = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            return /^[a-z0-9]$/.test(simple) ? simple : ' ';
+        }).join('');
+        var mots = (this.mots && this.mots.length) ? this.mots : [this.slugify(query).replace(/-/g, ' ')];
+        var saisie = this.slugify(this.correction || query).replace(/-/g, ' ');
+        var gras = new Array(source.length).fill(false);
+
+        mots.forEach(function (mot) {
+            if (!mot) return;
+            for (var i = plat.indexOf(mot); i !== -1; i = plat.indexOf(mot, i + 1)) {
+                /* Au milieu d'un mot, seulement ce qui a ete tape : le
+                   synonyme « lodge » n'a rien a faire dans « Travelodge ». */
+                if (i > 0 && plat[i - 1] !== ' ' && (mot.length < 4 || !saisie.includes(mot))) continue;
+                gras.fill(true, i, i + mot.length);
+            }
+        });
+
+        var html = '';
+        for (var i = 0; i < source.length; i++) {
+            if (gras[i] && !gras[i - 1]) html += '<strong>';
+            html += this.escapeHtml(source[i]);
+            if (gras[i] && !gras[i + 1]) html += '</strong>';
+        }
+        return html;
     }
 
     escapeRegExp(value) {

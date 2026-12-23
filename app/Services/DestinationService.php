@@ -13,6 +13,9 @@ use App\Models\Quartier;
 use App\Models\Etablissement;
 use App\Models\Activity;
 use App\Models\Category;
+use App\Support\IndexRecherche;
+use App\Support\PagesDuSite;
+use App\Support\RechercheIntelligente;
 use Vendor\Cms\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -400,191 +403,154 @@ class DestinationService
         });
     }
 
+    /** Type demandé par l'API → groupe de résultats. */
+    private const GROUPES_RECHERCHE = [
+        'continent' => 'continents', 'country' => 'countries', 'province' => 'provinces', 'region' => 'regions',
+        'ville' => 'villes', 'secteur' => 'secteurs', 'arrondissement' => 'arrondissements', 'quartier' => 'quartiers',
+        'etablissement' => 'etablissements', 'category' => 'categories', 'activity' => 'activities',
+    ];
+
     /**
      * Rechercher des destinations par nom
      */
     public function search(string $query, ?string $type = null): array
     {
-        $results = [];
-        
-        try {
-            if (!$type || $type === 'continent') {
-                $results['continents'] = Continent::active()
-                    ->where('name', 'like', "%{$query}%")
-                    ->limit(10)
-                    ->get();
+        return array_diff_key($this->rechercher($query, $type)['resultats'], ['pages' => 1]);
+    }
+
+    /**
+     * Recherche tolérante : voir RechercheIntelligente.
+     *
+     * Trois essais, du plus exact au plus large, et on s'arrête au premier
+     * qui ramène quelque chose : tous les mots ; les mots mal tapés corrigés ;
+     * une partie des mots seulement.
+     *
+     * @return array{resultats: array, correction: ?string, recherche: RechercheIntelligente}
+     */
+    public function rechercher(string $query, ?string $type = null): array
+    {
+        $groupes = $type ? [self::GROUPES_RECHERCHE[$type]] : array_values(self::GROUPES_RECHERCHE);
+        $essayer = function (RechercheIntelligente $r, bool $souple = false) use ($groupes, $type) {
+            $notes = [];
+            foreach ($groupes as $groupe) {
+                $notes[$groupe] = IndexRecherche::chercher($groupe, $r, $souple);
             }
-        } catch (\Exception $e) {
-            $results['continents'] = collect([]);
-        }
-        
-        try {
-            if (!$type || $type === 'country') {
-                $results['countries'] = Country::active()
-                    ->where('name', 'like', "%{$query}%")
-                    ->limit(10)
-                    ->get();
+            if (!$type) {
+                $notes['pages'] = PagesDuSite::chercher($r);
             }
-        } catch (\Exception $e) {
-            $results['countries'] = collect([]);
-        }
-        
-        try {
-            if (!$type || $type === 'province') {
-                $results['provinces'] = Province::active()
-                    ->where('name', 'like', "%{$query}%")
-                    ->limit(10)
-                    ->get();
+
+            return $notes;
+        };
+
+        $recherche = new RechercheIntelligente($query);
+        $correction = null;
+        $notes = $essayer($recherche);
+
+        if (!array_filter($notes) && $recherche->mots !== []) {
+            $correction = $recherche->corriger(IndexRecherche::vocabulaire());
+            if ($correction !== null) {
+                $recherche = new RechercheIntelligente($correction);
+                $notes = $essayer($recherche);
             }
-        } catch (\Exception $e) {
-            $results['provinces'] = collect([]);
-        }
-        
-        try {
-            if (!$type || $type === 'region') {
-                $results['regions'] = Region::active()
-                    ->where('name', 'like', "%{$query}%")
-                    ->limit(10)
-                    ->get();
+            if (!array_filter($notes) && count($recherche->mots) > 1) {
+                $notes = $essayer($recherche, true);
             }
-        } catch (\Exception $e) {
-            $results['regions'] = collect([]);
-        }
-        
-        try {
-            if (!$type || $type === 'ville') {
-                $results['villes'] = Ville::active()
-                    ->where('name', 'like', "%{$query}%")
-                    ->limit(10)
-                    ->get();
+            if (!array_filter($notes)) {
+                $correction = null;
             }
-        } catch (\Exception $e) {
-            $results['villes'] = collect([]);
-        }
-        
-        try {
-            if (!$type || $type === 'secteur') {
-                $results['secteurs'] = Secteur::active()
-                    ->where('name', 'like', "%{$query}%")
-                    ->limit(10)
-                    ->get();
-            }
-        } catch (\Exception $e) {
-            $results['secteurs'] = collect([]);
         }
 
-        try {
-            if (!$type || $type === 'etablissement') {
-                $etablissementIdsBySiteName = Setting::query()
-                    ->where('group', 'general')
-                    ->whereIn('key', ['name', 'site_name'])
-                    ->where('value', 'like', "%{$query}%")
-                    ->pluck('etablissement_id')
-                    ->filter()
-                    ->unique()
-                    ->values();
+        $resultats = [];
+        $pages = $notes['pages'] ?? [];
+        unset($notes['pages']);
+        foreach ($notes as $groupe => $parId) {
+            try {
+                $resultats[$groupe] = $parId === [] ? collect([]) : $this->fichesTrouvees($groupe, $parId);
+            } catch (\Throwable $e) {
+                $resultats[$groupe] = collect([]);
+            }
+        }
 
-                $etablissements = Etablissement::query()
-                    ->where('is_active', true)
-                    ->where(function ($builder) use ($query, $etablissementIdsBySiteName) {
-                        $builder->where('name', 'like', "%{$query}%")
-                            ->orWhere('lname', 'like', "%{$query}%")
-                            ->orWhere('other_activity_label', 'like', "%{$query}%")
-                            ->orWhere('ville', 'like', "%{$query}%")
-                            ->orWhereIn('id', $etablissementIdsBySiteName);
-                    })
-                    ->orderBy('name')
-                    ->limit(10)
-                    ->get(['id', 'name', 'lname', 'ville', 'adresse', 'is_active']);
+        $resultats['pages'] = $pages;
 
-                if ($etablissements->isNotEmpty()) {
-                    $ids = $etablissements->pluck('id')->all();
-                    $rawSettings = Setting::query()
-                        ->whereIn('etablissement_id', $ids)
-                        ->where('group', 'general')
-                        ->whereIn('key', ['name', 'site_name', 'site_logo'])
-                        ->get(['etablissement_id', 'key', 'value']);
+        return ['resultats' => $resultats, 'correction' => $correction, 'recherche' => $recherche];
+    }
 
-                    $siteNamesById = [];
-                    $logosById = [];
-                    foreach ($rawSettings as $setting) {
-                        $eid = (int) $setting->etablissement_id;
-                        $value = trim((string) $setting->value);
-                        if ($value === '') {
-                            continue;
-                        }
+    /** Relit les fiches en base, dans l'ordre des notes. */
+    private function fichesTrouvees(string $groupe, array $notes)
+    {
+        $ids = array_keys($notes);
 
-                        if ($setting->key === 'site_logo') {
-                            $logosById[$eid] = $value;
-                            continue;
-                        }
+        $fiches = match ($groupe) {
+            'etablissements' => $this->etablissementsTrouves($ids),
+            'categories' => Category::query()->where('is_active', true)->whereIn('id', $ids)->with(['type:id,name,slug'])
+                ->get(['id', 'name', 'slug', 'description', 'is_active', 'categorie_type_id']),
+            'activities' => Activity::active()->whereIn('id', $ids)
+                ->get(['id', 'name', 'slug', 'description', 'image', 'is_active']),
+            default => IndexRecherche::GEOGRAPHIE[$groupe][0]::active()->whereIn('id', $ids)->get(),
+        };
 
-                        // Priority: key=name, fallback key=site_name.
-                        if (($setting->key === 'name') || !isset($siteNamesById[$eid])) {
-                            $siteNamesById[$eid] = $value;
-                        }
-                    }
+        return $fiches
+            ->each(fn ($fiche) => $fiche->setAttribute('pertinence', round($notes[$fiche->id], 1)))
+            ->sortByDesc('pertinence')
+            ->values();
+    }
 
-                    $etablissements->transform(function ($item) use ($siteNamesById, $logosById) {
-                        $item->site_name = $siteNamesById[(int) $item->id] ?? null;
+    /** Établissements actifs, avec le nom et le logo de leur site. */
+    private function etablissementsTrouves(array $ids)
+    {
+        $etablissements = Etablissement::query()
+            ->where('is_active', true)
+            ->whereIn('id', $ids)
+            ->get(['id', 'name', 'lname', 'ville', 'adresse', 'is_active']);
 
-                        $rawLogo = trim((string) ($logosById[(int) $item->id] ?? ''));
-                        if ($rawLogo !== '') {
-                            if (filter_var($rawLogo, FILTER_VALIDATE_URL)) {
-                                $item->logo_url = $rawLogo;
-                            } else {
-                                $item->logo_url = Storage::disk('public')->url($rawLogo);
-                            }
-                        } else {
-                            $item->logo_url = null;
-                        }
+        if ($etablissements->isNotEmpty()) {
+            $ids = $etablissements->pluck('id')->all();
+            $rawSettings = Setting::query()
+                ->whereIn('etablissement_id', $ids)
+                ->where('group', 'general')
+                ->whereIn('key', ['name', 'site_name', 'site_logo'])
+                ->get(['etablissement_id', 'key', 'value']);
 
-                        return $item;
-                    });
+            $siteNamesById = [];
+            $logosById = [];
+            foreach ($rawSettings as $setting) {
+                $eid = (int) $setting->etablissement_id;
+                $value = trim((string) $setting->value);
+                if ($value === '') {
+                    continue;
                 }
 
-                $results['etablissements'] = $etablissements;
+                if ($setting->key === 'site_logo') {
+                    $logosById[$eid] = $value;
+                    continue;
+                }
+
+                // Priority: key=name, fallback key=site_name.
+                if (($setting->key === 'name') || !isset($siteNamesById[$eid])) {
+                    $siteNamesById[$eid] = $value;
+                }
             }
-        } catch (\Exception $e) {
-            $results['etablissements'] = collect([]);
+
+            $etablissements->transform(function ($item) use ($siteNamesById, $logosById) {
+                $item->site_name = $siteNamesById[(int) $item->id] ?? null;
+
+                $rawLogo = trim((string) ($logosById[(int) $item->id] ?? ''));
+                if ($rawLogo !== '') {
+                    if (filter_var($rawLogo, FILTER_VALIDATE_URL)) {
+                        $item->logo_url = $rawLogo;
+                    } else {
+                        $item->logo_url = Storage::disk('public')->url($rawLogo);
+                    }
+                } else {
+                    $item->logo_url = null;
+                }
+
+                return $item;
+            });
         }
 
-        try {
-            if (!$type || $type === 'category') {
-                // Les categories sont cherchees par leur nom, leur slug ET le
-                // nom de leur type : « hebergement » doit ramener les
-                // categories du type « Hebergement » meme si aucune ne porte
-                // ce mot dans son nom.
-                $results['categories'] = Category::query()
-                    ->where('is_active', true)
-                    ->where(function ($builder) use ($query) {
-                        $builder->where('name', 'like', "%{$query}%")
-                            ->orWhere('slug', 'like', "%{$query}%")
-                            ->orWhereHas('type', function ($typeBuilder) use ($query) {
-                                $typeBuilder->where('name', 'like', "%{$query}%");
-                            });
-                    })
-                    ->with(['type:id,name,slug'])
-                    ->orderBy('name')
-                    ->limit(10)
-                    ->get(['id', 'name', 'slug', 'description', 'is_active', 'categorie_type_id']);
-            }
-        } catch (\Exception $e) {
-            $results['categories'] = collect([]);
-        }
-
-        try {
-            if (!$type || $type === 'activity') {
-                $results['activities'] = Activity::active()
-                    ->where('name', 'like', "%{$query}%")
-                    ->limit(10)
-                    ->get(['id', 'name', 'slug', 'description', 'image', 'is_active']);
-            }
-        } catch (\Exception $e) {
-            $results['activities'] = collect([]);
-        }
-
-        return $results;
+        return $etablissements;
     }
 
     /**

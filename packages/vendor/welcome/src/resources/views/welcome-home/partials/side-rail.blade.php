@@ -702,6 +702,7 @@
       var GROUPES = {
         continents: 'Continents', countries: 'Pays', provinces: 'Provinces',
         regions: 'Régions', villes: 'Villes', secteurs: 'Secteurs',
+        arrondissements: 'Arrondissements', quartiers: 'Quartiers',
         etablissements: 'Établissements', activities: 'Activités',
         categories: 'Catégories'
       };
@@ -717,7 +718,8 @@
       var BASE_DESTINATION = '/travel-destination';
       var TYPE_DESTINATION = {
         continents: 'continent', countries: 'country', provinces: 'province',
-        regions: 'region', villes: 'city', secteurs: 'secteur'
+        regions: 'region', villes: 'city', secteurs: 'secteur',
+        arrondissements: 'arrondissement', quartiers: 'quartier'
       };
       var slugifier = function (texte) {
         return String(texte || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -742,7 +744,12 @@
         var html = '';
         var total = 0;
 
-        Object.keys(GROUPES).forEach(function (cle) {
+        // Le groupe de la meilleure réponse d'abord (les listes sont déjà triées).
+        var note = function (cle) {
+          var premier = ((data && data[cle]) || [])[0];
+          return premier ? Number(premier.pertinence) || 0 : -1;
+        };
+        Object.keys(GROUPES).sort(function (a, b) { return note(b) - note(a); }).forEach(function (cle) {
           var items = (data && data[cle]) || [];
           if (!items.length) { return; }
           total += items.length;

@@ -1372,9 +1372,61 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
         return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($parametres);
     }
 
+    /** Texte cherchable d'une vidéo : [ce qui la nomme, ce qui l'entoure]. */
+    protected function textesVideo(array $video): array
+    {
+        $normaliser = [\App\Support\RechercheIntelligente::class, 'normaliser'];
+        $reperes = $this->reperesChaineVideos();
+        $categories = array_column($reperes['categories'], 'nom', 'slug');
+
+        $autour = [
+            $video['description'] ?? '', $video['source_label'] ?? '', $video['origin_label'] ?? '',
+            $video['destination_name'] ?? '', $video['destination_level_label'] ?? '',
+        ];
+        foreach ($video['categories'] ?? [] as $slug) {
+            $autour[] = $categories[$slug] ?? '';
+        }
+        $activites = array_column($reperes['activites'], 'nom', 'slug');
+        foreach ($video['activites'] ?? [] as $slug) {
+            $autour[] = $activites[$slug] ?? '';
+        }
+        foreach ($video['lieux'] ?? [] as $cle) {
+            for ($n = 0; $cle && $n < 9; $n++) {
+                $autour[] = $reperes['noeuds'][$cle]['nom'] ?? '';
+                $cle = $reperes['noeuds'][$cle]['parent'] ?? null;
+            }
+        }
+
+        return [
+            '| ' . implode(' | ', array_map($normaliser, [$video['title'] ?? '', $video['channel'] ?? '', $video['establishment_name'] ?? ''])) . ' |',
+            ' ' . $normaliser(implode(' ', $autour)) . ' ',
+        ];
+    }
+
+    /** Les vidéos qui répondent à la recherche, les plus proches d'abord. */
+    protected function videosTrouvees(Collection $videos, \App\Support\RechercheIntelligente $recherche): Collection
+    {
+        return $videos
+            ->map(function ($video) use ($recherche) {
+                $video['pertinence'] = round($recherche->noter(...$this->textesVideo($video)), 1);
+
+                return $video;
+            })
+            ->filter(fn ($video) => $video['pertinence'] > 0)
+            ->sortByDesc('pertinence')
+            ->values();
+    }
+
+    protected function vocabulaireVideos(Collection $videos): array
+    {
+        $texte = $videos->map(fn ($video) => implode(' ', $this->textesVideo($video)))->implode(' ');
+
+        return array_count_values(preg_split('/[\s|]+/', $texte, -1, PREG_SPLIT_NO_EMPTY));
+    }
+
     public function globalVideoSearch(Request $request)
     {
-        $query = trim((string) $request->query('q', ''));
+        $query = mb_substr(trim((string) $request->query('q', '')), 0, 200);
         $channel = trim((string) $request->query('channel', 'all'));
         /* Nature du propriétaire : all | etablissement | destination. */
         $kind = trim((string) $request->query('kind', 'all'));
@@ -1397,22 +1449,26 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             $videos = $videos->filter(fn ($video) => strcasecmp((string) ($video['channel'] ?? ''), $channel) === 0);
         }
 
+        /* Même lecture de la frappe que la barre de recherche du site. */
+        $recherche = new \App\Support\RechercheIntelligente($query);
+        $correction = null;
         if ($query !== '') {
-            $needle = Str::lower(Str::ascii($query));
-            $videos = $videos->filter(function ($video) use ($needle) {
-                $haystack = Str::lower(Str::ascii(implode(' ', [
-                    $video['title'] ?? '',
-                    $video['description'] ?? '',
-                    $video['channel'] ?? '',
-                    $video['source_label'] ?? '',
-                    $video['origin_label'] ?? '',
-                    $video['establishment_name'] ?? '',
-                    $video['destination_name'] ?? '',
-                    $video['destination_level_label'] ?? '',
-                ])));
+            $candidates = $videos;
+            $videos = $this->videosTrouvees($candidates, $recherche);
 
-                return str_contains($haystack, $needle);
-            });
+            /* Aucune vidéo pour tout le catalogue : peut-être un mot mal tapé. */
+            if ($videos->isEmpty()) {
+                $correction = $recherche->corriger($this->vocabulaireVideos($allVideos));
+                if ($correction !== null) {
+                    $corrigee = new \App\Support\RechercheIntelligente($correction);
+                    $videos = $this->videosTrouvees($candidates, $corrigee);
+                    if ($videos->isEmpty()) {
+                        $correction = null;
+                    } else {
+                        $recherche = $corrigee;
+                    }
+                }
+            }
         }
 
         $videos = $videos->values();
@@ -1420,8 +1476,9 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
         return response()->json([
             'videos' => $videos->take($limit)->values(),
             'total' => $videos->count(),
-            'suggestions' => $this->buildGlobalVideoSuggestions($allVideos, $query),
-            'video_suggestions' => $this->buildGlobalVideoItemSuggestions($videos, $query),
+            'correction' => $correction,
+            'suggestions' => $this->buildGlobalVideoSuggestions($allVideos, $correction ?? $query),
+            'video_suggestions' => $videos->take(6)->values(),
             'channels' => $pourPastilles
                 ->groupBy('channel')
                 ->map(fn ($items, $name) => [
@@ -2414,7 +2471,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
     }
 
     /** Clé et durée du cache de la chaîne globale. */
-    protected const CACHE_CHAINE_VIDEOS = 'gx.chaine-videos.globale.v3';
+    protected const CACHE_CHAINE_VIDEOS = 'gx.chaine-videos.globale.v4';
     protected const CACHE_CHAINE_VIDEOS_SECONDES = 120;
 
     /**
@@ -2443,7 +2500,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
     protected function reperesChaineVideos(): array
     {
         return ($this->chaineVideosGlobale()['reperes'] ?? [])
-            + ['categories' => [], 'noeuds' => [], 'destinations' => []];
+            + ['categories' => [], 'activites' => [], 'noeuds' => [], 'destinations' => []];
     }
 
     /** @return array{videos: array, reperes: array} */
@@ -3012,7 +3069,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                         $commun = [
                             'channel' => $nom,
                             'origin' => 'destination_medias',
-                            'origin_label' => 'Medias destination',
+                            'origin_label' => 'Carte de la destination',
                             'owner_kind' => 'destination',
                             'destination_id' => (int) $destination->id,
                             'destination_level' => $niveau,
@@ -3027,6 +3084,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
 
                     /* De quoi ranger la vidéo (voir ExplorationVideos::ranger). */
                     $commun['_jetons'] = \Vendor\Cms\Support\ExplorationVideos::jetons($point->display_locations);
+                    $commun['_point_id'] = $point->id;
                     $commun['_categorie_id'] = $point->map_category_id;
                     $commun['_categorie'] = $point->category;
 
@@ -3120,12 +3178,13 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                 'thumbnail' => null,
                 'channel' => $destination->name ?? 'Go Exploria',
                 'origin' => 'destination_medias',
-                'origin_label' => 'Medias destination',
+                'origin_label' => 'Carte de la destination',
                 'owner_kind' => 'destination',
                 'establishment_name' => $destination->name ?? 'Go Exploria',
                 'order' => 900,
                 'generique' => true,
                 '_jetons' => $jeton !== null ? [$jeton] : [],
+                '_point_id' => $point->id,
                 '_categorie_id' => $point->map_category_id,
                 '_categorie' => $point->category,
             ]);
@@ -3179,12 +3238,12 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             'destination_name' => $data['destination_name'] ?? null,
             'destination_url' => $data['destination_url'] ?? null,
             'generique' => (bool) ($data['generique'] ?? false),
-        ] + array_intersect_key($data, ['_jetons' => 1, '_categorie_id' => 1, '_categorie' => 1]);
+        ] + array_intersect_key($data, ['_jetons' => 1, '_point_id' => 1, '_categorie_id' => 1, '_categorie' => 1]);
     }
 
     protected function buildGlobalVideoSuggestions(Collection $videos, string $query): array
     {
-        $needle = Str::lower(Str::ascii(trim($query)));
+        $recherche = new \App\Support\RechercheIntelligente($query);
 
         return $videos
             ->flatMap(fn ($video) => [
@@ -3197,40 +3256,8 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
             ])
             ->filter()
             ->unique()
-            ->filter(function ($value) use ($needle) {
-                if ($needle === '') {
-                    return true;
-                }
-
-                return str_contains(Str::lower(Str::ascii((string) $value)), $needle);
-            })
+            ->filter(fn ($value) => trim($query) === '' || $recherche->correspond((string) $value))
             ->take(10)
-            ->values()
-            ->all();
-    }
-
-    protected function buildGlobalVideoItemSuggestions(Collection $videos, string $query): array
-    {
-        $needle = Str::lower(Str::ascii(trim($query)));
-
-        return $videos
-            ->filter(function ($video) use ($needle) {
-                if ($needle === '') {
-                    return true;
-                }
-
-                $haystack = Str::lower(Str::ascii(implode(' ', [
-                    $video['title'] ?? '',
-                    $video['description'] ?? '',
-                    $video['channel'] ?? '',
-                    $video['source_label'] ?? '',
-                    $video['origin_label'] ?? '',
-                    $video['establishment_name'] ?? '',
-                ])));
-
-                return str_contains($haystack, $needle);
-            })
-            ->take(6)
             ->values()
             ->all();
     }

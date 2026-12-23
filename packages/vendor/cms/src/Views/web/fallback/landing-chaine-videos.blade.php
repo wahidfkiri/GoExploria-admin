@@ -3,7 +3,7 @@
     $siteDescription = trim((string) ($siteDescription ?? ''));
     $videoSearchUrl = $videoSearchUrl ?? (\Illuminate\Support\Facades\Route::has('cms.videos.search') ? route('cms.videos.search') : url('/go-my-tube/search'));
     $videos = collect($videoChannelVideos ?? [])->values();
-    $exploration = ($exploration ?? []) + ['categories' => [], 'noeuds' => [], 'destinations' => []];
+    $exploration = ($exploration ?? []) + ['categories' => [], 'activites' => [], 'noeuds' => [], 'destinations' => []];
     $featuredVideo = $videos->first();
     $channels = $videos
         ->groupBy(fn ($video) => data_get($video, 'channel') ?: 'Videos')
@@ -165,6 +165,8 @@
         .vh-video-channel-page .lieu-puces{display:flex;flex-wrap:wrap;gap:8px}
         .vh-video-channel-page .lieu-puce{display:inline-flex;align-items:center;gap:8px;max-width:100%;border:1.5px solid var(--border);background:var(--cream);border-radius:50px;padding:7px 8px 7px 14px;font:inherit;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;transition:.15s}
         .vh-video-channel-page .lieu-puce:hover{border-color:var(--amber);background:var(--amber-light)}
+        .vh-video-channel-page .activites-boite{margin-top:16px}
+        .vh-video-channel-page .lieu-puce.active{border-color:var(--amber);background:var(--amber-light)}
         .vh-video-channel-page .lieu-puce small{font-size:11px;color:var(--ink-muted)}
         .vh-video-channel-page .lieu-puce b{font-size:11px;background:var(--ink);color:#fff;border-radius:50px;padding:2px 8px}
         .vh-video-channel-page .lieu-puce.est-plus{padding-right:14px;background:transparent;border-style:dashed}
@@ -341,6 +343,7 @@
                         <div><h2>Que voulez-vous découvrir ?</h2><p>Choisissez une catégorie de vidéos</p></div>
                     </div>
                     <div class="cat-grille" id="categoriesGrille" role="group" aria-label="Catégories de vidéos"></div>
+                    <div class="lieu-boite activites-boite" id="activitesBoite" hidden></div>
                 </div>
                 <div class="explorer-etape">
                     <div class="explorer-titre">
@@ -436,6 +439,9 @@
         const toutesVideos = Array.isArray(initialVideos) ? initialVideos : [];
         let videos = toutesVideos;
         let activeCategorie = '';
+        /* Une activité de la catégorie choisie ; vide = toutes. */
+        let activeActivite = '';
+        let toutesActivites = false;
         /* Clé d'un lieu (« ville:12 ») ; vide = le monde entier. */
         let activeLieu = '';
         let tousLesLieux = false;
@@ -648,10 +654,12 @@
         }
 
         function normaliser(texte) {
-            return String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            return String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+                .replace(/[^a-z0-9]+/g, ' ').replace(/\bst(?= )/g, 'saint').replace(/\bste(?= )/g, 'sainte').trim();
         }
 
         const categorieDe = slug => exploration.categories.find(c => c.slug === slug) || null;
+        const activiteDe = slug => exploration.activites.find(a => a.slug === slug) || null;
         const noeudDe = cle => exploration.noeuds[cle] || null;
 
         /* D'un lieu jusqu'au continent, du plus précis au plus large. */
@@ -667,29 +675,36 @@
         /* Ce que les filtres lisent, calculé une fois par vidéo : tous ses
            lieux, ancêtres compris, et son texte de recherche. */
         const fiches = new Map();
+        let reponseServeur = { q: '', cles: new Set() };
         toutesVideos.forEach(video => {
             const lieux = new Set((video.lieux || []).flatMap(remonter));
             const categories = video.categories || [];
             fiches.set(video, {
                 lieux: lieux,
                 categories: categories,
+                activites: video.activites || [],
                 texte: normaliser([video.title, video.description, video.channel, video.source_label, video.origin_label, video.destination_name, video.destination_level_label]
                     .concat(categories.map(c => (categorieDe(c) || {}).nom))
+                    .concat((video.activites || []).map(a => (activiteDe(a) || {}).nom))
                     .concat(Array.from(lieux, l => noeudDe(l).nom)).join(' ')),
             });
         });
 
         /* Un compteur ignore son propre filtre : les catégories se comptent
            pour le lieu choisi, les lieux pour la catégorie choisie. */
-        function videosFiltrees({ categorie = true, lieu = true, chaine = true, nature = true } = {}) {
-            const q = normaliser(searchQuery.trim());
+        function videosFiltrees({ categorie = true, activite = true, lieu = true, chaine = true, nature = true } = {}) {
+            const mots = normaliser(searchQuery).split(' ').filter(Boolean);
+            /* Le serveur a lu la recherche avec ses synonymes et corrections. */
+            const trouvees = searchQuery.trim() === reponseServeur.q ? reponseServeur.cles : null;
             return toutesVideos.filter(video => {
                 const fiche = fiches.get(video);
                 return (!nature || activeKind === 'all' || (video.owner_kind || 'etablissement') === activeKind)
                     && (!chaine || activeFilter === 'all' || video.channel === activeFilter)
                     && (!categorie || !activeCategorie || fiche.categories.includes(activeCategorie))
+                    && (!categorie || !activite || !activeActivite || fiche.activites.includes(activeActivite))
                     && (!lieu || !activeLieu || fiche.lieux.has(activeLieu))
-                    && (!q || fiche.texte.includes(q));
+                    && (!searchQuery.trim() || (mots.length > 0 && mots.every(m => fiche.texte.includes(m)))
+                        || (trouvees && trouvees.has(video.slug || video.id)));
             });
         }
 
@@ -747,6 +762,29 @@
             grille.querySelectorAll('[data-categorie]').forEach(b => b.addEventListener('click', () => explorer({ categorie: b.dataset.categorie })));
         }
 
+        /* Les activités de la catégorie choisie, du catalogue du site. */
+        function renderActivites() {
+            const boite = document.getElementById('activitesBoite');
+            const base = activeCategorie ? videosFiltrees({ activite: false }) : [];
+            const comptes = new Map();
+            base.forEach(v => fiches.get(v).activites.forEach(a => comptes.set(a, (comptes.get(a) || 0) + 1)));
+            exploration.destinations.filter(d => activeCategorie && d.categories.includes(activeCategorie))
+                .forEach(d => d.activites.forEach(a => comptes.has(a) || comptes.set(a, 0)));
+            const liste = exploration.activites.filter(a => comptes.has(a.slug) && a.categories.includes(activeCategorie))
+                .sort((a, b) => comptes.get(b.slug) - comptes.get(a.slug));
+            const montrees = toutesActivites ? liste : liste.filter((a, i) => i < 24 || a.slug === activeActivite);
+
+            boite.hidden = !liste.length;
+            boite.innerHTML = liste.length ? `
+                <p class="lieu-invite">Quelle activité dans <strong>${esc(categorieDe(activeCategorie).nom)}</strong> ?</p>
+                <div class="lieu-puces">${[{ slug: '', nom: 'Toutes' }].concat(montrees).map(a => `
+                    <button type="button" class="lieu-puce ${a.slug === activeActivite ? 'active' : ''}" data-activite="${esc(a.slug)}" aria-pressed="${a.slug === activeActivite}">${esc(a.nom)}<b>${a.slug ? comptes.get(a.slug) : base.length}</b></button>`).join('')}
+                    ${liste.length > montrees.length ? `<button type="button" class="lieu-puce est-plus" id="activitesPlus">Voir les ${liste.length - montrees.length} autres</button>` : ''}
+                </div>` : '';
+            boite.querySelector('#activitesPlus')?.addEventListener('click', () => { toutesActivites = true; renderActivites(); });
+            boite.querySelectorAll('[data-activite]').forEach(b => b.addEventListener('click', () => explorer({ activite: b.dataset.activite })));
+        }
+
         function renderLieux() {
             const fil = document.getElementById('lieuFil');
             const choix = document.getElementById('lieuChoix');
@@ -778,10 +816,10 @@
         function renderLiees() {
             const zone = document.getElementById('destinationsLiees');
             const liste = activeCategorie && !searchQuery.trim() && activeKind !== 'etablissement' && activeFilter === 'all'
-                ? exploration.destinations.filter(d => d.categories.includes(activeCategorie) && (!activeLieu || remonter(d.noeud).includes(activeLieu)))
+                ? exploration.destinations.filter(d => d.categories.includes(activeCategorie) && (!activeActivite || d.activites.includes(activeActivite)) && (!activeLieu || remonter(d.noeud).includes(activeLieu)))
                 : [];
             zone.hidden = !liste.length;
-            zone.innerHTML = liste.length ? `<h3>Destinations à visiter pour « ${esc(categorieDe(activeCategorie).nom)} »</h3><div class="liees-grille">${liste.slice(0, 24).map(d => {
+            zone.innerHTML = liste.length ? `<h3>Destinations à visiter pour « ${esc((activiteDe(activeActivite) || categorieDe(activeCategorie)).nom)} »</h3><div class="liees-grille">${liste.slice(0, 24).map(d => {
                 const n = noeudDe(d.noeud);
                 const parent = noeudDe(n.parent);
                 return `<a class="liee" href="${esc(n.url)}"><i class="fa-solid fa-location-dot"></i><span><strong>${esc(n.nom)}</strong><small>${esc([n.libelle, parent && parent.nom].filter(Boolean).join(' · '))}</small></span></a>`;
@@ -793,6 +831,7 @@
         function adresseExploration() {
             const url = new URL(window.location.href);
             activeCategorie ? url.searchParams.set('categorie', activeCategorie) : url.searchParams.delete('categorie');
+            activeActivite ? url.searchParams.set('activite', activeActivite) : url.searchParams.delete('activite');
             activeLieu ? url.searchParams.set('lieu', activeLieu.replace(':', '-')) : url.searchParams.delete('lieu');
             return url;
         }
@@ -801,10 +840,14 @@
             const p = new URLSearchParams(window.location.search);
             const lieu = (p.get('lieu') || '').replace('-', ':');
             activeCategorie = categorieDe(p.get('categorie')) ? p.get('categorie') : '';
+            const activite = activiteDe(p.get('activite'));
+            activeActivite = activite && activite.categories.includes(activeCategorie) ? activite.slug : '';
             activeLieu = noeudDe(lieu) ? lieu : '';
         }
 
-        function explorer({ categorie = activeCategorie, lieu = activeLieu }) {
+        function explorer({ categorie = activeCategorie, activite = categorie === activeCategorie ? activeActivite : '', lieu = activeLieu }) {
+            if (categorie !== activeCategorie) { toutesActivites = false; }
+            activeActivite = activite;
             activeCategorie = categorie;
             activeLieu = lieu;
             tousLesLieux = false;
@@ -823,6 +866,7 @@
             kindCounts = compterNatures(videosFiltrees({ nature: false, chaine: false }));
             renderHeroVideo();
             renderCategories();
+            renderActivites();
             renderLieux();
             renderLiees();
             renderKinds();
@@ -909,6 +953,7 @@
             }
             title.textContent = [
                 activeCategorie ? categorieDe(activeCategorie).nom : 'Toutes les vidéos',
+                activeActivite ? activiteDe(activeActivite).nom : '',
                 activeLieu ? noeudDe(activeLieu).nom : '',
                 activeFilter === 'all' ? '' : activeFilter,
                 searchQuery.trim() ? `« ${searchQuery.trim()} »` : '',
@@ -1152,12 +1197,15 @@
 
             const url = new URL(searchUrl, window.location.origin);
             if (searchQuery) url.searchParams.set('q', searchQuery);
+            url.searchParams.set('limit', '90');
             try {
                 const response = await fetch(url.toString(), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
                 if (!response.ok) throw new Error('search failed');
                 const payload = await response.json();
                 /* Une réponse tardive ne doit pas recouvrir une saisie plus récente. */
                 if (url.searchParams.get('q') === (searchQuery || null)) {
+                    reponseServeur = { q: searchQuery.trim(), cles: new Set(searchQuery.trim() ? (payload.videos || []).map(v => v.slug || v.id) : []) };
+                    toutRendre();
                     setSuggestions(payload.suggestions || [], payload.video_suggestions || []);
                 }
             } catch (error) {

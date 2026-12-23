@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 
 /**
  * Les pages du site, pour la barre de recherche.
@@ -53,17 +52,11 @@ class PagesDuSite
      *
      * @return array<int, array<string, mixed>>
      */
-    public static function chercher(?string $terme, int $limite = 5): array
+    public static function chercher(RechercheIntelligente|string|null $terme, int $limite = 5): array
     {
-        $terme = trim((string) $terme);
+        $recherche = $terme instanceof RechercheIntelligente ? $terme : new RechercheIntelligente((string) $terme);
 
-        if ($terme === '') {
-            return [];
-        }
-
-        $aiguille = static::normaliser($terme);
-
-        if ($aiguille === '') {
+        if ($recherche->mots === []) {
             return [];
         }
 
@@ -82,14 +75,12 @@ class PagesDuSite
                 continue;
             }
 
-            $botte = static::normaliser(implode(' ', [
-                $page['nom'],
-                $page['mots'],
-                $page['resume'],
-                $adresse,
-            ]));
+            $note = $recherche->noter(
+                '| ' . RechercheIntelligente::normaliser($page['nom']) . ' |',
+                ' ' . RechercheIntelligente::normaliser(implode(' ', [$page['mots'], $page['resume'], $adresse])) . ' '
+            );
 
-            if (! str_contains($botte, $aiguille)) {
+            if ($note <= 0) {
                 continue;
             }
 
@@ -108,19 +99,12 @@ class PagesDuSite
                    s'afficherait. */
                 'is_active' => true,
                 'image_url' => null,
+                'pertinence' => round($note, 1),
             ];
-
-            if (count($trouvees) >= $limite) {
-                break;
-            }
         }
 
-        return $trouvees;
-    }
+        usort($trouvees, fn ($a, $b) => $b['pertinence'] <=> $a['pertinence']);
 
-    /** Sans accents, en minuscules — « Catégories » doit sortir sur « categ ». */
-    protected static function normaliser(string $valeur): string
-    {
-        return Str::lower(Str::ascii($valeur));
+        return array_slice($trouvees, 0, $limite);
     }
 }

@@ -159,19 +159,22 @@ class DestinationController extends Controller
     public function search(Request $request): JsonResponse
     {
         $request->validate([
-            'query' => 'required|string|min:2',
-            'type' => 'nullable|in:continent,country,province,region,ville,secteur,etablissement,activity,category',
+            'query' => 'required|string|min:2|max:200',
+            'type' => 'nullable|in:continent,country,province,region,ville,secteur,arrondissement,quartier,etablissement,activity,category',
         ]);
 
-        $results = $this->destinationService->search(
+        $trouve = $this->destinationService->rechercher(
             $request->input('query'),
             $request->input('type')
         );
 
         return response()->json([
             'success' => true,
-            'data' => $this->enrichSearchResults($results, $request->input('query')),
+            'data' => $this->enrichSearchResults($trouve['resultats']),
             'query' => $request->input('query'),
+            /* « restorant » : la recherche a porté sur « restaurant ». */
+            'correction' => $trouve['correction'],
+            'mots' => $trouve['recherche']->surlignage(),
         ]);
     }
 
@@ -265,12 +268,7 @@ class DestinationController extends Controller
         ], 404);
     }
 
-    /**
-     * ⚠ Le terme cherche est NECESSAIRE ici : les pages du site ne
-     * viennent pas du service de destinations, elles sont filtrees
-     * sur place.
-     */
-    private function enrichSearchResults(array $results, ?string $terme = null): array
+    private function enrichSearchResults(array $results): array
     {
         return [
             'continents' => $this->enrichCollection($results['continents'] ?? collect(), 'continent'),
@@ -279,6 +277,8 @@ class DestinationController extends Controller
             'regions' => $this->enrichCollection($results['regions'] ?? collect(), 'region'),
             'villes' => $this->enrichCollection($results['villes'] ?? collect(), 'ville'),
             'secteurs' => $this->enrichCollection($results['secteurs'] ?? collect(), 'secteur'),
+            'arrondissements' => $this->enrichCollection($results['arrondissements'] ?? collect(), 'arrondissement'),
+            'quartiers' => $this->enrichCollection($results['quartiers'] ?? collect(), 'quartier'),
             'etablissements' => collect($results['etablissements'] ?? [])->map(fn ($item) => $this->establishmentPayload($item))->values(),
             'activities' => $this->enrichCollection($results['activities'] ?? collect(), 'activity'),
             'categories' => collect($results['categories'] ?? [])
@@ -287,7 +287,7 @@ class DestinationController extends Controller
             /* Les pages du site (Go My Tube, Contact, Panier…) : une
                liste ecrite a la main, pas la table de routage, qui
                contient aussi des pages de test et des sitemaps. */
-            'pages' => \App\Support\PagesDuSite::chercher($terme),
+            'pages' => $results['pages'] ?? [],
         ];
     }
 
@@ -345,6 +345,7 @@ class DestinationController extends Controller
             'type_label'  => $typeName,
             'description' => $typeName ?: ($item->description ?? null),
             'image_url'   => null,
+            'pertinence'  => $item->pertinence ?? null,
         ];
     }
 

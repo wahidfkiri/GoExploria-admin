@@ -290,7 +290,7 @@ verifier('lecture en iframe', true, $vieuxPort['is_iframe'] ?? null);
 $survol = $items->firstWhere('title', 'Survol');
 verifier('un .mp4 n est pas une iframe', false, $survol['is_iframe'] ?? null);
 verifier('source du .mp4', 'local', $survol['source'] ?? null);
-verifier('provenance affichee', 'Medias destination', $survol['origin_label'] ?? null);
+verifier('provenance affichee', 'Carte de la destination', $survol['origin_label'] ?? null);
 
 $ontario = $items->firstWhere('channel', 'Ontario');
 verifier('province : adresse publique', '/travel-destination/province/7/ontario', $ontario['destination_url'] ?? null);
@@ -351,12 +351,32 @@ Schema::create('map_categories', function (Blueprint $t) {
     $t->integer('sort_order')->default(0);
     $t->timestamps();
 });
-Schema::create('destination_map_category', function (Blueprint $t) {
+Schema::create('categories', function (Blueprint $t) {
     $t->id();
-    $t->string('niveau');
-    $t->unsignedBigInteger('destination_id');
-    $t->unsignedBigInteger('map_category_id');
-    $t->timestamps();
+    $t->string('name');
+    $t->string('slug')->nullable();
+    $t->string('icon')->nullable();
+    $t->boolean('is_active')->default(true);
+});
+Schema::create('activities', function (Blueprint $t) {
+    $t->id();
+    $t->string('name');
+    $t->string('slug')->nullable();
+    $t->unsignedBigInteger('categorie_id')->nullable();
+    $t->boolean('is_active')->default(true);
+});
+Schema::create('activity_etablissement', function (Blueprint $t) {
+    $t->id();
+    $t->unsignedBigInteger('etablissement_id');
+    $t->unsignedBigInteger('activity_id');
+    $t->boolean('is_active')->default(true);
+});
+Schema::create('go_my_tube_liens', function (Blueprint $t) {
+    $t->id();
+    $t->string('porteur');
+    $t->unsignedBigInteger('porteur_id');
+    $t->string('cible');
+    $t->unsignedBigInteger('cible_id');
 });
 foreach (['provinces' => ['country_id'], 'countries' => ['continent_id'], 'regions' => ['province_id'], 'villes' => ['region_id', 'province_id'],
     'quartiers' => ['ville_id'], 'etablissements' => ['ville_id', 'province_id']] as $table => $colonnes) {
@@ -385,15 +405,30 @@ DB::table('map_categories')->insert([
     ['id' => 4, 'name' => 'Coupee', 'slug' => 'coupee', 'is_active' => 0, 'sort_order' => 4],
     ['id' => 5, 'name' => 'Sport', 'slug' => 'sport', 'is_active' => 1, 'sort_order' => 5],
 ]);
+/* Le catalogue du site : c'est lui que voit le voyageur. */
+DB::table('categories')->insert([
+    ['id' => 11, 'name' => 'Restaurants et Alimentation', 'slug' => 'restaurants-et-alimentation', 'is_active' => 1],
+    ['id' => 12, 'name' => 'Art et culture', 'slug' => 'art-et-culture', 'is_active' => 1],
+    ['id' => 13, 'name' => 'Activités nautiques', 'slug' => 'nautiques', 'is_active' => 1],
+    ['id' => 14, 'name' => 'Coupee', 'slug' => 'coupee', 'is_active' => 0],
+    ['id' => 15, 'name' => 'Sports et Plein-Air', 'slug' => 'sports', 'is_active' => 1],
+]);
+DB::table('activities')->insert([
+    ['id' => 21, 'name' => 'Musées', 'slug' => 'musees', 'categorie_id' => 12, 'is_active' => 1],
+    ['id' => 22, 'name' => 'Kayak', 'slug' => 'kayak', 'categorie_id' => 13, 'is_active' => 1],
+    ['id' => 23, 'name' => 'Bijouteries', 'slug' => 'bijouteries', 'categorie_id' => 12, 'is_active' => 1],
+]);
 DB::table('map_points')->where('id', 1)->update(['map_category_id' => 1]);
 DB::table('map_points')->where('id', 2)->update(['category' => 'restaurant']);      // singulier, sans identifiant
 DB::table('map_points')->where('id', 9)->update(['category' => 'video_map']);       // valeur technique
 DB::table('map_points')->where('id', 3)->update(['map_category_id' => 4]);          // categorie desactivee
 DB::table('map_points')->where('id', 12)->update(['map_category_id' => 1]);         // point d'etablissement
-DB::table('destination_map_category')->insert([
-    ['niveau' => 'ville', 'destination_id' => 12, 'map_category_id' => 3],
-    ['niveau' => 'region', 'destination_id' => 200, 'map_category_id' => 5],        // aucune video
-]);
+$lier = fn (string $porteur, int $id, string $cible, int $cibleId) => DB::table('go_my_tube_liens')
+    ->insert(['porteur' => $porteur, 'porteur_id' => $id, 'cible' => $cible, 'cible_id' => $cibleId]);
+$lier('ville', 12, 'activity', 22);       // Montreal : Kayak, donc Activites nautiques
+$lier('region', 200, 'category', 15);     // aucune video
+$lier('point', 1, 'category', 11);        // une video classee a la main
+$lier('point', 1, 'category', 999);       // categorie supprimee depuis
 $gabarit = (array) DB::table('map_points')->find(1);
 $poser = function (int $id, array $valeurs) use ($gabarit) {
     DB::table('map_points')->insert(array_merge($gabarit, ['id' => $id, 'map_category_id' => null, 'category' => null], $valeurs));
@@ -414,17 +449,19 @@ $v = collect($chaine['videos']);
 $r = $chaine['reperes'];
 $de = fn (string $titre, string $champ) => $v->firstWhere('title', $titre)[$champ] ?? null;
 
-verifier('categorie du point, puis celle de la ville', ['restaurants', 'plage'], $de('Vieux-Port', 'categories'));
-verifier('« restaurant » rejoint « Restaurants »', ['restaurants', 'plage'], $de('Mont Royal', 'categories'));
-verifier('« video_map » n est pas une categorie', ['plage'], $de('En cours', 'categories'));
-verifier('categorie desactivee : autres videos', ['autres'], $de('Chutes', 'categories'));
-verifier('etablissement : sa categorie, sans celle de la ville', ['restaurants'], $de('Bijouterie BP', 'categories'));
+$video1 = $v->firstWhere('id', 'destination-point-1');
+verifier('video classee : son choix, sans celui de la ville', [['restaurants-et-alimentation'], []], [$video1['categories'], $video1['activites']]);
+$video2 = $v->firstWhere('id', 'destination-point-2');
+verifier('sans choix : l activite de la ville et sa categorie', [['nautiques'], ['kayak']], [$video2['categories'], $video2['activites']]);
+verifier('categorie de carte desactivee : autres videos', ['autres'], $de('Chutes', 'categories'));
+verifier('etablissement sans activite : d apres son point', ['restaurants-et-alimentation'], $de('Bijouterie BP', 'categories'));
 verifier('etablissement : lieu de sa fiche et de son point', ['ville:12', 'ville:13'], collect($de('Bijouterie BP', 'lieux'))->sort()->values()->all());
 
 $plateau = $v->filter(fn ($x) => ($x['source_id'] ?? '') === 'ppppppppppp');
 verifier('la meme video ne parait qu une fois', 1, $plateau->count());
 verifier('avec ses deux lieux', ['quartier:5', 'ville:13'], collect($plateau->first()['lieux'])->sort()->values()->all());
-verifier('et ses deux categories', ['musee', 'restaurants'], collect($plateau->first()['categories'])->sort()->values()->all());
+verifier('« Musée » : l activite du meme nom', ['musees'], $plateau->first()['activites']);
+verifier('et ses deux categories', ['art-et-culture', 'restaurants-et-alimentation'], collect($plateau->first()['categories'])->sort()->values()->all());
 
 $chaineDe = function (string $cle) use ($r) {
     for ($noms = []; $cle && count($noms) < 9; $cle = $r['noeuds'][$cle]['parent']) { $noms[] = $r['noeuds'][$cle]['nom']; }
@@ -439,13 +476,19 @@ verifier('la vraie video d un tel point est gardee', true, $de('Vraie video', 'i
 $reunie = (new ReflectionMethod($controleur, 'videoReunie'))->invoke($controleur, $v, 'destination-point-117');
 verifier('ancienne adresse d une copie : la video reunie', $gen[0]['id'], $reunie['id'] ?? null);
 
-verifier('categories dans l ordre de l admin, autres a la fin', ['musee', 'restaurants', 'plage', 'sport', 'autres'], array_column($r['categories'], 'slug'));
-verifier('destination reliee sans video', ['region:200' => ['sport']], collect($r['destinations'])->where('noeud', 'region:200')->pluck('categories', 'noeud')->all());
+verifier('categories par nom, autres a la fin', ['nautiques', 'art-et-culture', 'restaurants-et-alimentation', 'sports', 'autres'], array_column($r['categories'], 'slug'));
+verifier('activites employees, avec leur categorie', ['kayak' => ['nautiques'], 'musees' => ['art-et-culture']], array_column($r['activites'], 'categories', 'slug'));
+verifier('destination reliee sans video', ['region:200' => ['sports']], collect($r['destinations'])->where('noeud', 'region:200')->pluck('categories', 'noeud')->all());
+
+DB::table('activity_etablissement')->insert(['etablissement_id' => 1, 'activity_id' => 23]);
+Illuminate\Support\Facades\Cache::flush();
+$apres = collect((new ReflectionMethod($controleur, 'chaineVideosGlobale'))->invoke($controleur)['videos'])->firstWhere('title', 'Bijouterie BP');
+verifier('etablissement : ses activites du catalogue d abord', [['art-et-culture'], ['bijouteries']], [$apres['categories'], $apres['activites']]);
 verifier('adresse de sa page', '/travel-destination/region/200/charlevoix', $r['noeuds']['region:200']['url']);
 
 DB::rollBack();
 Schema::drop('map_categories');
-Schema::drop('destination_map_category');
+foreach (['categories', 'activities', 'activity_etablissement', 'go_my_tube_liens'] as $table) { Schema::drop($table); }
 Illuminate\Support\Facades\Cache::flush();
 
 echo PHP_EOL . '--- Recherche et filtres ---' . PHP_EOL;
@@ -479,7 +522,8 @@ $cherche = $appel(['q' => 'Mont Royal']);
 verifier('recherche par titre', 1, $cherche['total']);
 
 $chercheDest = $appel(['q' => 'Montreal']);
-verifier('recherche par nom de destination', 4, $chercheDest['total']);
+// 4 vidéos de Montreal + la vidéo d'établissement rattachée à cette ville.
+verifier('recherche par nom de destination', 5, $chercheDest['total']);
 
 $chercheNiveau = $appel(['q' => 'Province']);
 verifier('recherche par libelle de niveau', 1, $chercheNiveau['total']);
