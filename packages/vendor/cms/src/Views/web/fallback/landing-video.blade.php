@@ -29,19 +29,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400..800&family=DM+Sans:opsz,wght@9..40,300..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    {{-- L'en-tete du site est inclus plus bas : sans ces feuilles il
-         s'affiche nu — le menu en liste a puces, le logo en pleine
-         taille, le selecteur de langue brut. La page de la chaine les
-         charge deja ; celle d'une video les avait oubliees. --}}
-    <link rel="stylesheet" href="{{ asset('css/home-v2/styles.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/navigation.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/mega-menu.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/search-bar.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/footer.css') }}">
     <style>
         .gmt-page{--cream:#FAF8F4;--warm-white:#fff;--ink:#0F0E0C;--ink-soft:#3A3832;--ink-muted:#8A8880;--amber:#E8A020;--amber-light:#FDF3E0;--amber-dark:#B87A10;--border:rgba(15,14,12,.08);--border-md:rgba(15,14,12,.14);--shadow-sm:0 1px 3px rgba(15,14,12,.06),0 1px 2px rgba(15,14,12,.04);--shadow-md:0 4px 16px rgba(15,14,12,.08),0 2px 6px rgba(15,14,12,.05);--r-lg:20px;--r-xl:28px;--font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;margin:0;font-family:var(--font-body);background:var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
         .gmt-page *{box-sizing:border-box}
-        .gmt-page a{color:inherit;text-decoration:none}
+        .gmt-wrap a{color:inherit;text-decoration:none}
         /* Hauteur de l'en-tete du site. 96px n'est qu'un depart : le
            script de bas de page mesure l'en-tete reel et reecrit cette
            variable. Il fait 116px en grand ecran, et une scene calee
@@ -66,6 +57,8 @@
         .gmt-tools{display:flex;gap:8px;flex-shrink:0}
         .gmt-tool{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);transition:.2s;font-size:14px}
         .gmt-tool:hover{background:rgba(255,255,255,.3)}
+        .gmt-invite{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:3;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:50px;padding:13px 24px;background:var(--amber);color:var(--ink);font-family:var(--font-body);font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+        .gmt-invite[hidden]{display:none}
         .gmt-stage.est-plein .gmt-frame iframe{width:100%;height:100%;max-height:none;aspect-ratio:auto}
 
         .gmt-info{padding:34px 0 10px}
@@ -114,7 +107,9 @@
 </head>
 <body class="gmt-page">
     @unless($embedInPlatform ?? false)
-        @include('home-v2.components.Header')
+        {{-- L'en-tete de l'accueil, sur fond plein : il apporte lui-meme ses
+             feuilles et ses scripts. --}}
+        @include('welcome-home.partials.platform-header')
     @endunless
 
     <main class="gmt-wrap">
@@ -133,6 +128,9 @@
                     <div class="gmt-ph"><i class="fa-solid fa-video-slash"></i></div>
                 @endif
             </div>
+
+            {{-- Affiche seulement si le navigateur a refuse le son au depart. --}}
+            <button class="gmt-invite" type="button" id="gmtInviteSon" hidden><i class="fa-solid fa-volume-high"></i> Activer le son</button>
 
             <div class="gmt-overlay">
                 <a class="gmt-back" href="{{ $videoChannelUrl }}"><i class="fa-solid fa-chevron-left"></i><span>Go My Tube</span></a>
@@ -187,7 +185,7 @@
                     <p class="gmt-suite-note">{{ $videosASuivre->count() }} autre(s) video(s), en commencant par celles de {{ $chaineVideo }}</p>
                     <div class="gmt-grid">
                         @foreach($videosASuivre as $suite)
-                            <a class="gmt-card" href="{{ route('cms.videos.show', ['video' => data_get($suite, 'id')]) }}">
+                            <a class="gmt-card" href="{{ route('cms.videos.show', ['video' => data_get($suite, 'slug') ?: data_get($suite, 'id')]) }}">
                                 <div class="gmt-card-thumb">
                                     @if(data_get($suite, 'thumbnail'))
                                         <img src="{{ data_get($suite, 'thumbnail') }}" alt="{{ data_get($suite, 'title') }}" loading="lazy">
@@ -222,39 +220,151 @@
             if (!scene) { return; }
 
             /* --- Le son ---------------------------------------------------
-               La page demarre muette : c'est la seule facon qu'un navigateur
-               lance la lecture tout seul. Un fichier local se demute
-               directement ; un lecteur YouTube ou Vimeo s'en charge par
-               postMessage, d'ou enablejsapi dans l'adresse. */
+               La video doit parler des l'ouverture. Or un navigateur peut
+               refuser une lecture sonore que le visiteur n'a pas demandee, et
+               il met alors la video EN PAUSE. On demarre donc muet, on rend le
+               son des que l'image tourne ; si le navigateur refuse, on relance
+               en muet et le premier clic (ou la premiere touche) sur la page
+               rend le son. Venu d'une autre page du site par un clic, le
+               visiteur a en general le son tout de suite. */
             var coupe = true;
             var source = boutonSon ? boutonSon.dataset.source : 'local';
+            var invite = document.getElementById('gmtInviteSon');
+            var estVideo = !!lecteur && lecteur.tagName === 'VIDEO';
+            /* 'depart' : pas encore essaye ; 'essai' : son demande, on regarde
+               si la lecture tient ; 'attente' : refuse, on attend un geste ;
+               'fini' : le visiteur a la main. */
+            var etape = 'depart';
+            var minuterie = null;
 
-            function direAuLecteur(muet) {
+            function commander(func, args) {
                 if (!lecteur || lecteur.tagName !== 'IFRAME' || !lecteur.contentWindow) { return; }
                 var message = null;
                 if (source === 'youtube') {
-                    message = JSON.stringify({ event: 'command', func: muet ? 'mute' : 'unMute', args: [] });
+                    message = { event: 'command', func: func, args: args || [] };
                 } else if (source === 'vimeo') {
-                    message = JSON.stringify({ method: 'setVolume', value: muet ? 0 : 1 });
+                    message = {
+                        mute: { method: 'setMuted', value: true },
+                        unMute: { method: 'setMuted', value: false },
+                        setVolume: { method: 'setVolume', value: 1 },
+                        playVideo: { method: 'play' }
+                    }[func];
                 }
                 if (message) {
-                    try { lecteur.contentWindow.postMessage(message, '*'); } catch (e) {}
+                    try { lecteur.contentWindow.postMessage(JSON.stringify(message), '*'); } catch (e) {}
                 }
+            }
+
+            function montrerSon() {
+                if (boutonSon) {
+                    boutonSon.innerHTML = '<i class="fa-solid ' + (coupe ? 'fa-volume-xmark' : 'fa-volume-high') + '"></i>';
+                    boutonSon.setAttribute('aria-label', coupe ? 'Activer le son' : 'Couper le son');
+                    boutonSon.setAttribute('title', coupe ? 'Activer le son' : 'Couper le son');
+                }
+                if (invite) { invite.hidden = !(coupe && etape === 'attente'); }
+            }
+
+            function reglerSon(muet) {
+                coupe = muet;
+                if (estVideo) {
+                    lecteur.muted = muet;
+                } else {
+                    commander(muet ? 'mute' : 'unMute');
+                    if (!muet) { commander('setVolume', [100]); }
+                }
+                montrerSon();
+            }
+
+            function sonRefuse() {
+                window.clearTimeout(minuterie);
+                etape = 'attente';
+                reglerSon(true);
+                if (estVideo) { lecteur.play().catch(function () {}); } else { commander('playVideo'); }
+            }
+
+            /* L'image tourne : on demande le son, et on surveille une pause. */
+            function lectureLancee() {
+                if (etape !== 'depart') { return; }
+                etape = 'essai';
+                reglerSon(false);
+                minuterie = window.setTimeout(function () {
+                    if (etape === 'essai') { etape = 'fini'; }
+                }, 1500);
+            }
+
+            function lectureEnPause() {
+                if (etape === 'essai') { sonRefuse(); }
+            }
+
+            /* Le geste du visiteur : le navigateur accepte alors le son. */
+            function parGeste() {
+                window.clearTimeout(minuterie);
+                etape = 'fini';
+                reglerSon(false);
+                if (estVideo) { lecteur.play().catch(function () {}); } else { commander('playVideo'); }
             }
 
             if (boutonSon) {
                 boutonSon.addEventListener('click', function () {
-                    coupe = !coupe;
-                    if (lecteur && lecteur.tagName === 'VIDEO') {
-                        lecteur.muted = coupe;
-                        if (!coupe) { lecteur.play().catch(function () {}); }
-                    } else {
-                        direAuLecteur(coupe);
-                    }
-                    boutonSon.innerHTML = '<i class="fa-solid ' + (coupe ? 'fa-volume-xmark' : 'fa-volume-high') + '"></i>';
-                    boutonSon.setAttribute('aria-label', coupe ? 'Activer le son' : 'Couper le son');
-                    boutonSon.setAttribute('title', coupe ? 'Activer le son' : 'Couper le son');
+                    if (coupe) { parGeste(); return; }
+                    window.clearTimeout(minuterie);
+                    etape = 'fini';
+                    reglerSon(true);
                 });
+            }
+
+            function premierGeste(e) {
+                if (etape !== 'attente') { return; }
+                if (boutonSon && boutonSon.contains(e.target)) { return; }   // il s'en charge
+                parGeste();
+            }
+            document.addEventListener('click', premierGeste, true);
+            document.addEventListener('keydown', premierGeste, true);
+
+            if (estVideo) {
+                /* Un fichier local repond directement : accepte ou refuse. */
+                etape = 'essai';
+                reglerSon(false);
+                var essai = lecteur.play();
+                if (essai && typeof essai.then === 'function') {
+                    essai.then(function () { etape = 'fini'; }).catch(sonRefuse);
+                }
+            } else if (lecteur && (source === 'youtube' || source === 'vimeo')) {
+                window.addEventListener('message', function (e) {
+                    if (e.source !== lecteur.contentWindow) { return; }
+                    var data = e.data;
+                    if (typeof data === 'string') {
+                        try { data = JSON.parse(data); } catch (err) { return; }
+                    }
+                    if (!data) { return; }
+
+                    if (source === 'youtube') {
+                        ecoute = true;
+                        var etat = data.event === 'onStateChange' ? data.info : (data.info && data.info.playerState);
+                        if (etat === 1) { lectureLancee(); }
+                        if (etat === 2) { lectureEnPause(); }
+                        return;
+                    }
+
+                    if (data.event === 'ready') {
+                        ['play', 'pause'].forEach(function (nom) {
+                            lecteur.contentWindow.postMessage(JSON.stringify({ method: 'addEventListener', value: nom }), '*');
+                        });
+                    }
+                    if (data.event === 'play') { lectureLancee(); }
+                    if (data.event === 'pause') { lectureEnPause(); }
+                });
+
+                /* YouTube ne parle qu'a qui s'annonce, et seulement une fois
+                   charge : on s'annonce jusqu'a sa premiere reponse. */
+                var ecoute = false;
+                var annonces = 0;
+                var annonce = window.setInterval(function () {
+                    if (ecoute || source !== 'youtube' || ++annonces > 60) { window.clearInterval(annonce); return; }
+                    try {
+                        lecteur.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'gmtPlayer', channel: 'widget' }), '*');
+                    } catch (err) {}
+                }, 250);
             }
 
             /* --- Plein ecran ---------------------------------------------- */
@@ -277,12 +387,6 @@
                 }
             });
 
-            /* Un fichier local peut se voir refuser le demarrage malgre
-               `muted` : on reessaie une fois, sans bruit si cela echoue. */
-            if (lecteur && lecteur.tagName === 'VIDEO') {
-                var essai = lecteur.play();
-                if (essai && typeof essai.catch === 'function') { essai.catch(function () {}); }
-            }
         })();
     </script>
 
@@ -294,16 +398,20 @@
      * faisait deborder, donc on la mesure.
      */
     (function () {
-        var entete = document.querySelector('header, .nav-container, nav');
+        var entete = document.querySelector('.gx-platform-header .header-v2');
         if (!entete) { return; }
 
+        /* L'en-tete de l'accueil est fixe et sa hauteur change avec la largeur
+           de l'ecran. En mobile sa barre sort du flux et l'element tombe a
+           0px : on prend le plus bas des deux. Mesure en haut de page
+           seulement, sinon la page sauterait pendant le defilement. */
         function caler() {
-            var h = Math.round(entete.getBoundingClientRect().height);
-            /* Un en-tete replie ou pas encore dessine rendrait 0 : on
-               garde alors la valeur de depart plutot qu'une scene
-               pleine hauteur qui sauterait a l'affichage. */
-            if (h > 0) {
-                document.documentElement.style.setProperty('--gmt-entete', h + 'px');
+            if (window.scrollY > 20) { return; }
+            var bas = entete.getBoundingClientRect().bottom;
+            var barre = entete.querySelector('.header-nav');
+            if (barre) { bas = Math.max(bas, barre.getBoundingClientRect().bottom); }
+            if (bas > 0) {
+                document.documentElement.style.setProperty('--gmt-entete', Math.round(bas) + 'px');
             }
         }
 

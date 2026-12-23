@@ -47,6 +47,28 @@ Schema::create('etablissements', function (Blueprint $t) {
     $t->softDeletes();
 });
 
+/* Lue par l'en-tete de l'accueil (publicites video du menu Info). */
+Schema::create('ads', function (Blueprint $t) {
+    $t->id();
+    $t->string('status')->nullable();
+    $t->string('video_url')->nullable();
+    $t->date('start_date')->nullable();
+    $t->date('end_date')->nullable();
+    $t->decimal('budget_total', 10, 2)->nullable();
+    $t->decimal('budget_spent', 10, 2)->nullable();
+    $t->integer('priority')->default(0);
+    $t->timestamps();
+});
+
+Schema::create('categorie_types', function (Blueprint $t) {
+    $t->id();
+    $t->string('name')->nullable();
+    $t->string('slug')->nullable();
+    $t->boolean('is_active')->default(true);
+    $t->timestamps();
+    $t->softDeletes();
+});
+
 Schema::create('map_points', function (Blueprint $t) {
     $t->id();
     $t->string('title')->nullable();
@@ -382,7 +404,33 @@ verifier('un .mp4 garde son adresse telle quelle',
 try {
     $r = Request::create('/go-my-tube/destination-point-1', 'GET');
     app()->instance('request', $r);
-    $page = $controleur->globalVideoShow($r, 'destination-point-1')->getContent();
+    /* L'ancien identifiant redirige vers l'adresse qui porte le titre. */
+    $ancien = $controleur->globalVideoShow($r, 'destination-point-1');
+    verifier('ancien identifiant : redirection permanente', 301, $ancien->getStatusCode());
+    verifier('vers l adresse au titre', true, str_ends_with((string) $ancien->headers->get('Location'), '/go-my-tube/vieux-port'));
+    $page = $controleur->globalVideoShow($r, 'vieux-port')->getContent();
+    verifier('adresse officielle au titre', true, str_contains($page, '/go-my-tube/vieux-port"'));
+    verifier('invitation a activer le son', true, str_contains($page, 'id="gmtInviteSon"'));
+
+    $slugs = $globales->pluck('slug');
+    verifier('toutes les videos ont un slug', $globales->count(), $slugs->filter()->count());
+    verifier('slugs uniques', $slugs->count(), $slugs->unique()->count());
+
+    $poser = new ReflectionMethod($controleur, 'poserSlugsVideos');
+    $poser->setAccessible(true);
+    $essaiSlugs = fn (array $l) => $poser->invoke($controleur, collect($l)->map(
+        fn ($v, $i) => ['id' => $v[0], 'title' => $v[1], 'display_id' => 'global-video-' . ($i + 1)]
+    ))->pluck('slug', 'id')->all();
+    $s = $essaiSlugs([['cms-media-10', 'Été à Québec'], ['cms-media-9', 'ÉTÉ À QUÉBEC !'], ['slider-10', 'Été à Québec'],
+        ['cms-media-3', 'Search'], ['cms-media-4', '日本'], ['cms-media-5', ''], ['cms-media-6', 'cms media 3']]);
+    verifier('accents et ponctuation', 'ete-a-quebec', $s['cms-media-9']);
+    verifier('doublon : numero de la video', 'ete-a-quebec-10', $s['cms-media-10']);
+    verifier('double collision', 'ete-a-quebec-slider-10', $s['slider-10']);
+    verifier('un titre search ne prend pas la recherche', 'search-3', $s['cms-media-3']);
+    verifier('titre sans lettre latine ou vide', 2, count(array_unique([$s['cms-media-5'], $s['cms-media-4']])));
+    verifier('un titre ne prend pas un identifiant', 'cms-media-3-6', $s['cms-media-6']);
+    verifier('l ordre d affichage ne change rien', 'ete-a-quebec',
+        $essaiSlugs([['cms-media-9', 'Été à Québec'], ['cms-media-10', 'Été à Québec']])['cms-media-9']);
     @file_put_contents(sys_get_temp_dir() . '/go-my-tube-video.html', $page);
     file_put_contents(sys_get_temp_dir() . '/page-video.html', $page);
 
@@ -416,16 +464,17 @@ try {
        il s'affiche nu (menu en liste a puces, logo en pleine taille).
        Elles avaient ete oubliees ici alors que la page de la chaine
        les charge. */
-    foreach (['styles', 'navigation', 'mega-menu', 'search-bar', 'footer'] as $feuille) {
+    foreach (['styles', 'navigation', 'mega-menu', 'search-bar', 'welcome-premium'] as $feuille) {
         verifier('feuille de l en-tete : ' . $feuille, true,
-            str_contains($page, 'css/home-v2/' . $feuille . '.css'));
+            str_contains($page, 'css/welcome/' . $feuille . '.css'));
     }
-    /* Les deux vues doivent charger le MEME jeu : l'en-tete est le
-       meme, une feuille qui manque d'un cote le casse de ce cote la. */
+    verifier('en-tete de l accueil', true, str_contains($page, 'class="gx-platform-header"'));
+    /* Les deux pages portent le MEME en-tete, celui de l'accueil. */
     $vues = __DIR__ . '/../packages/vendor/cms/src/Views/web/fallback/';
-    verifier('autant de feuilles que la page de la chaine',
-        substr_count((string) file_get_contents($vues . 'landing-chaine-videos.blade.php'), 'css/home-v2/'),
-        substr_count((string) file_get_contents($vues . 'landing-video.blade.php'), 'css/home-v2/'));
+    foreach (['landing-chaine-videos', 'landing-video'] as $laVue) {
+        verifier('en-tete partage : ' . $laVue, 1,
+            substr_count((string) file_get_contents($vues . $laVue . '.blade.php'), "@include('welcome-home.partials.platform-header')"));
+    }
     verifier('les voisines de Montreal viennent en tete', true,
         strpos($page, 'En cours') < strpos($page, 'Survol'));
     echo '      page ecrite dans ' . sys_get_temp_dir() . '/page-video.html' . PHP_EOL;
@@ -436,7 +485,7 @@ try {
 /* Le rang reste accepte, pour les adresses deja partagees. */
 try {
     $parRang = $controleur->globalVideoShow(Request::create('/go-my-tube/global-video-1', 'GET'), 'global-video-1');
-    verifier('le rang est encore accepte', 200, $parRang->getStatusCode());
+    verifier('le rang est encore accepte', 302, $parRang->getStatusCode());
 } catch (\Throwable $e) {
     verifier('le rang est encore accepte', 200, 'EXCEPTION : ' . $e->getMessage());
 }
@@ -582,7 +631,7 @@ verifier('adresse prise telle quelle', true, str_contains($js, "dest.type === 'v
 verifier('les pages du site sont un type', true, str_contains($js, "pages: 'page'"));
 verifier('les pages viennent en tete', true, str_contains($js, "'page', 'continent'"));
 verifier('leur icone', true, str_contains($js, "case 'page': return 'fas fa-file-lines'"));
-verifier('repli sur display_id', true, str_contains($js, 'video.id || video.display_id'));
+verifier('repli sur display_id', true, str_contains($js, 'video.slug || video.id || video.display_id'));
 verifier('le service video est secondaire', true, str_contains($js, 'return null;'));
 
 $ctrl = (string) file_get_contents(__DIR__ . '/../packages/vendor/cms/src/Controllers/Web/WebThemeController.php');

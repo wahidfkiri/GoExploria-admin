@@ -121,7 +121,7 @@ class SearchBarV2 {
         var videos = (payload && Array.isArray(payload.videos)) ? payload.videos : [];
 
         return videos.slice(0, this.videosMax).map(function (video) {
-            var identifiant = video.id || video.display_id || '';
+            var identifiant = video.slug || video.id || video.display_id || '';
             /* Le propietaire de la video sert de sous-titre : la
                destination pour une video de destination, le nom de la
                chaine sinon. */

@@ -19,17 +19,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/styles.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/navigation.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/mega-menu.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/search-bar.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/home-v2/footer.css') }}">
     <style>
         .vh-video-channel-page{--cream:#FAF8F4;--warm-white:#fff;--ink:#0F0E0C;--ink-soft:#3A3832;--ink-muted:#8A8880;--amber:#E8A020;--amber-light:#FDF3E0;--amber-dark:#B87A10;--border:rgba(15,14,12,.08);--border-md:rgba(15,14,12,.14);--shadow-sm:0 1px 3px rgba(15,14,12,.06),0 1px 2px rgba(15,14,12,.04);--shadow-md:0 4px 16px rgba(15,14,12,.08),0 2px 6px rgba(15,14,12,.05);--shadow-lg:0 12px 40px rgba(15,14,12,.12),0 4px 12px rgba(15,14,12,.06);--r-lg:20px;--r-xl:28px;--font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;margin:0;font-family:var(--font-body);background:radial-gradient(circle at top left,rgba(232,160,32,.18),transparent 34%),var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
         .vh-video-channel-page *{box-sizing:border-box}
-        .vh-video-channel-page .vh-page{padding-top:96px}
+        .vh-video-channel-page .vh-page{padding-top:var(--gmt-entete,96px)}
         .vh-video-channel-page .vh-page a{color:inherit;text-decoration:none}
         .vh-video-channel-page .vh-page img,.vh-video-channel-page .vh-page video,.vh-video-channel-page .vh-page iframe,.vh-video-channel-page .modal-video-frame iframe,.vh-video-channel-page .modal-video-frame video{max-width:100%}
+        /* La feuille de l'accueil anime aussi une classe `.hero-text`. */
+        .vh-video-channel-page .hero-text{animation:none}
         .vh-video-channel-page .vh-container{max-width:1200px;margin:0 auto;padding:0 40px}
         .vh-video-channel-page .hero{padding:48px 40px 60px;display:grid;grid-template-columns:1fr 1fr;gap:28px 60px;align-items:center;max-width:1200px;margin:0 auto}
         .vh-video-channel-page .hero-label{display:inline-flex;align-items:center;gap:6px;background:var(--amber-light);color:var(--amber-dark);border:1px solid rgba(232,160,32,.3);border-radius:50px;padding:4px 12px 4px 6px;font-size:12px;font-weight:500;margin-bottom:20px}
@@ -182,9 +179,9 @@
         .vh-video-channel-page .ch-name{font-size:12px;color:var(--ink-soft);font-weight:500}
         .vh-video-channel-page .sep,.vh-video-channel-page .views{font-size:11px;color:var(--ink-muted)}
         .vh-video-channel-page .empty-state{text-align:center;padding:80px 20px;background:rgba(255,255,255,.6);border:1px dashed var(--border-md);border-radius:var(--r-xl)}
-        .vh-video-channel-page .modal-overlay{position:fixed;inset:96px 0 0;z-index:20000;background:rgba(15,14,12,.7);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:.25s;overflow-y:auto}
+        .vh-video-channel-page .modal-overlay{position:fixed;inset:var(--gmt-entete,96px) 0 0;z-index:20000;background:rgba(15,14,12,.7);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:.25s;overflow-y:auto}
         .vh-video-channel-page .modal-overlay.open{opacity:1;pointer-events:auto}
-        .vh-video-channel-page .modal-box{background:var(--warm-white);border-radius:var(--r-xl);overflow:hidden;width:100%;max-width:880px;max-height:calc(100vh - 144px);box-shadow:0 24px 80px rgba(15,14,12,.35);transform:scale(.94) translateY(20px);transition:.3s;display:flex;flex-direction:column}
+        .vh-video-channel-page .modal-box{background:var(--warm-white);border-radius:var(--r-xl);overflow:hidden;width:100%;max-width:880px;max-height:calc(100vh - var(--gmt-entete,96px) - 48px);box-shadow:0 24px 80px rgba(15,14,12,.35);transform:scale(.94) translateY(20px);transition:.3s;display:flex;flex-direction:column}
         .vh-video-channel-page .modal-overlay.open .modal-box{transform:scale(1) translateY(0)}
         .vh-video-channel-page .modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
         .vh-video-channel-page .modal-title{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--ink)}
@@ -195,13 +192,15 @@
         .vh-video-channel-page .modal-footer h4{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink);margin:0 0 4px}
         .vh-video-channel-page .modal-footer p{font-size:13px;color:var(--ink-muted);margin:0}
         .vh-video-channel-page .vh-footer{border-top:1px solid var(--border);padding:32px 40px;display:flex;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;color:var(--ink-muted);font-size:13px}
-        @media(max-width:900px){.vh-video-channel-page .vh-page{padding-top:82px}.vh-video-channel-page .vh-container{padding:0 20px}.vh-video-channel-page .hero{grid-template-columns:1fr;gap:28px;padding:30px 20px 40px}.vh-video-channel-page .hero-visual{order:-1}.vh-video-channel-page .hero-brand{order:-2}.vh-video-channel-page .search-line{grid-template-columns:1fr}.vh-video-channel-page .search-suggestions{top:132px}.vh-video-channel-page .modal-overlay{inset:82px 0 0}.vh-video-channel-page .modal-box{max-height:calc(100vh - 110px)}.vh-video-channel-page .vh-footer{padding:24px 20px;flex-direction:column;gap:12px;text-align:center}}
+        @media(max-width:900px){.vh-video-channel-page .vh-container{padding:0 20px}.vh-video-channel-page .hero{grid-template-columns:1fr;gap:28px;padding:30px 20px 40px}.vh-video-channel-page .hero-visual{order:-1}.vh-video-channel-page .hero-brand{order:-2}.vh-video-channel-page .search-line{grid-template-columns:1fr}.vh-video-channel-page .search-suggestions{top:132px}.vh-video-channel-page .modal-box{max-height:calc(100vh - var(--gmt-entete,96px) - 28px)}.vh-video-channel-page .vh-footer{padding:24px 20px;flex-direction:column;gap:12px;text-align:center}}
         @media(max-width:600px){.vh-video-channel-page .vh-container{padding:0 16px}.vh-video-channel-page .video-grid{grid-template-columns:1fr}.vh-video-channel-page .hero{padding:36px 16px 34px}.vh-video-channel-page .hero h1{font-size:34px}.vh-video-channel-page .hero-stats{gap:18px;flex-wrap:wrap}.vh-video-channel-page .floating-badge{display:none}.vh-video-channel-page .hero-thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}.vh-video-channel-page .search-panel{padding:14px;border-radius:20px}.vh-video-channel-page .search-suggestions{left:14px;right:14px}.vh-video-channel-page .vh-btn-primary,.vh-video-channel-page .vh-btn-ghost{width:100%;justify-content:center}.vh-video-channel-page .section-head{display:block}.vh-video-channel-page .modal-overlay{padding:14px}}
     </style>
 </head>
 <body class="vh-video-channel-page">
     @unless($embedInPlatform ?? false)
-        @include('home-v2.components.Header')
+        {{-- L'en-tete de l'accueil, sur fond plein : il apporte lui-meme ses
+             feuilles et ses scripts. --}}
+        @include('welcome-home.partials.platform-header')
     @endunless
 
     <main class="vh-page">
@@ -337,10 +336,8 @@
         const searchUrl = @json($videoSearchUrl);
         const videoPageBase = @json($videoPageBase ?? '/go-my-tube');
 
-        /* L'adresse d'une vidéo utilise son `id` (stable, lié à sa source)
-           et non son `display_id`, qui n'est qu'un RANG : il change dès
-           qu'une vidéo apparaît ailleurs, et les liens partagés seraient
-           faux. Le rang sert de repli pour les vidéos sans id. */
+        /* L'adresse d'une vidéo porte son titre (`slug`, calculé par le
+           serveur). L'identifiant ne sert plus que de repli. */
         /* Le site d'où vient la vidéo : la page de la destination, ou
            celle de l'établissement. Une vidéo de destination porte les
            deux adresses, la sienne faisant foi. */
@@ -352,7 +349,7 @@
         }
 
         function videoPageUrl(video) {
-            const cle = (video && (video.id || video.display_id)) || '';
+            const cle = (video && (video.slug || video.id || video.display_id)) || '';
             return videoPageBase + '/' + encodeURIComponent(cle);
         }
         let videos = Array.isArray(initialVideos) ? initialVideos : [];
@@ -925,6 +922,32 @@
         renderChannels();
         renderGrid();
     </script>
+    <script>
+    (function () {
+        var entete = document.querySelector('.gx-platform-header .header-v2');
+        if (!entete) { return; }
+
+        /* L'en-tete de l'accueil est fixe et sa hauteur change avec la largeur
+           de l'ecran. En mobile sa barre sort du flux et l'element tombe a
+           0px : on prend le plus bas des deux. Mesure en haut de page
+           seulement, sinon la page sauterait pendant le defilement. */
+        function caler() {
+            if (window.scrollY > 20) { return; }
+            var bas = entete.getBoundingClientRect().bottom;
+            var barre = entete.querySelector('.header-nav');
+            if (barre) { bas = Math.max(bas, barre.getBoundingClientRect().bottom); }
+            if (bas > 0) {
+                document.documentElement.style.setProperty('--gmt-entete', Math.round(bas) + 'px');
+            }
+        }
+
+        caler();
+        window.addEventListener('load', caler);
+        window.addEventListener('resize', caler, { passive: true });
+        if (window.ResizeObserver) { new ResizeObserver(caler).observe(entete); }
+    })();
+    </script>
+
     @include('cms::web.fallback.partials.landing-cart-drawer')
     @include('cms::web.fallback.partials.landing-back-to-top')
 </body>

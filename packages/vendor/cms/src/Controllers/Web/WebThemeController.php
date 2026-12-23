@@ -1245,18 +1245,28 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
     /**
      * Page d'une vidéo — « Go Exploria My Tube », lecture pleine page.
      *
-     * L'identifiant d'adresse est le `id` de la vidéo (`destination-point-12`,
-     * `cms-media-5`…), pas son `display_id` : ce dernier est un RANG, il change
-     * dès qu'une vidéo est ajoutée ailleurs et les liens deviendraient faux.
-     * Le rang reste accepté en entrée pour les adresses déjà partagées.
+     * L'adresse porte le `slug` de la vidéo, tiré de son titre (voir
+     * poserSlugsVideos). L'ancien identifiant (`destination-point-12`,
+     * `cms-media-5`…) et le rang (`global-video-3`) restent acceptés : ils
+     * redirigent vers la nouvelle adresse.
      */
     public function globalVideoShow(Request $request, string $video)
     {
         $toutes = $this->getGlobalVideoChannelItems();
 
-        $courante = $toutes->firstWhere('id', $video) ?: $toutes->firstWhere('display_id', $video);
+        $courante = $toutes->firstWhere('slug', $video)
+            ?: ($toutes->firstWhere('id', $video) ?: $toutes->firstWhere('display_id', $video));
         if (!$courante) {
             abort(404);
+        }
+
+        if ($courante['slug'] !== $video) {
+            /* Le rang bouge à chaque ajout : sa redirection est provisoire. */
+            return redirect()->route(
+                'cms.videos.show',
+                ['video' => $courante['slug']],
+                $courante['id'] === $video ? 301 : 302
+            );
         }
 
         /* À suivre : d'abord la même chaîne, puis le reste, sans la courante. */
@@ -1282,7 +1292,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
         return $this->buildResponse($html, [
             'title' => $titre . ' - ' . $chaine . ' | Go Exploria My Tube',
             'description' => trim((string) ($courante['description'] ?? '')) ?: ('Video publiee par ' . $chaine . ' sur Go Exploria My Tube.'),
-            'canonical' => route('cms.videos.show', ['video' => $courante['id']]),
+            'canonical' => route('cms.videos.show', ['video' => $courante['slug']]),
             'site_name' => 'Go Exploria',
             'image' => $courante['thumbnail'] ?? null,
             'og_type' => 'video.other',
@@ -2366,7 +2376,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
     }
 
     /** Clé et durée du cache de la chaîne globale. */
-    protected const CACHE_CHAINE_VIDEOS = 'gx.chaine-videos.globale.v1';
+    protected const CACHE_CHAINE_VIDEOS = 'gx.chaine-videos.globale.v2';
     protected const CACHE_CHAINE_VIDEOS_SECONDES = 120;
 
     /**
@@ -2400,7 +2410,7 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
     /** Construction réelle de la chaîne — voir le cache ci-dessus. */
     protected function construireChaineVideosGlobale(): Collection
     {
-        return collect()
+        $videos = collect()
             ->merge($this->getGlobalCmsSliderVideoChannelItems())
             ->merge($this->getGlobalCmsMediaVideoChannelItems())
             ->merge($this->getGlobalSliderVideoChannelItems())
@@ -2432,6 +2442,51 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
 
                 return $video;
             });
+
+        return $this->poserSlugsVideos($videos);
+    }
+
+    /**
+     * Donne à chaque vidéo une adresse tirée de son titre, unique.
+     *
+     * Titres identiques : la vidéo au plus petit identifiant garde le titre
+     * seul, les autres y ajoutent leur numéro. On ne numérote pas selon le
+     * rang d'affichage : il change à chaque ajout, et un lien partagé
+     * finirait par ouvrir une autre vidéo.
+     */
+    protected function poserSlugsVideos(Collection $videos): Collection
+    {
+        /* Déjà pris : la recherche, et les anciens identifiants. */
+        $pris = ['search' => true];
+        foreach ($videos as $video) {
+            $pris[(string) $video['id']] = true;
+            $pris[(string) $video['display_id']] = true;
+        }
+
+        $slugs = [];
+        $ordonnees = $videos->sort(fn ($a, $b) => strnatcmp((string) $a['id'], (string) $b['id']));
+
+        foreach ($ordonnees as $cle => $video) {
+            $base = trim(Str::limit(Str::slug((string) ($video['title'] ?? '')), 90, ''), '-') ?: 'video';
+            $numero = preg_match('/(\d+)$/', (string) $video['id'], $m) ? $m[1] : '';
+
+            $slug = $base;
+            if (isset($pris[$slug]) && $numero !== '') {
+                $slug = $base . '-' . $numero;
+            }
+            if (isset($pris[$slug])) {
+                $slug = $base . '-' . Str::slug((string) $video['id']);
+            }
+
+            $pris[$slug] = true;
+            $slugs[$cle] = $slug;
+        }
+
+        return $videos->map(function ($video, $cle) use ($slugs) {
+            $video['slug'] = $slugs[$cle];
+
+            return $video;
+        });
     }
 
     protected function getGlobalVideoEstablishments(): Collection

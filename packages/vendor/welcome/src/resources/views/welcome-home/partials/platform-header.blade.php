@@ -193,6 +193,21 @@
     }
     @endif
 
+    /* Hors de l'accueil, rien ne retire à ce bouton l'habillage par défaut du
+       navigateur (cadre gris clair) : la loupe blanche y disparaissait. La
+       police, elle, est celle du `body` de l'accueil, pas de la page hôte. */
+    .gx-platform-header {
+        font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .gx-platform-header .header-v2 .hdr-search-toggle {
+        padding: 0;
+        border: 0;
+        cursor: pointer;
+    }
+    .gx-platform-header .header-v2 .hdr-search-toggle:not(:hover):not(.is-active) {
+        background: transparent;
+    }
+
     /* Liens et icônes : blanc franc. Le bleuté d'origine (#eaf0fb) était
        calculé pour se poser sur une photo, pas sur du noir plein.
 
