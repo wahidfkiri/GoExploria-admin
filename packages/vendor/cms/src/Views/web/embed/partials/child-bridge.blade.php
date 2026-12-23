@@ -431,6 +431,16 @@
         if (m[1].indexOf('page/') === 0) return true; // page personnalisée
         return !ROUTES_INTERNES.test(m[1]);           // URL SEO /company/{id}/{slug}
     }
+    /* Page de la PLATEFORME, hors site d'établissement (activité, destination,
+       Go My Tube…) : elle a son propre en-tête et ses hauteurs en vh. Chargée
+       dans l'iframe, haute de tout le site, elle s'étirait sur des milliers de
+       pixels (constaté sur les cartes « Nos activités »). Restent dans
+       l'iframe : le paiement commun, les fichiers et les adresses techniques. */
+    function estPagePlateforme(url) {
+        if (url.origin !== window.location.origin) return false;
+        if (/^\/(company|achat|storage|themes|theme-iframe|api)(\/|$)/.test(url.pathname)) return false;
+        return !/\.[a-z0-9]{2,5}$/i.test(url.pathname);
+    }
     document.addEventListener('click', function (e) {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         var a = e.target.closest && e.target.closest('a[href]');
@@ -441,7 +451,7 @@
         try { url = new URL(a.getAttribute('href'), window.location.href); } catch (err) { return; }
         // Ancre dans la page courante : traitée en capture (voir plus bas).
         if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
-        if (!estPageShell(url)) return;
+        if (!estPageShell(url) && !estPagePlateforme(url)) return;
         e.preventDefault();
         naviguerEnHaut(url.href);
     });

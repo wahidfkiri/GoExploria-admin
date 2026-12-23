@@ -81,9 +81,10 @@
             @endphp
 
             {{-- Une activité sans slug n'a pas de page publique : on la rend en
-                 <div> plutôt qu'en lien mort. --}}
+                 <div> plutôt qu'en lien mort. target="_top" : le site est servi
+                 dans une iframe, l'activité s'ouvre dans la page entière. --}}
             <{{ $gxActUrl ? 'a' : 'div' }} class="gxact-card"
-                @if($gxActUrl) href="{{ $gxActUrl }}" @endif>
+                @if($gxActUrl) href="{{ $gxActUrl }}" target="_top" @endif>
                 <div class="gxact-vis">
                     @if($gxActSrc)
                         <img src="{{ $gxActSrc }}" alt="{{ $gxAct->name }}" loading="lazy">

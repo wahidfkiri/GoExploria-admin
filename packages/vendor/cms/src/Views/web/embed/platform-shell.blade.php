@@ -297,14 +297,13 @@
             if (data.type === 'overlay-open') suivreBandeVisible(true);
             if (data.type === 'overlay-close') suivreBandeVisible(false);
             // Lien du site vers une autre de ses pages (menu, sélecteur de
-            // langue) : c'est CETTE page qui navigue, pour que l'adresse
+            // langue) ou vers la plateforme (activité, destination…) : c'est CETTE page qui navigue, pour que l'adresse
             // affichée change. L'iframe est « sandbox » : elle ne peut pas
-            // toujours le faire elle-même. Même origine et adresse
-            // /company/… exigées.
+            // toujours le faire elle-même. Même origine exigée.
             if (data.type === 'navigate') {
                 try {
                     var cible = new URL(String(data.url || ''), window.location.href);
-                    if (cible.origin === selfOrigin && /^\/company\/\d+(\/|$)/.test(cible.pathname)) {
+                    if (cible.origin === selfOrigin) {
                         window.location.href = cible.href;
                     }
                 } catch (err) { /* adresse illisible : ignorée */ }
