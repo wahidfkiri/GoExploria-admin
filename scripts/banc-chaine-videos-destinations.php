@@ -34,6 +34,10 @@ config([
 ]);
 DB::purge('banc');
 DB::purge('cms');
+/* Quartier et Arrondissement nomment la connexion « mysql » : sans cela le
+   banc lirait la vraie base locale. */
+DB::extend('mysql', fn () => DB::connection('banc'));
+DB::purge('mysql');
 
 register_shutdown_function(function () use ($fichier) { @unlink($fichier); });
 
@@ -332,6 +336,118 @@ verifier('le point d un etablissement absent aussi', null, $globales->firstWhere
 
 verifier('les 8 videos de destination sont intactes', 8, $parNature->get('destination', collect())->count());
 
+echo PHP_EOL . '--- Categories puis destinations ---' . PHP_EOL;
+
+/* Une transaction : ces donnees ne doivent pas changer les comptes des
+   controles suivants. */
+Schema::create('map_categories', function (Blueprint $t) {
+    $t->id();
+    $t->string('name');
+    $t->string('slug')->nullable();
+    $t->string('icon_class')->nullable();
+    $t->string('color')->nullable();
+    $t->string('image')->nullable();
+    $t->boolean('is_active')->default(true);
+    $t->integer('sort_order')->default(0);
+    $t->timestamps();
+});
+Schema::create('destination_map_category', function (Blueprint $t) {
+    $t->id();
+    $t->string('niveau');
+    $t->unsignedBigInteger('destination_id');
+    $t->unsignedBigInteger('map_category_id');
+    $t->timestamps();
+});
+foreach (['provinces' => ['country_id'], 'countries' => ['continent_id'], 'regions' => ['province_id'], 'villes' => ['region_id', 'province_id'],
+    'quartiers' => ['ville_id'], 'etablissements' => ['ville_id', 'province_id']] as $table => $colonnes) {
+    foreach ($colonnes as $colonne) {
+        if (!Schema::hasColumn($table, $colonne)) {
+            Schema::table($table, fn (Blueprint $t) => $t->unsignedBigInteger($colonne)->nullable());
+        }
+    }
+}
+
+DB::beginTransaction();
+
+DB::table('continents')->insert(['id' => 1, 'name' => 'Amerique du Nord', 'slug' => 'amerique-du-nord']);
+DB::table('countries')->insert(['id' => 2, 'name' => 'Canada', 'slug' => 'canada', 'continent_id' => 1]);
+DB::table('provinces')->insert(['id' => 8, 'name' => 'Province Quebec', 'slug' => 'quebec', 'country_id' => 2]);
+/* Region 200 rattachee a la province ; ville 12 directement a la province :
+   un niveau absent ne doit pas couper la chaine. */
+DB::table('regions')->insert(['id' => 200, 'name' => 'Charlevoix', 'slug' => 'charlevoix', 'province_id' => 8]);
+DB::table('villes')->where('id', 12)->update(['province_id' => 8]);
+DB::table('quartiers')->insert(['id' => 5, 'name' => 'Plateau', 'slug' => 'plateau', 'ville_id' => 12]);
+DB::table('etablissements')->where('id', 1)->update(['ville_id' => 13]);
+DB::table('map_categories')->insert([
+    ['id' => 1, 'name' => 'Restaurants', 'slug' => 'restaurants', 'is_active' => 1, 'sort_order' => 2],
+    ['id' => 2, 'name' => 'Musée', 'slug' => 'musee', 'is_active' => 1, 'sort_order' => 1],
+    ['id' => 3, 'name' => 'Plage', 'slug' => 'plage', 'is_active' => 1, 'sort_order' => 3],
+    ['id' => 4, 'name' => 'Coupee', 'slug' => 'coupee', 'is_active' => 0, 'sort_order' => 4],
+    ['id' => 5, 'name' => 'Sport', 'slug' => 'sport', 'is_active' => 1, 'sort_order' => 5],
+]);
+DB::table('map_points')->where('id', 1)->update(['map_category_id' => 1]);
+DB::table('map_points')->where('id', 2)->update(['category' => 'restaurant']);      // singulier, sans identifiant
+DB::table('map_points')->where('id', 9)->update(['category' => 'video_map']);       // valeur technique
+DB::table('map_points')->where('id', 3)->update(['map_category_id' => 4]);          // categorie desactivee
+DB::table('map_points')->where('id', 12)->update(['map_category_id' => 1]);         // point d'etablissement
+DB::table('destination_map_category')->insert([
+    ['niveau' => 'ville', 'destination_id' => 12, 'map_category_id' => 3],
+    ['niveau' => 'region', 'destination_id' => 200, 'map_category_id' => 5],        // aucune video
+]);
+$gabarit = (array) DB::table('map_points')->find(1);
+$poser = function (int $id, array $valeurs) use ($gabarit) {
+    DB::table('map_points')->insert(array_merge($gabarit, ['id' => $id, 'map_category_id' => null, 'category' => null], $valeurs));
+};
+$poser(50, ['title' => 'Au Plateau', 'youtube_url' => 'https://youtu.be/ppppppppppp', 'map_category_id' => 2, 'display_locations' => '["quartier:5","ville:12"]']);
+/* La meme video, posee ailleurs sous une autre ecriture. */
+$poser(51, ['title' => 'Copie', 'youtube_url' => 'https://www.youtube.com/watch?v=ppppppppppp', 'map_category_id' => 1, 'display_locations' => '["ville:13"]']);
+/* La video par defaut de 25 destinations, toutes au Quebec. */
+foreach (range(100, 124) as $i) {
+    $poser($i, ['title' => 'A ville ' . $i, 'youtube_url' => 'https://youtu.be/GGGGGGGGGGG', 'map_category_id' => 2,
+        'display_locations' => json_encode(['ville:' . ($i % 2 ? 12 : 13), 'province:8', 'country:2'])]);
+}
+DB::table('map_point_videos')->insert(['map_point_id' => 100, 'title' => 'Vraie video', 'youtube_url' => 'https://youtu.be/VVVVVVVVVVV', 'sort_order' => 1]);
+
+Illuminate\Support\Facades\Cache::flush();
+$chaine = (new ReflectionMethod($controleur, 'chaineVideosGlobale'))->invoke($controleur);
+$v = collect($chaine['videos']);
+$r = $chaine['reperes'];
+$de = fn (string $titre, string $champ) => $v->firstWhere('title', $titre)[$champ] ?? null;
+
+verifier('categorie du point, puis celle de la ville', ['restaurants', 'plage'], $de('Vieux-Port', 'categories'));
+verifier('« restaurant » rejoint « Restaurants »', ['restaurants', 'plage'], $de('Mont Royal', 'categories'));
+verifier('« video_map » n est pas une categorie', ['plage'], $de('En cours', 'categories'));
+verifier('categorie desactivee : autres videos', ['autres'], $de('Chutes', 'categories'));
+verifier('etablissement : sa categorie, sans celle de la ville', ['restaurants'], $de('Bijouterie BP', 'categories'));
+verifier('etablissement : lieu de sa fiche et de son point', ['ville:12', 'ville:13'], collect($de('Bijouterie BP', 'lieux'))->sort()->values()->all());
+
+$plateau = $v->filter(fn ($x) => ($x['source_id'] ?? '') === 'ppppppppppp');
+verifier('la meme video ne parait qu une fois', 1, $plateau->count());
+verifier('avec ses deux lieux', ['quartier:5', 'ville:13'], collect($plateau->first()['lieux'])->sort()->values()->all());
+verifier('et ses deux categories', ['musee', 'restaurants'], collect($plateau->first()['categories'])->sort()->values()->all());
+
+$chaineDe = function (string $cle) use ($r) {
+    for ($noms = []; $cle && count($noms) < 9; $cle = $r['noeuds'][$cle]['parent']) { $noms[] = $r['noeuds'][$cle]['nom']; }
+    return $noms;
+};
+verifier('fil complet, niveaux absents sautes', ['Plateau', 'Montreal', 'Province Quebec', 'Canada', 'Amerique du Nord'], $chaineDe('quartier:5'));
+
+$gen = $v->filter(fn ($x) => ($x['source_id'] ?? '') === 'GGGGGGGGGGG')->values();
+verifier('la video par defaut : une carte pour 25 villes', 1, $gen->count());
+verifier('placee au lieu commun', ['province:8'], $gen[0]['lieux']);
+verifier('la vraie video d un tel point est gardee', true, $de('Vraie video', 'id') !== null);
+$reunie = (new ReflectionMethod($controleur, 'videoReunie'))->invoke($controleur, $v, 'destination-point-117');
+verifier('ancienne adresse d une copie : la video reunie', $gen[0]['id'], $reunie['id'] ?? null);
+
+verifier('categories dans l ordre de l admin, autres a la fin', ['musee', 'restaurants', 'plage', 'sport', 'autres'], array_column($r['categories'], 'slug'));
+verifier('destination reliee sans video', ['region:200' => ['sport']], collect($r['destinations'])->where('noeud', 'region:200')->pluck('categories', 'noeud')->all());
+verifier('adresse de sa page', '/travel-destination/region/200/charlevoix', $r['noeuds']['region:200']['url']);
+
+DB::rollBack();
+Schema::drop('map_categories');
+Schema::drop('destination_map_category');
+Illuminate\Support\Facades\Cache::flush();
+
 echo PHP_EOL . '--- Recherche et filtres ---' . PHP_EOL;
 
 $appel = function (array $parametres) use (&$controleur) {
@@ -581,7 +697,7 @@ verifier('une tranche de 60', 1, preg_match('~const PAS_AFFICHAGE = 60;~', $vue)
 verifier('seule la tranche est posee', 1, preg_match(
     '~const tranche = list\.slice\(0, nbAffichees\);~', $vue));
 verifier('les groupes sont faits sur la tranche', 1, preg_match(
-    '~grouperParChaine\(tranche\)~', $vue));
+    '~grouper\(tranche\)~', $vue));
 verifier('le bouton n apparait que s il reste', 1, preg_match(
     '~reste > 0 \? `[^`]*id="voirPlus"~s', $vue));
 verifier('il annonce ce qui reste', 1, preg_match('~voir-plus-reste~', $vue));
@@ -592,7 +708,7 @@ verifier('et il en redemande une tranche', 1, preg_match(
 verifier('un autre appel repart du debut', 1, preg_match(
     '~function renderGrid\(garderLaTranche = false\) \{.*?if \(!garderLaTranche\) \{\s*nbAffichees = PAS_AFFICHAGE;~s', $vue));
 verifier('le compteur dit la tranche et le total', 1, preg_match(
-    '~\$\{tranche\.length\} sur \$\{list\.length\} video~', $vue));
+    '~\$\{tranche\.length\} sur \$\{list\.length\} vidéos~', $vue));
 /* Le clic refait la grille en entier : sans rendre la page ou elle
    etait, il renverrait le lecteur tout en haut. */
 verifier('le clic ne renvoie pas en haut', 1, preg_match(

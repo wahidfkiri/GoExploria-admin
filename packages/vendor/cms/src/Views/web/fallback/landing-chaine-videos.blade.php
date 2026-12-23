@@ -3,6 +3,7 @@
     $siteDescription = trim((string) ($siteDescription ?? ''));
     $videoSearchUrl = $videoSearchUrl ?? (\Illuminate\Support\Facades\Route::has('cms.videos.search') ? route('cms.videos.search') : url('/go-my-tube/search'));
     $videos = collect($videoChannelVideos ?? [])->values();
+    $exploration = ($exploration ?? []) + ['categories' => [], 'noeuds' => [], 'destinations' => []];
     $featuredVideo = $videos->first();
     $channels = $videos
         ->groupBy(fn ($video) => data_get($video, 'channel') ?: 'Videos')
@@ -132,6 +133,54 @@
         .vh-video-channel-page .kind-pill .kind-count{font-size:11px;background:var(--amber-light);color:var(--amber-dark);border-radius:50px;padding:1px 8px;font-weight:600}
         .vh-video-channel-page .kind-pill.active .kind-count{background:rgba(255,255,255,.18);color:#fff}
         .vh-video-channel-page .kind-pill[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+        .vh-video-channel-page .explorer-section{padding:14px 0 6px;scroll-margin-top:var(--gmt-entete,96px)}
+        .vh-video-channel-page #videosAnchor{scroll-margin-top:calc(var(--gmt-entete,96px) + 16px)}
+        .vh-video-channel-page .explorer-etape{margin-bottom:26px}
+        .vh-video-channel-page .explorer-titre{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+        .vh-video-channel-page .explorer-numero{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:14px;flex-shrink:0}
+        .vh-video-channel-page .explorer-titre h2{font-family:var(--font-display);font-size:20px;font-weight:700;margin:0;color:var(--ink)}
+        .vh-video-channel-page .explorer-titre p{margin:2px 0 0;font-size:13px;color:var(--ink-muted)}
+        .vh-video-channel-page .cat-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+        .vh-video-channel-page .cat-carte{display:flex;align-items:center;gap:12px;min-width:0;background:var(--warm-white);border:1.5px solid var(--border);border-radius:16px;padding:12px;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:.2s}
+        .vh-video-channel-page .cat-carte:hover{border-color:var(--border-md);box-shadow:var(--shadow-md);transform:translateY(-2px)}
+        .vh-video-channel-page .cat-carte.active{background:var(--ink);border-color:var(--ink);color:#fff}
+        .vh-video-channel-page .cat-carte.est-ailleurs{background:transparent;border-style:dashed}
+        .vh-video-channel-page .cat-icone{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:17px;flex-shrink:0;overflow:hidden}
+        .vh-video-channel-page .cat-icone img{width:100%;height:100%;object-fit:contain}
+        .vh-video-channel-page .cat-texte{min-width:0}
+        .vh-video-channel-page .cat-nom{display:block;font-size:14px;font-weight:600;line-height:1.25;hyphens:auto;overflow-wrap:break-word}
+        .vh-video-channel-page .cat-compte{display:block;font-size:12px;color:var(--ink-muted);margin-top:2px}
+        .vh-video-channel-page .cat-carte.active .cat-compte{color:rgba(255,255,255,.7)}
+        .vh-video-channel-page .lieu-boite{background:var(--warm-white);border:1px solid var(--border-md);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--shadow-sm)}
+        .vh-video-channel-page .lieu-fil{display:flex;flex-wrap:wrap;align-items:center;gap:6px;list-style:none;margin:0;padding:0}
+        .vh-video-channel-page .lieu-fil li{display:inline-flex;align-items:center;gap:6px}
+        .vh-video-channel-page .lieu-fil li+li:before{content:"\f054";font-family:"Font Awesome 6 Free";font-weight:900;font-size:9px;color:var(--ink-muted)}
+        .vh-video-channel-page .lieu-pas{display:inline-flex;flex-direction:column;border:0;background:transparent;border-radius:10px;padding:5px 10px;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:.15s}
+        .vh-video-channel-page .lieu-pas:hover{background:var(--amber-light)}
+        .vh-video-channel-page .lieu-pas small{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-muted)}
+        .vh-video-channel-page .lieu-pas span{font-size:14px;font-weight:600;line-height:1.3}
+        .vh-video-channel-page .lieu-pas[aria-current]{background:var(--amber-light);box-shadow:inset 0 0 0 1.5px var(--amber)}
+        .vh-video-channel-page .lieu-choix{border-top:1px solid var(--border);margin-top:14px;padding-top:14px}
+        .vh-video-channel-page .lieu-invite{font-size:13px;color:var(--ink-soft);margin:0 0 10px}
+        .vh-video-channel-page .lieu-puces{display:flex;flex-wrap:wrap;gap:8px}
+        .vh-video-channel-page .lieu-puce{display:inline-flex;align-items:center;gap:8px;max-width:100%;border:1.5px solid var(--border);background:var(--cream);border-radius:50px;padding:7px 8px 7px 14px;font:inherit;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;transition:.15s}
+        .vh-video-channel-page .lieu-puce:hover{border-color:var(--amber);background:var(--amber-light)}
+        .vh-video-channel-page .lieu-puce small{font-size:11px;color:var(--ink-muted)}
+        .vh-video-channel-page .lieu-puce b{font-size:11px;background:var(--ink);color:#fff;border-radius:50px;padding:2px 8px}
+        .vh-video-channel-page .lieu-puce.est-plus{padding-right:14px;background:transparent;border-style:dashed}
+        .vh-video-channel-page .liees{margin:0 0 30px}
+        .vh-video-channel-page .liees h3{font-family:var(--font-display);font-size:16px;margin:0 0 12px;color:var(--ink)}
+        .vh-video-channel-page .liees-grille{display:flex;flex-wrap:wrap;gap:10px}
+        .vh-video-channel-page .liee{display:inline-flex;align-items:center;gap:10px;background:var(--warm-white);border:1px solid var(--border-md);border-radius:14px;padding:10px 14px;transition:.2s}
+        .vh-video-channel-page .liee:hover{border-color:var(--amber);box-shadow:var(--shadow-sm)}
+        .vh-video-channel-page .liee i{color:var(--amber-dark)}
+        .vh-video-channel-page .liee strong{display:block;font-size:13px}
+        .vh-video-channel-page .liee small{display:block;font-size:11px;color:var(--ink-muted)}
+        .vh-video-channel-page .group-tout{border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--amber-dark);cursor:pointer;padding:4px 0}
+        .vh-video-channel-page .group-tout:hover{text-decoration:underline}
+        .vh-video-channel-page .filtre-raz{border:1.5px solid var(--border-md);background:var(--warm-white);border-radius:50px;padding:8px 16px;font:inherit;font-size:13px;font-weight:500;color:var(--ink-soft);cursor:pointer;flex-shrink:0}
+        .vh-video-channel-page .filtre-raz:hover{border-color:var(--ink);color:var(--ink)}
+        .vh-video-channel-page .explorer-section button:focus-visible,.vh-video-channel-page .videos-section button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
         .vh-video-channel-page .videos-section{padding:12px 0 56px}
         .vh-video-channel-page .video-groups{display:block}
         .vh-video-channel-page .video-group{margin:0 0 40px}
@@ -149,6 +198,8 @@
         .vh-video-channel-page .video-card:hover{box-shadow:var(--shadow-md);transform:translateY(-3px)}
         .vh-video-channel-page .video-thumb-wrap{position:relative;aspect-ratio:16/9;overflow:hidden;background:#E8E4DC}
         .vh-video-channel-page .video-thumb-wrap img,.vh-video-channel-page .video-thumb-wrap video,.vh-video-channel-page .video-thumb-wrap iframe{width:100%;height:100%;object-fit:cover;border:0;display:block}
+        /* Fichier sans vignette : un fond sombre plutot qu un rectangle vide. */
+        .vh-video-channel-page .video-thumb-wrap video{background:linear-gradient(135deg,#2A2720 0%,#4A443A 60%,#1E1C18 100%)}
         .vh-video-channel-page .video-thumb-wrap iframe{pointer-events:none}
         .vh-video-channel-page .video-thumb-placeholder{width:100%;height:100%;background:linear-gradient(135deg,#2A2720 0%,#3C3830 60%,#1E1C18 100%);display:grid;place-items:center;color:#fff;font-size:34px}
         .vh-video-channel-page .play-overlay{position:absolute;inset:0;background:rgba(15,14,12,.35);display:grid;place-items:center;opacity:0;transition:.25s}
@@ -193,7 +244,7 @@
         .vh-video-channel-page .modal-footer p{font-size:13px;color:var(--ink-muted);margin:0}
         .vh-video-channel-page .vh-footer{border-top:1px solid var(--border);padding:32px 40px;display:flex;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;color:var(--ink-muted);font-size:13px}
         @media(max-width:900px){.vh-video-channel-page .vh-container{padding:0 20px}.vh-video-channel-page .hero{grid-template-columns:1fr;gap:28px;padding:30px 20px 40px}.vh-video-channel-page .hero-visual{order:-1}.vh-video-channel-page .hero-brand{order:-2}.vh-video-channel-page .search-line{grid-template-columns:1fr}.vh-video-channel-page .search-suggestions{top:132px}.vh-video-channel-page .modal-box{max-height:calc(100vh - var(--gmt-entete,96px) - 28px)}.vh-video-channel-page .vh-footer{padding:24px 20px;flex-direction:column;gap:12px;text-align:center}}
-        @media(max-width:600px){.vh-video-channel-page .vh-container{padding:0 16px}.vh-video-channel-page .video-grid{grid-template-columns:1fr}.vh-video-channel-page .hero{padding:36px 16px 34px}.vh-video-channel-page .hero h1{font-size:34px}.vh-video-channel-page .hero-stats{gap:18px;flex-wrap:wrap}.vh-video-channel-page .floating-badge{display:none}.vh-video-channel-page .hero-thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}.vh-video-channel-page .search-panel{padding:14px;border-radius:20px}.vh-video-channel-page .search-suggestions{left:14px;right:14px}.vh-video-channel-page .vh-btn-primary,.vh-video-channel-page .vh-btn-ghost{width:100%;justify-content:center}.vh-video-channel-page .section-head{display:block}.vh-video-channel-page .modal-overlay{padding:14px}}
+        @media(max-width:600px){.vh-video-channel-page .vh-container{padding:0 16px}.vh-video-channel-page .video-grid{grid-template-columns:1fr}.vh-video-channel-page .hero{padding:36px 16px 34px}.vh-video-channel-page .hero h1{font-size:34px}.vh-video-channel-page .hero-stats{gap:18px;flex-wrap:wrap}.vh-video-channel-page .floating-badge{display:none}.vh-video-channel-page .cat-grille{grid-template-columns:1fr 1fr;gap:8px}.vh-video-channel-page .cat-carte{padding:10px;gap:9px}.vh-video-channel-page .cat-icone{width:34px;height:34px;font-size:14px;border-radius:10px}.vh-video-channel-page .cat-nom{font-size:13px}.vh-video-channel-page .videos-section .section-head{align-items:flex-start;gap:12px}.vh-video-channel-page .hero-thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}.vh-video-channel-page .search-panel{padding:14px;border-radius:20px}.vh-video-channel-page .search-suggestions{left:14px;right:14px}.vh-video-channel-page .vh-btn-primary,.vh-video-channel-page .vh-btn-ghost{width:100%;justify-content:center}.vh-video-channel-page .section-head{display:block}.vh-video-channel-page .modal-overlay{padding:14px}}
     </style>
 </head>
 <body class="vh-video-channel-page">
@@ -280,7 +331,47 @@
             </div>
         </section>
 
-        <div id="videosAnchor"></div>
+        {{-- Le parcours du voyageur : une catégorie, puis un lieu. Rempli par
+             renderExplorer() ; un choix sans vidéo n'est jamais proposé. --}}
+        <section class="explorer-section" id="explorer">
+            <div class="vh-container">
+                <div class="explorer-etape">
+                    <div class="explorer-titre">
+                        <span class="explorer-numero" aria-hidden="true">1</span>
+                        <div><h2>Que voulez-vous découvrir ?</h2><p>Choisissez une catégorie de vidéos</p></div>
+                    </div>
+                    <div class="cat-grille" id="categoriesGrille" role="group" aria-label="Catégories de vidéos"></div>
+                </div>
+                <div class="explorer-etape">
+                    <div class="explorer-titre">
+                        <span class="explorer-numero" aria-hidden="true">2</span>
+                        <div><h2>À quel endroit ?</h2><p>Du continent jusqu'au quartier, précisez votre destination</p></div>
+                    </div>
+                    <div class="lieu-boite">
+                        <nav aria-label="Destination choisie"><ol class="lieu-fil" id="lieuFil"></ol></nav>
+                        <div class="lieu-choix" id="lieuChoix"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="videos-section">
+            <div class="vh-container">
+                <div id="videosAnchor"></div>
+                <div class="section-head">
+                    <div><h2 id="gridTitle" aria-live="polite">Toutes les vidéos</h2><p id="gridMeta">{{ $videos->count() }} vidéo(s)</p></div>
+                    <button type="button" class="filtre-raz" id="filtreRaz" hidden><i class="fa-solid fa-rotate-left"></i> Tout afficher</button>
+                </div>
+                <div class="liees" id="destinationsLiees" hidden></div>
+                <div class="video-groups" id="videoGrid"></div>
+                <div id="emptyState" class="empty-state" style="display:none">
+                    <div style="font-size:48px;margin-bottom:16px"><i class="fa-solid fa-video-slash"></i></div>
+                    <h3 style="font-family:var(--font-display);font-size:20px;color:var(--ink);margin:0 0 8px">Aucune vidéo trouvée</h3>
+                    <p style="color:var(--ink-muted);font-size:14px;margin:0">Essayez un autre mot, une autre catégorie ou une destination plus large.</p>
+                </div>
+            </div>
+        </section>
+
         <section class="channels-section">
             <div class="vh-container">
                 <div class="section-head">
@@ -291,19 +382,6 @@
             </div>
         </section>
 
-        <section class="videos-section">
-            <div class="vh-container">
-                <div class="section-head">
-                    <div><h2 id="gridTitle">Toutes les videos</h2><p id="gridMeta">{{ $videos->count() }} video(s)</p></div>
-                </div>
-                <div class="video-groups" id="videoGrid"></div>
-                <div id="emptyState" class="empty-state" style="display:none">
-                    <div style="font-size:48px;margin-bottom:16px"><i class="fa-solid fa-video-slash"></i></div>
-                    <h3 style="font-family:var(--font-display);font-size:20px;color:var(--ink);margin:0 0 8px">Aucune video trouvee</h3>
-                    <p style="color:var(--ink-muted);font-size:14px;margin:0">Ajoutez des videos dans les sliders, les sliders CMS, cms_media, ou sur un point de carte dans l'onglet Geo Maps Videos d'une destination.</p>
-                </div>
-            </div>
-        </section>
     </main>
 
     @include('cms::web.fallback.partials.landing-cms-footer')
@@ -352,7 +430,15 @@
             const cle = (video && (video.slug || video.id || video.display_id)) || '';
             return videoPageBase + '/' + encodeURIComponent(cle);
         }
-        let videos = Array.isArray(initialVideos) ? initialVideos : [];
+        /* Toutes les vidéos sont dans la page (une seule fois chacune) : les
+           filtres et leurs compteurs se calculent ici, sans aller-retour. */
+        const exploration = @json($exploration);
+        const toutesVideos = Array.isArray(initialVideos) ? initialVideos : [];
+        let videos = toutesVideos;
+        let activeCategorie = '';
+        /* Clé d'un lieu (« ville:12 ») ; vide = le monde entier. */
+        let activeLieu = '';
+        let tousLesLieux = false;
         let activeFilter = 'all';
         /* Nature du proprietaire : all | etablissement | destination. */
         let activeKind = 'all';
@@ -376,7 +462,7 @@
         function esc(value) {
             const div = document.createElement('div');
             div.textContent = value || '';
-            return div.innerHTML;
+            return div.innerHTML.replace(/"/g, '&quot;');
         }
 
         function channelColor(name) {
@@ -481,7 +567,7 @@
            rendu, et repli si la recherche serveur echoue. */
         function chainesDesVideos() {
             const map = new Map();
-            videos.forEach(video => {
+            videosFiltrees({ chaine: false }).forEach(video => {
                 const name = video.channel || 'Videos';
                 const kind = video.owner_kind || 'etablissement';
                 const ligne = map.get(name) || { name: name, count: 0, kind: kind };
@@ -523,6 +609,7 @@
                 button.addEventListener('click', () => {
                     if (button.hasAttribute('disabled')) return;
                     activeKind = button.dataset.kind || 'all';
+                    allChannels = [];
                     /* La chaine retenue n'existe pas forcement dans l'autre
                        nature : on repart de toutes. */
                     activeFilter = 'all';
@@ -560,19 +647,197 @@
             });
         }
 
-        function filteredVideos() {
-            const q = searchQuery.trim().toLowerCase();
-            return videos.filter(video => {
-                const kindOk = activeKind === 'all' || (video.owner_kind || 'etablissement') === activeKind;
-                const channelOk = activeFilter === 'all' || video.channel === activeFilter;
-                const text = [video.title, video.description, video.channel, video.source_label, video.origin_label, video.destination_name, video.destination_level_label].join(' ').toLowerCase();
-                return kindOk && channelOk && (!q || text.includes(q));
+        function normaliser(texte) {
+            return String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        }
+
+        const categorieDe = slug => exploration.categories.find(c => c.slug === slug) || null;
+        const noeudDe = cle => exploration.noeuds[cle] || null;
+
+        /* D'un lieu jusqu'au continent, du plus précis au plus large. */
+        function remonter(cle) {
+            const chaine = [];
+            while (cle && noeudDe(cle) && !chaine.includes(cle)) {
+                chaine.push(cle);
+                cle = noeudDe(cle).parent;
+            }
+            return chaine;
+        }
+
+        /* Ce que les filtres lisent, calculé une fois par vidéo : tous ses
+           lieux, ancêtres compris, et son texte de recherche. */
+        const fiches = new Map();
+        toutesVideos.forEach(video => {
+            const lieux = new Set((video.lieux || []).flatMap(remonter));
+            const categories = video.categories || [];
+            fiches.set(video, {
+                lieux: lieux,
+                categories: categories,
+                texte: normaliser([video.title, video.description, video.channel, video.source_label, video.origin_label, video.destination_name, video.destination_level_label]
+                    .concat(categories.map(c => (categorieDe(c) || {}).nom))
+                    .concat(Array.from(lieux, l => noeudDe(l).nom)).join(' ')),
             });
+        });
+
+        /* Un compteur ignore son propre filtre : les catégories se comptent
+           pour le lieu choisi, les lieux pour la catégorie choisie. */
+        function videosFiltrees({ categorie = true, lieu = true, chaine = true, nature = true } = {}) {
+            const q = normaliser(searchQuery.trim());
+            return toutesVideos.filter(video => {
+                const fiche = fiches.get(video);
+                return (!nature || activeKind === 'all' || (video.owner_kind || 'etablissement') === activeKind)
+                    && (!chaine || activeFilter === 'all' || video.channel === activeFilter)
+                    && (!categorie || !activeCategorie || fiche.categories.includes(activeCategorie))
+                    && (!lieu || !activeLieu || fiche.lieux.has(activeLieu))
+                    && (!q || fiche.texte.includes(q));
+            });
+        }
+
+        /* Le lieu juste sous le lieu choisi, sur la chaîne d'une vidéo. */
+        function lieuxSuivants(video) {
+            return Array.from(fiches.get(video).lieux).filter(cle => (noeudDe(cle).parent || '') === activeLieu);
+        }
+
+        /* Les vidéos à afficher, rangées par groupe : par catégorie tant
+           qu'aucune n'est choisie, par lieu ensuite. */
+        function groupeDe(video) {
+            if (!activeCategorie) { return fiches.get(video).categories[0] || ''; }
+            return lieuxSuivants(video)[0] || '';
+        }
+
+        function filteredVideos() {
+            const liste = videosFiltrees();
+            const tailles = new Map();
+            liste.forEach(v => { const g = groupeDe(v); tailles.set(g, (tailles.get(g) || 0) + 1); });
+            const ordre = activeCategorie
+                ? Array.from(tailles.keys()).sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0) || tailles.get(b) - tailles.get(a))
+                : exploration.categories.map(c => c.slug);
+            return liste
+                .map(v => ({ v: v, rang: ordre.indexOf(groupeDe(v)) }))
+                .sort((a, b) => a.rang - b.rang)
+                .map(e => e.v);
+        }
+
+        const pluriel = n => `${n} vidéo${n > 1 ? 's' : ''}`;
+
+        function iconeCategorieHtml(c) {
+            const contenu = c.image
+                ? `<img src="${esc(c.image)}" alt="" loading="lazy">`
+                : `<i class="${esc(c.icone)}"></i>`;
+            return `<span class="cat-icone" style="background:${esc(c.couleur)}22;color:${esc(c.couleur)}">${contenu}</span>`;
+        }
+
+        function renderCategories() {
+            const base = videosFiltrees({ categorie: false });
+            const cartes = [{ slug: '', nom: 'Toutes les vidéos', icone: 'fa-solid fa-film', couleur: '#E8A020', nombre: base.length }]
+                .concat(exploration.categories.map(c => ({ ...c, nombre: base.filter(v => fiches.get(v).categories.includes(c.slug)).length })))
+                /* Sans vidéo ici mais ailleurs : la catégorie reste proposée,
+                   et la choisir élargit le lieu (voir explorer). */
+                .filter(c => c.slug === '' || c.nombre > 0 || c.slug === activeCategorie || !searchQuery.trim());
+
+            const grille = document.getElementById('categoriesGrille');
+            grille.innerHTML = cartes.map(c => {
+                const active = c.slug === activeCategorie;
+                return `
+                    <button type="button" class="cat-carte ${active ? 'active' : ''} ${c.nombre || active ? '' : 'est-ailleurs'}" data-categorie="${esc(c.slug)}" aria-pressed="${active}">
+                        ${iconeCategorieHtml(c)}
+                        <span class="cat-texte"><span class="cat-nom">${esc(c.nom)}</span><span class="cat-compte">${c.nombre ? pluriel(c.nombre) : (activeLieu ? 'Ailleurs' : 'Destinations à voir')}</span></span>
+                    </button>`;
+            }).join('');
+            grille.querySelectorAll('[data-categorie]').forEach(b => b.addEventListener('click', () => explorer({ categorie: b.dataset.categorie })));
+        }
+
+        function renderLieux() {
+            const fil = document.getElementById('lieuFil');
+            const choix = document.getElementById('lieuChoix');
+            const chaine = remonter(activeLieu).reverse();
+            fil.innerHTML = [''].concat(chaine).map(cle => {
+                const n = cle ? noeudDe(cle) : { nom: 'Le monde entier', libelle: 'Partout' };
+                return `<li><button type="button" class="lieu-pas" data-lieu="${esc(cle)}" ${cle === activeLieu ? 'aria-current="location"' : ''}><small>${esc(n.libelle)}</small><span>${esc(n.nom)}</span></button></li>`;
+            }).join('');
+
+            const comptes = new Map();
+            videosFiltrees().forEach(v => lieuxSuivants(v).forEach(cle => comptes.set(cle, (comptes.get(cle) || 0) + 1)));
+            const suivants = Array.from(comptes.keys()).sort((a, b) => comptes.get(b) - comptes.get(a) || noeudDe(a).nom.localeCompare(noeudDe(b).nom, 'fr'));
+            const montres = tousLesLieux ? suivants : suivants.slice(0, 24);
+            const niveaux = new Set(suivants.map(cle => noeudDe(cle).niveau));
+
+            choix.hidden = !suivants.length;
+            choix.innerHTML = `
+                <p class="lieu-invite">${activeLieu ? `Précisez votre destination dans <strong>${esc(noeudDe(activeLieu).nom)}</strong> :` : 'Commencez par un continent :'}</p>
+                <div class="lieu-puces">${montres.map(cle => `
+                    <button type="button" class="lieu-puce" data-lieu="${esc(cle)}">${esc(noeudDe(cle).nom)}${niveaux.size > 1 ? ` <small>${esc(noeudDe(cle).libelle)}</small>` : ''}<b>${comptes.get(cle)}</b></button>`).join('')}
+                    ${suivants.length > montres.length ? `<button type="button" class="lieu-puce est-plus" id="lieuxPlus">Voir les ${suivants.length - montres.length} autres</button>` : ''}
+                </div>`;
+            choix.querySelector('#lieuxPlus')?.addEventListener('click', () => { tousLesLieux = true; renderLieux(); });
+            [fil, choix].forEach(z => z.querySelectorAll('[data-lieu]').forEach(b => b.addEventListener('click', () => explorer({ lieu: b.dataset.lieu }))));
+        }
+
+        /* Destinations reliées à la catégorie dans l'administration : elles
+           mènent à leur page, même quand elles n'ont pas encore de vidéo. */
+        function renderLiees() {
+            const zone = document.getElementById('destinationsLiees');
+            const liste = activeCategorie && !searchQuery.trim() && activeKind !== 'etablissement' && activeFilter === 'all'
+                ? exploration.destinations.filter(d => d.categories.includes(activeCategorie) && (!activeLieu || remonter(d.noeud).includes(activeLieu)))
+                : [];
+            zone.hidden = !liste.length;
+            zone.innerHTML = liste.length ? `<h3>Destinations à visiter pour « ${esc(categorieDe(activeCategorie).nom)} »</h3><div class="liees-grille">${liste.slice(0, 24).map(d => {
+                const n = noeudDe(d.noeud);
+                const parent = noeudDe(n.parent);
+                return `<a class="liee" href="${esc(n.url)}"><i class="fa-solid fa-location-dot"></i><span><strong>${esc(n.nom)}</strong><small>${esc([n.libelle, parent && parent.nom].filter(Boolean).join(' · '))}</small></span></a>`;
+            }).join('')}</div>` : '';
+        }
+
+        /* L'adresse suit les choix : une sélection se partage, et le bouton
+           Précédent du navigateur revient au choix d'avant. */
+        function adresseExploration() {
+            const url = new URL(window.location.href);
+            activeCategorie ? url.searchParams.set('categorie', activeCategorie) : url.searchParams.delete('categorie');
+            activeLieu ? url.searchParams.set('lieu', activeLieu.replace(':', '-')) : url.searchParams.delete('lieu');
+            return url;
+        }
+
+        function lireAdresse() {
+            const p = new URLSearchParams(window.location.search);
+            const lieu = (p.get('lieu') || '').replace('-', ':');
+            activeCategorie = categorieDe(p.get('categorie')) ? p.get('categorie') : '';
+            activeLieu = noeudDe(lieu) ? lieu : '';
+        }
+
+        function explorer({ categorie = activeCategorie, lieu = activeLieu }) {
+            activeCategorie = categorie;
+            activeLieu = lieu;
+            tousLesLieux = false;
+            /* La nouvelle catégorie peut n'avoir aucune vidéo à cet endroit :
+               on remonte alors jusqu'à un lieu qui en a. */
+            if (activeFilter !== 'all' && !videosFiltrees().length) { activeFilter = 'all'; }
+            while (activeLieu && !videosFiltrees().length) { activeLieu = noeudDe(activeLieu).parent || ''; }
+            window.history.pushState({}, '', adresseExploration());
+            toutRendre();
+        }
+
+        function toutRendre() {
+            videos = filteredVideos();
+            featuredIndex = 0;
+            allChannels = chainesDesVideos();
+            kindCounts = compterNatures(videosFiltrees({ nature: false, chaine: false }));
+            renderHeroVideo();
+            renderCategories();
+            renderLieux();
+            renderLiees();
+            renderKinds();
+            renderChannels();
+            renderGrid();
         }
 
         /* Le HTML d'une carte. `index` est le rang de la video dans la
            liste affichee : il sert au clic pour la retrouver, et doit
            donc rester continu d'un groupe a l'autre. */
+        function lieuCourt(video) {
+            const n = noeudDe((video.lieux || [])[0]);
+            return n && n.nom !== video.channel ? n.nom : video.source_label;
+        }
+
         function carteVideoHtml(video, index) {
                 const color = channelColor(video.channel);
                 const thumb = cardVideoPreviewHtml(video);
@@ -592,33 +857,35 @@
                                 <div class="ch-avatar" style="background:${color}22;color:${color}">${esc(initials(video.channel))}</div>
                                 <span class="ch-name">${esc(video.channel)}</span>
                                 <span class="sep">-</span>
-                                <span class="views">${esc(video.source_label)}</span>
+                                <span class="views">${esc(lieuCourt(video))}</span>
                             </div>
                         </div>
                     </article>`;
                     }
 
-        /* « Videos de Quebec », « Videos d'Alma » : elision devant une
-           voyelle ou un h, sinon le titre sonne faux. */
-        function titreGroupe(nom) {
-            const n = String(nom || '').trim();
-            if (!n) { return 'Videos'; }
-            return /^[aeiouyàâäéèêëîïôöùûüh]/i.test(n) ? `Videos d'${n}` : `Videos de ${n}`;
+        /* Une carte dit de quelle catégorie et de quel lieu il s'agit. */
+        function etiquetteGroupe(cle) {
+            if (!activeCategorie) {
+                const c = categorieDe(cle) || { nom: 'Autres vidéos', icone: 'fa-solid fa-film', couleur: '#8A8880' };
+                return { titre: c.nom, puce: '', categorie: cle };
+            }
+            const n = noeudDe(cle);
+            if (n) { return { titre: n.nom, puce: n.libelle, lieu: cle }; }
+            return { titre: activeLieu ? noeudDe(activeLieu).nom : 'Sans destination précise', puce: activeLieu ? noeudDe(activeLieu).libelle : '' };
         }
 
-        /* Groupe en conservant l'ordre d'arrivee : la liste est deja
-           triee destinations d'abord, les groupes le sont donc aussi.
-           Chaque carte garde son rang d'origine dans la liste. */
-        function grouperParChaine(list) {
+        /* Groupe en conservant l'ordre d'arrivée : filteredVideos() a déjà
+           rangé les vidéos par groupe. Chaque carte garde son rang. */
+        function grouper(list) {
             const groupes = [];
             const vus = new Map();
             list.forEach((video, rang) => {
-                const nom = video.channel || 'Videos';
-                if (!vus.has(nom)) {
-                    vus.set(nom, groupes.length);
-                    groupes.push({ nom: nom, kind: video.owner_kind || 'etablissement', cartes: [] });
+                const cle = groupeDe(video);
+                if (!vus.has(cle)) {
+                    vus.set(cle, groupes.length);
+                    groupes.push({ cle: cle, cartes: [] });
                 }
-                groupes[vus.get(nom)].cartes.push({ video: video, rang: rang });
+                groupes[vus.get(cle)].cartes.push({ video: video, rang: rang });
             });
             return groupes;
         }
@@ -640,10 +907,18 @@
             if (!garderLaTranche) {
                 nbAffichees = PAS_AFFICHAGE;
             }
-            title.textContent = activeFilter === 'all' ? 'Toutes les videos' : activeFilter;
+            title.textContent = [
+                activeCategorie ? categorieDe(activeCategorie).nom : 'Toutes les vidéos',
+                activeLieu ? noeudDe(activeLieu).nom : '',
+                activeFilter === 'all' ? '' : activeFilter,
+                searchQuery.trim() ? `« ${searchQuery.trim()} »` : '',
+            ].filter(Boolean).join(' · ');
+            document.getElementById('filtreRaz').hidden = !(activeCategorie || activeLieu || activeFilter !== 'all' || activeKind !== 'all' || searchQuery.trim());
+            const totaux = new Map();
+            list.forEach(v => { const g = groupeDe(v); totaux.set(g, (totaux.get(g) || 0) + 1); });
 
             if (!list.length) {
-                meta.textContent = '0 video(s)';
+                meta.textContent = '0 vidéo';
                 grid.style.display = 'none';
                 empty.style.display = 'block';
                 return;
@@ -652,22 +927,23 @@
             const tranche = list.slice(0, nbAffichees);
             const reste = list.length - tranche.length;
             meta.textContent = reste > 0
-                ? `${tranche.length} sur ${list.length} video(s)`
-                : `${list.length} video(s)`;
+                ? `${tranche.length} sur ${list.length} vidéos`
+                : pluriel(list.length);
 
             /* Le conteneur empile des groupes ; ce sont eux qui portent
                une grille. */
             grid.style.display = 'block';
             empty.style.display = 'none';
-            grid.innerHTML = grouperParChaine(tranche).map(groupe => {
-                const estDest = groupe.kind === 'destination';
-                const nb = groupe.cartes.length;
+            grid.innerHTML = grouper(tranche).map(groupe => {
+                const e = etiquetteGroupe(groupe.cle);
+                const cible = e.categorie !== undefined ? `data-voir-categorie="${esc(e.categorie)}"` : (e.lieu ? `data-voir-lieu="${esc(e.lieu)}"` : '');
                 return `
                     <section class="video-group">
                         <div class="video-group-head">
-                            <h3>${esc(titreGroupe(groupe.nom))}</h3>
-                            <span class="video-group-chip ${estDest ? '' : 'est-etab'}"><i class="fa-solid ${estDest ? 'fa-location-dot' : 'fa-store'}"></i>${estDest ? 'Destination' : 'Etablissement'}</span>
-                            <span class="video-group-count">${nb} video${nb > 1 ? 's' : ''}</span>
+                            <h3>${esc(e.titre)}</h3>
+                            ${e.puce ? `<span class="video-group-chip"><i class="fa-solid fa-location-dot"></i>${esc(e.puce)}</span>` : ''}
+                            ${cible ? `<button type="button" class="group-tout" ${cible}>Voir seulement</button>` : ''}
+                            <span class="video-group-count">${pluriel(totaux.get(groupe.cle))}</span>
                         </div>
                         <div class="video-grid">${groupe.cartes.map(c => carteVideoHtml(c.video, c.rang)).join('')}</div>
                     </section>`;
@@ -679,6 +955,11 @@
                             <span class="voir-plus-reste">${reste} restante${reste > 1 ? 's' : ''}</span>
                         </button>
                     </div>` : '');
+
+            grid.querySelectorAll('[data-voir-categorie],[data-voir-lieu]').forEach(b => b.addEventListener('click', () => {
+                explorer(b.dataset.voirCategorie !== undefined ? { categorie: b.dataset.voirCategorie } : { lieu: b.dataset.voirLieu });
+                document.getElementById('explorer').scrollIntoView({ behavior: 'smooth' });
+            }));
 
             const bouton = grid.querySelector('#voirPlus');
             if (bouton) {
@@ -792,12 +1073,10 @@
             if (input) input.value = video.title || '';
             if (box) box.classList.remove('is-open');
 
-            let index = videos.findIndex(item => sameVideo(item, video));
+            const index = videos.findIndex(item => sameVideo(item, video));
             if (index < 0) {
-                videos.unshift(video);
-                index = 0;
-                renderChannels();
-                renderGrid();
+                openPlayer(video);
+                return;
             }
 
             setFeaturedVideo(index);
@@ -864,30 +1143,25 @@
          */
         async function runSearch(value, avecSuggestions = false) {
             searchQuery = value || '';
+            toutRendre();
+
+            if (!avecSuggestions) {
+                fermerSuggestions();
+                return;
+            }
+
             const url = new URL(searchUrl, window.location.origin);
             if (searchQuery) url.searchParams.set('q', searchQuery);
-            if (activeFilter !== 'all') url.searchParams.set('channel', activeFilter);
-            if (activeKind !== 'all') url.searchParams.set('kind', activeKind);
-
             try {
                 const response = await fetch(url.toString(), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
                 if (!response.ok) throw new Error('search failed');
                 const payload = await response.json();
-                videos = Array.isArray(payload.videos) ? payload.videos : [];
-                if (Array.isArray(payload.channels)) allChannels = payload.channels;
-                if (payload.kinds) kindCounts = payload.kinds;
-                featuredIndex = 0;
-                if (avecSuggestions) {
+                /* Une réponse tardive ne doit pas recouvrir une saisie plus récente. */
+                if (url.searchParams.get('q') === (searchQuery || null)) {
                     setSuggestions(payload.suggestions || [], payload.video_suggestions || []);
-                } else {
-                    fermerSuggestions();
                 }
-                renderHeroVideo();
-                renderKinds();
-                renderChannels();
-                renderGrid();
             } catch (error) {
-                renderGrid();
+                fermerSuggestions();
             }
         }
 
@@ -915,12 +1189,17 @@
         document.getElementById('heroPrevVideo')?.addEventListener('click', () => setFeaturedVideo(featuredIndex - 1));
         document.getElementById('heroNextVideo')?.addEventListener('click', () => setFeaturedVideo(featuredIndex + 1));
 
-        kindCounts = compterNatures(videos);
-        allChannels = chainesDesVideos();
-        renderHeroVideo();
-        renderKinds();
-        renderChannels();
-        renderGrid();
+        document.getElementById('filtreRaz').addEventListener('click', () => {
+            document.getElementById('videoSearchInput').value = '';
+            searchQuery = '';
+            activeFilter = 'all';
+            activeKind = 'all';
+            explorer({ categorie: '', lieu: '' });
+        });
+        window.addEventListener('popstate', () => { lireAdresse(); toutRendre(); });
+
+        lireAdresse();
+        toutRendre();
     </script>
     <script>
     (function () {

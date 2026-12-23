@@ -15,6 +15,16 @@
     $estIframe = (bool) data_get($video, 'is_iframe');
     $source = (string) (data_get($video, 'source') ?: 'local');
     $titreVideo = (string) (data_get($video, 'title') ?: 'Video');
+    /* Fil d'Ariane : la catégorie, puis le lieu du continent au quartier.
+       Chaque étape rouvre Go My Tube sur cette sélection. */
+    $noeudsVideo = $exploration['noeuds'] ?? [];
+    $filLieux = [];
+    for ($cle = data_get($video, 'lieux.0'); $cle && isset($noeudsVideo[$cle]) && !isset($filLieux[$cle]); $cle = $noeudsVideo[$cle]['parent']) {
+        $filLieux[$cle] = $noeudsVideo[$cle];
+    }
+    $filLieux = array_reverse($filLieux, true);
+    $categorieVideo = collect($exploration['categories'] ?? [])->firstWhere('slug', data_get($video, 'categories.0'));
+    $lienExploration = fn (array $choix) => $videoChannelUrl . '?' . http_build_query($choix);
     $chaineVideo = (string) (data_get($video, 'channel') ?: 'Go Exploria My Tube');
     $estDestination = (string) data_get($video, 'owner_kind') === 'destination';
     $lienProprietaire = $estDestination ? data_get($video, 'destination_url') : data_get($video, 'establishment_url');
@@ -64,6 +74,11 @@
         .gmt-info{padding:34px 0 10px}
         .gmt-badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
         .gmt-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;border-radius:50px;padding:4px 12px;background:var(--amber-light);color:var(--amber-dark);border:1px solid rgba(232,160,32,.3)}
+        .gmt-fil{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;list-style:none;margin:0 0 14px;padding:0;font-size:13px}
+        .gmt-fil li{display:inline-flex;align-items:center;gap:10px}
+        .gmt-fil li+li:before{content:"\f054";font-family:"Font Awesome 6 Free";font-weight:900;font-size:9px;opacity:.5}
+        .gmt-fil a{color:var(--ink);text-decoration:none;font-weight:500}
+        .gmt-fil a:hover{color:var(--amber-dark);text-decoration:underline}
         .gmt-badge.est-sombre{background:var(--ink);color:#fff;border-color:var(--ink)}
         .gmt-info h1{font-family:var(--font-display);font-size:clamp(23px,3vw,34px);font-weight:800;line-height:1.15;margin:0 0 12px;color:var(--ink)}
         .gmt-info p.gmt-desc{font-size:15px;line-height:1.7;color:var(--ink-soft);margin:0 0 20px;max-width:760px}
@@ -72,9 +87,9 @@
         .gmt-owner-text{min-width:0;flex:1}
         .gmt-owner-text strong{display:block;font-size:14px;font-weight:600}
         .gmt-owner-text span{display:block;font-size:12px;color:var(--ink-muted)}
-        .gmt-link{display:inline-flex;align-items:center;gap:8px;border-radius:50px;padding:10px 20px;font-size:14px;font-weight:500;background:var(--ink);color:#fff;transition:.2s}
+        .gmt-wrap .gmt-link{display:inline-flex;align-items:center;gap:8px;border-radius:50px;padding:10px 20px;font-size:14px;font-weight:500;background:var(--ink);color:#fff;transition:.2s}
         .gmt-link:hover{background:#2A2920;transform:translateY(-1px)}
-        .gmt-link.est-clair{background:transparent;color:var(--ink-soft);border:1px solid var(--border-md)}
+        .gmt-wrap .gmt-link.est-clair{background:transparent;color:var(--ink-soft);border:1px solid var(--border-md)}
         .gmt-link.est-clair:hover{background:var(--warm-white);transform:none}
 
         .gmt-suite{padding:38px 0 70px}
@@ -147,6 +162,17 @@
 
         <section class="gmt-info">
             <div class="gmt-container">
+                <nav aria-label="Fil d'Ariane">
+                    <ol class="gmt-fil">
+                        <li><a href="{{ $videoChannelUrl }}">Go My Tube</a></li>
+                        @if($categorieVideo)
+                            <li><a href="{{ $lienExploration(['categorie' => $categorieVideo['slug']]) }}">{{ $categorieVideo['nom'] }}</a></li>
+                        @endif
+                        @foreach($filLieux as $cle => $lieu)
+                            <li><a href="{{ $lienExploration(array_filter(['categorie' => $categorieVideo['slug'] ?? null, 'lieu' => str_replace(':', '-', $cle)])) }}" title="{{ $lieu['libelle'] }}">{{ $lieu['nom'] }}</a></li>
+                        @endforeach
+                    </ol>
+                </nav>
                 <div class="gmt-badges">
                     <span class="gmt-badge est-sombre">{{ data_get($video, 'source_label') ?: 'Video' }}</span>
                     <span class="gmt-badge">{{ data_get($video, 'origin_label') ?: 'Video' }}</span>
