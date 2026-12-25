@@ -364,7 +364,9 @@ class ExplorationVideos
     private function imageCategorie(?string $image): ?string
     {
         $image = trim((string) $image);
-        if ($image === '') {
+        /* La colonne contient parfois un nom d'icône (« fa-folder ») : ce n'est
+           pas une image, le pictogramme prend alors le relais. */
+        if ($image === '' || preg_match('~^(fa[a-z]*\s+)?fa-[a-z0-9 -]+$~i', $image)) {
             return null;
         }
 

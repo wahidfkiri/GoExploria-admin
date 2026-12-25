@@ -33,11 +33,9 @@
         .vh-video-channel-page .hero-label{display:inline-flex;align-items:center;gap:6px;background:var(--amber-light);color:var(--amber-dark);border:1px solid rgba(232,160,32,.3);border-radius:50px;padding:4px 12px 4px 6px;font-size:12px;font-weight:500;margin-bottom:20px}
         .vh-video-channel-page .hero-label span{width:6px;height:6px;border-radius:50%;background:var(--amber);display:block}
         .vh-video-channel-page .hero h1{font-family:var(--font-display);font-size:clamp(38px,4.5vw,58px);font-weight:800;line-height:1.05;letter-spacing:0;color:var(--ink);margin:0 0 20px}
-        /* Le logo porte le titre : il traverse les deux colonnes. */
-        .vh-video-channel-page .hero-brand{grid-column:1/-1;margin:0 0 4px;line-height:0;text-align:center}
-        /* Le fichier a un fond blanc, pas transparent : arrondi et pose
-           en carte, sinon on voit un rectangle blanc sur le creme. */
-        .vh-video-channel-page .hero-brand img{width:100%;max-width:440px;height:auto;display:inline-block;border-radius:20px;box-shadow:0 10px 30px -14px rgba(31,26,22,.28)}
+        /* La bannière porte le titre : toute la largeur, sous l'en-tête. */
+        .vh-video-channel-page .hero-brand{margin:0;line-height:0;background:#071a38}
+        .vh-video-channel-page .hero-brand img{width:100%;height:auto;display:block}
         .vh-video-channel-page .hero h1 em{font-style:normal;color:var(--amber)}
         .vh-video-channel-page .hero p{font-size:16px;line-height:1.7;color:var(--ink-soft);max-width:460px;margin:0 0 34px}
         .vh-video-channel-page .hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -135,12 +133,20 @@
         .vh-video-channel-page .kind-pill[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
         .vh-video-channel-page .explorer-section{padding:14px 0 6px;scroll-margin-top:var(--gmt-entete,96px)}
         .vh-video-channel-page #videosAnchor{scroll-margin-top:calc(var(--gmt-entete,96px) + 16px)}
-        .vh-video-channel-page .explorer-etape{margin-bottom:26px}
+        .vh-video-channel-page .explorer-etapes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 32px;align-items:start;margin-bottom:26px}
+        .vh-video-channel-page .explorer-etape{min-width:0}
         .vh-video-channel-page .explorer-titre{display:flex;align-items:center;gap:12px;margin:0 0 14px}
         .vh-video-channel-page .explorer-numero{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:14px;flex-shrink:0}
         .vh-video-channel-page .explorer-titre h2{font-family:var(--font-display);font-size:20px;font-weight:700;margin:0;color:var(--ink)}
         .vh-video-channel-page .explorer-titre p{margin:2px 0 0;font-size:13px;color:var(--ink-muted)}
-        .vh-video-channel-page .cat-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+        .vh-video-channel-page .cat-recherche{padding:10px 16px;margin-bottom:12px;background:var(--warm-white)}
+        .vh-video-channel-page .cat-toutes{padding:0 14px 12px 0}
+        .vh-video-channel-page .cat-toutes .cat-carte{width:100%}
+        /* Dix catégories visibles (hauteur posée par ajusterCategories), le
+           reste se fait défiler. */
+        .vh-video-channel-page .cat-grille{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:2px 8px 2px 0;overflow-y:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--ink-muted) var(--border)}
+        .vh-video-channel-page .cat-carte[hidden]{display:none}
+        .vh-video-channel-page .cat-vide{margin:0;padding:14px 4px;font-size:13px;color:var(--ink-muted)}
         .vh-video-channel-page .cat-carte{display:flex;align-items:center;gap:12px;min-width:0;background:var(--warm-white);border:1.5px solid var(--border);border-radius:16px;padding:12px;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:.2s}
         .vh-video-channel-page .cat-carte:hover{border-color:var(--border-md);box-shadow:var(--shadow-md);transform:translateY(-2px)}
         .vh-video-channel-page .cat-carte.active{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -245,8 +251,8 @@
         .vh-video-channel-page .modal-footer h4{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink);margin:0 0 4px}
         .vh-video-channel-page .modal-footer p{font-size:13px;color:var(--ink-muted);margin:0}
         .vh-video-channel-page .vh-footer{border-top:1px solid var(--border);padding:32px 40px;display:flex;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;color:var(--ink-muted);font-size:13px}
-        @media(max-width:900px){.vh-video-channel-page .vh-container{padding:0 20px}.vh-video-channel-page .hero{grid-template-columns:1fr;gap:28px;padding:30px 20px 40px}.vh-video-channel-page .hero-visual{order:-1}.vh-video-channel-page .hero-brand{order:-2}.vh-video-channel-page .search-line{grid-template-columns:1fr}.vh-video-channel-page .search-suggestions{top:132px}.vh-video-channel-page .modal-box{max-height:calc(100vh - var(--gmt-entete,96px) - 28px)}.vh-video-channel-page .vh-footer{padding:24px 20px;flex-direction:column;gap:12px;text-align:center}}
-        @media(max-width:600px){.vh-video-channel-page .vh-container{padding:0 16px}.vh-video-channel-page .video-grid{grid-template-columns:1fr}.vh-video-channel-page .hero{padding:36px 16px 34px}.vh-video-channel-page .hero h1{font-size:34px}.vh-video-channel-page .hero-stats{gap:18px;flex-wrap:wrap}.vh-video-channel-page .floating-badge{display:none}.vh-video-channel-page .cat-grille{grid-template-columns:1fr 1fr;gap:8px}.vh-video-channel-page .cat-carte{padding:10px;gap:9px}.vh-video-channel-page .cat-icone{width:34px;height:34px;font-size:14px;border-radius:10px}.vh-video-channel-page .cat-nom{font-size:13px}.vh-video-channel-page .videos-section .section-head{align-items:flex-start;gap:12px}.vh-video-channel-page .hero-thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}.vh-video-channel-page .search-panel{padding:14px;border-radius:20px}.vh-video-channel-page .search-suggestions{left:14px;right:14px}.vh-video-channel-page .vh-btn-primary,.vh-video-channel-page .vh-btn-ghost{width:100%;justify-content:center}.vh-video-channel-page .section-head{display:block}.vh-video-channel-page .modal-overlay{padding:14px}}
+        @media(max-width:900px){.vh-video-channel-page .vh-container{padding:0 20px}.vh-video-channel-page .hero{grid-template-columns:1fr;gap:28px;padding:30px 20px 40px}.vh-video-channel-page .hero-visual{order:-1}.vh-video-channel-page .explorer-etapes{grid-template-columns:minmax(0,1fr)}.vh-video-channel-page .search-line{grid-template-columns:1fr}.vh-video-channel-page .search-suggestions{top:132px}.vh-video-channel-page .modal-box{max-height:calc(100vh - var(--gmt-entete,96px) - 28px)}.vh-video-channel-page .vh-footer{padding:24px 20px;flex-direction:column;gap:12px;text-align:center}}
+        @media(max-width:600px){.vh-video-channel-page .vh-container{padding:0 16px}.vh-video-channel-page .video-grid{grid-template-columns:1fr}.vh-video-channel-page .hero{padding:36px 16px 34px}.vh-video-channel-page .hero h1{font-size:34px}.vh-video-channel-page .hero-stats{gap:18px;flex-wrap:wrap}.vh-video-channel-page .floating-badge{display:none}.vh-video-channel-page .cat-grille{gap:8px}.vh-video-channel-page .cat-carte{padding:10px;gap:9px}.vh-video-channel-page .cat-icone{width:34px;height:34px;font-size:14px;border-radius:10px}.vh-video-channel-page .cat-nom{font-size:13px}.vh-video-channel-page .videos-section .section-head{align-items:flex-start;gap:12px}.vh-video-channel-page .hero-thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}.vh-video-channel-page .search-panel{padding:14px;border-radius:20px}.vh-video-channel-page .search-suggestions{left:14px;right:14px}.vh-video-channel-page .vh-btn-primary,.vh-video-channel-page .vh-btn-ghost{width:100%;justify-content:center}.vh-video-channel-page .section-head{display:block}.vh-video-channel-page .modal-overlay{padding:14px}}
     </style>
 </head>
 <body class="vh-video-channel-page">
@@ -258,17 +264,18 @@
 
     <main class="vh-page">
     @include('cms::web.fallback.partials.landing-cms-header')
-        <section class="hero">
-            {{-- Le logo EST le titre : une image dans le h1, avec son
-                 texte de remplacement. Pas de titre ecrit a cote, qui
-                 repeterait le nom deja dessine dans le logo. Il occupe
-                 les deux colonnes, sinon la grille le reduit de moitie
-                 et les mentions du pourtour deviennent illisibles. --}}
-            <h1 class="hero-brand">
-                <img src="{{ $logoMyTube ?? asset('go-exploria-my-tube-banniere.webp') }}"
-                     alt="{{ $siteName }}" width="1536" height="1024"
+        {{-- La bannière EST le titre : une image dans le h1, avec son texte de
+             remplacement. Au téléphone, une version recadrée sur le logo :
+             la grande y serait haute de 90 px, donc illisible. --}}
+        <h1 class="hero-brand">
+            <picture>
+                <source media="(max-width:700px)" srcset="{{ $banniereMyTubeMobile ?? asset('go-exploria-my-tube-banniere-mobile.webp') }}" width="1200" height="720">
+                <img src="{{ $banniereMyTube ?? asset('go-exploria-my-tube-banniere-large.webp') }}"
+                     alt="{{ $siteName }}" width="2000" height="500"
                      fetchpriority="high" decoding="async">
-            </h1>
+            </picture>
+        </h1>
+        <section class="hero">
             <div class="hero-text">
                 @if($siteDescription)
                     <p>{{ $siteDescription }}</p>
@@ -336,13 +343,19 @@
         {{-- Le parcours du voyageur : une catégorie, puis un lieu. Rempli par
              renderExplorer() ; un choix sans vidéo n'est jamais proposé. --}}
         <section class="explorer-section" id="explorer">
-            <div class="vh-container">
+            <div class="vh-container explorer-etapes">
                 <div class="explorer-etape">
                     <div class="explorer-titre">
                         <span class="explorer-numero" aria-hidden="true">1</span>
                         <div><h2>Que voulez-vous découvrir ?</h2><p>Choisissez une catégorie de vidéos</p></div>
                     </div>
+                    <div class="search-box cat-recherche">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="search" id="categorieRecherche" autocomplete="off" placeholder="Filtrer les catégories..." aria-label="Filtrer les catégories" aria-controls="categoriesGrille">
+                    </div>
+                    <div class="cat-toutes" id="categorieToutes"></div>
                     <div class="cat-grille" id="categoriesGrille" role="group" aria-label="Catégories de vidéos"></div>
+                    <p class="cat-vide" id="categoriesVide" role="status" hidden>Aucune catégorie ne correspond.</p>
                     <div class="lieu-boite activites-boite" id="activitesBoite" hidden></div>
                 </div>
                 <div class="explorer-etape">
@@ -751,15 +764,57 @@
                 .filter(c => c.slug === '' || c.nombre > 0 || c.slug === activeCategorie || !searchQuery.trim());
 
             const grille = document.getElementById('categoriesGrille');
-            grille.innerHTML = cartes.map(c => {
+            const toutes = document.getElementById('categorieToutes');
+            const carte = c => {
                 const active = c.slug === activeCategorie;
                 return `
                     <button type="button" class="cat-carte ${active ? 'active' : ''} ${c.nombre || active ? '' : 'est-ailleurs'}" data-categorie="${esc(c.slug)}" aria-pressed="${active}">
                         ${iconeCategorieHtml(c)}
                         <span class="cat-texte"><span class="cat-nom">${esc(c.nom)}</span><span class="cat-compte">${c.nombre ? pluriel(c.nombre) : (activeLieu ? 'Ailleurs' : 'Destinations à voir')}</span></span>
                     </button>`;
-            }).join('');
-            grille.querySelectorAll('[data-categorie]').forEach(b => b.addEventListener('click', () => explorer({ categorie: b.dataset.categorie })));
+            };
+            /* « Toutes les vidéos » reste au-dessus de la liste : on revient en
+               arrière sans avoir à remonter le défilement. */
+            const defilement = grille.scrollTop;
+            toutes.innerHTML = carte(cartes[0]);
+            grille.innerHTML = cartes.slice(1).map(carte).join('');
+            [toutes, grille].forEach(z => z.querySelectorAll('[data-categorie]').forEach(b => b.addEventListener('click', () => explorer({ categorie: b.dataset.categorie }))));
+            filtrerCategories();
+            grille.scrollTop = defilement;
+
+            /* Catégorie venue de l'adresse : la montrer, sans bouger la page. */
+            const choisie = grille.querySelector('.cat-carte.active:not([hidden])');
+            if (choisie && (choisie.offsetTop < grille.scrollTop || choisie.offsetTop + choisie.offsetHeight > grille.scrollTop + grille.clientHeight)) {
+                grille.scrollTop = choisie.offsetTop - 2;
+            }
+        }
+
+        /* Le champ au-dessus des catégories ne filtre que leur liste, pas les
+           vidéos. */
+        function filtrerCategories() {
+            const grille = document.getElementById('categoriesGrille');
+            const mots = normaliser(document.getElementById('categorieRecherche').value).split(' ').filter(Boolean);
+            let visibles = 0;
+            grille.querySelectorAll('.cat-carte').forEach(c => {
+                const nom = normaliser(c.querySelector('.cat-nom').textContent);
+                c.hidden = !mots.every(m => nom.includes(m));
+                visibles += c.hidden ? 0 : 1;
+            });
+            document.getElementById('categoriesVide').hidden = visibles > 0;
+            ajusterCategories();
+        }
+
+        /* La liste s'arrête sous la dixième catégorie : les noms tiennent sur
+           une ou deux lignes, sa hauteur se mesure donc au lieu de s'écrire. */
+        const CATEGORIES_VISIBLES = 10;
+        function ajusterCategories() {
+            const grille = document.getElementById('categoriesGrille');
+            const visibles = grille.querySelectorAll('.cat-carte:not([hidden])');
+            const derniere = visibles[CATEGORIES_VISIBLES - 1];
+            const avant = visibles[CATEGORIES_VISIBLES - 2];
+            grille.style.maxHeight = visibles.length > CATEGORIES_VISIBLES
+                ? Math.ceil(Math.max(derniere.offsetTop + derniere.offsetHeight, avant.offsetTop + avant.offsetHeight) + 2) + 'px'
+                : '';
         }
 
         /* Les activités de la catégorie choisie, du catalogue du site. */
@@ -1245,6 +1300,12 @@
             explorer({ categorie: '', lieu: '' });
         });
         window.addEventListener('popstate', () => { lireAdresse(); toutRendre(); });
+        document.getElementById('categorieRecherche').addEventListener('input', () => {
+            filtrerCategories();
+            document.getElementById('categoriesGrille').scrollTop = 0;
+        });
+        window.addEventListener('resize', ajusterCategories);
+        document.fonts?.ready.then(ajusterCategories);
 
         lireAdresse();
         toutRendre();

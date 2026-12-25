@@ -1206,9 +1206,8 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
      * continueraient de le servir, et le changement passerait
      * inaperçu — y compris chez qui vient de le remplacer.
      */
-    protected function urlLogoMyTube(): string
+    protected function urlLogoMyTube(string $fichier = 'go-exploria-my-tube-banniere.webp'): string
     {
-        $fichier = 'go-exploria-my-tube-banniere.webp';
         $chemin = public_path($fichier);
         $version = is_file($chemin) ? @filemtime($chemin) : null;
 
@@ -1228,7 +1227,8 @@ protected function renderTheme($theme, $page = null, $preview = false, $demoCont
                La route est /go-my-tube/{video}, donc la chaîne suivie de
                l'identifiant donne exactement l'adresse attendue. */
             'videoPageBase' => rtrim(route('cms.videos.channel'), '/'),
-            'logoMyTube' => $this->urlLogoMyTube(),
+            'banniereMyTube' => $this->urlLogoMyTube('go-exploria-my-tube-banniere-large.webp'),
+            'banniereMyTubeMobile' => $this->urlLogoMyTube('go-exploria-my-tube-banniere-mobile.webp'),
         ])->render();
 
         return $this->buildResponse($html, [

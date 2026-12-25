@@ -670,11 +670,13 @@ try {
     /* Le titre du bandeau est desormais le logo : une image dans le
        h1, avec le nom en texte de remplacement. */
     verifier('le logo porte le titre', true, str_contains($html, '<h1 class="hero-brand">'));
-    verifier('le fichier du logo', true, str_contains($html, 'go-exploria-my-tube-banniere.webp'));
+    verifier('le fichier du logo', true, str_contains($html, 'go-exploria-my-tube-banniere-large.webp'));
+    verifier('la banniere du telephone', true, str_contains($html, 'go-exploria-my-tube-banniere-mobile.webp'));
+    verifier('le filtre des categories', true, str_contains($html, 'id="categorieRecherche"'));
     /* Le logo est remplacé en gardant le même nom : sans marqueur de
        version, les navigateurs continueraient de servir l'ancien. */
     verifier('son adresse porte un marqueur de version', 1,
-        preg_match('~go-exploria-my-tube-banniere\.webp\?v=\d+~', $html));
+        preg_match('~go-exploria-my-tube-banniere-large\.webp\?v=\d+~', $html));
     verifier('son texte de remplacement', true, str_contains($html, 'alt="Go Exploria My Tube"'));
     verifier('plus de titre ecrit en double', false, str_contains($html, '<h1>Go Exploria<br>'));
     /* Le banc rend la vue, pas la reponse : l'image de partage se lit
