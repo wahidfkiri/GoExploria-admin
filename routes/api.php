@@ -20,8 +20,8 @@ use App\Http\Controllers\Api\MapPointController;
 */
 
 Route::prefix('chat')->group(function () {
-    Route::post('/send', [ChatController::class, 'chat']);
-    Route::post('/with-context', [ChatController::class, 'chatWithContext']);
+    Route::post('/send', [ChatController::class, 'chat'])->middleware('throttle:chat-ia');
+    Route::post('/with-context', [ChatController::class, 'chatWithContext'])->middleware('throttle:chat-ia');
     Route::get('/history', [ChatController::class, 'getHistory']);
     Route::delete('/clear', [ChatController::class, 'clearHistory']);
 });

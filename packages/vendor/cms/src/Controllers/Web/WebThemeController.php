@@ -879,7 +879,7 @@ public function asset($etablissementId, $themeId, $path)
         }
         
         $file = File::get($fullPath);
-        $mimeType = File::mimeType($fullPath);
+        $mimeType = \App\Support\TypeFichier::pour($fullPath);
         $cacheControl = 'public, max-age=31536000, immutable';
         
         return response($file, 200, [

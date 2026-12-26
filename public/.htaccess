@@ -23,3 +23,9 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Fichiers servis directement par Apache : le navigateur ne devine pas leur type.
+# Les pages reçoivent leurs en-têtes de Laravel (middleware EntetesSecurite).
+<IfModule mod_headers.c>
+    Header setifempty X-Content-Type-Options "nosniff"
+</IfModule>

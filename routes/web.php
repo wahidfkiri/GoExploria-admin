@@ -29,8 +29,13 @@ use Illuminate\Support\Facades\Mail;
 */
 
 Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
-Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
+Route::post('/chat/send', [ChatController::class, 'sendMessage'])->middleware('throttle:chat-ia')->name('chat.send');
 Route::post('/chat/clear-history', [ChatController::class, 'clearHistory'])->name('chat.clear-history');
+
+// Rapports de la CSP, envoyés par le navigateur : ni session ni jeton CSRF.
+Route::post('/csp-rapport', \App\Http\Controllers\RapportCspController::class)
+    ->withoutMiddleware('web')->middleware('throttle:60,1,csp')
+    ->name('csp.rapport');
 
 // Sitemaps dynamiques (Google Search Console)
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
@@ -414,7 +419,7 @@ Route::get('/mon-compte', function () {
         : redirect()->route('individuals.register');
 })->name('mon-compte');
 Route::get('/devis',        [DevisController::class, 'show'])->name('devis');
-Route::post('/confirm/devis',       [DevisController::class, 'submit'])->name('devis.submit');
+Route::post('/confirm/devis',       [DevisController::class, 'submit'])->middleware('throttle:formulaires-publics')->name('devis.submit');
 Route::post('/devis/paypal/capture-order', [DevisController::class, 'paypalCaptureOrder'])->name('devis.paypal.capture');
 Route::get('/devis/paypal/success', [DevisController::class, 'paypalSuccess'])->name('devis.paypal.success');
 Route::get('/devis/paypal/cancel',  [DevisController::class, 'paypalCancel'])->name('devis.paypal.cancel');

@@ -43,9 +43,9 @@ class ChatController extends Controller
     public function chatWithContext(Request $request)
     {
         $request->validate([
-            'messages' => 'required|array',
+            'messages' => 'required|array|max:40',
             'messages.*.role' => 'required|in:user,model',
-            'messages.*.content' => 'required|string'
+            'messages.*.content' => 'required|string|max:8000'
         ]);
 
         $context = $request->input('messages');

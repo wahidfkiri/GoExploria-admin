@@ -419,7 +419,9 @@
             // Messages d'erreur conviviaux
             let userMessage = 'Erreur de connexion. Vérifiez votre connexion internet.';
             
-            if (error.message.includes('HTTP 4')) {
+            if (error.message.includes('HTTP 429')) {
+                userMessage = 'Trop de messages envoyés. Patientez un peu avant de réessayer.';
+            } else if (error.message.includes('HTTP 4')) {
                 userMessage = 'Erreur de validation. Votre message pourrait être trop long.';
             } else if (error.message.includes('HTTP 5')) {
                 userMessage = 'Erreur serveur. Notre équipe technique a été notifiée.';

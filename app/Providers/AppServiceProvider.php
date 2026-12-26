@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+        \App\Support\LimitesPubliques::enregistrer();
         
         // Les pages de destination connaissent leur niveau (continent, pays,
         // ville…) par la variable « destinationContext » de leur vue. On le

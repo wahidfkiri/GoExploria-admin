@@ -26,7 +26,7 @@ Route::middleware(['web'])->group(function () {
     Route::permanentRedirect('/chaine-videos', '/go-my-tube');
     Route::permanentRedirect('/chaine-videos/search', '/go-my-tube/search');
     Route::get('/achat', [PublicPageController::class, 'checkout'])->name('cms.checkout');
-    Route::post('/achat', [PublicPageController::class, 'submitCheckout'])->name('cms.checkout.submit');
+    Route::post('/achat', [PublicPageController::class, 'submitCheckout'])->middleware('throttle:formulaires-publics')->name('cms.checkout.submit');
     // Confirmation d'achat. La référence est celle du PANIER : elle est commune
     // aux commandes créées pour chaque établissement représenté dans le panier.
     Route::get('/achat/confirmation/{reference}', [PublicPageController::class, 'checkoutSuccess'])
@@ -127,11 +127,11 @@ Route::middleware(['web'])->group(function () {
         
         // Contact
         Route::get('/contact', [PublicPageController::class, 'contact'])->name('contact');
-        Route::post('/contact/send', [PublicPageController::class, 'sendContact'])->name('contact.send');
+        Route::post('/contact/send', [PublicPageController::class, 'sendContact'])->middleware('throttle:formulaires-publics')->name('contact.send');
         // Demande de reservation ou de visite envoyee depuis la fiche d'un
         // bien du template immobilier. Recue par le site, suivie dans
         // l'onglet « Immobilier » de l'espace entreprise.
-        Route::post('/immobilier/demande', [PublicPageController::class, 'submitPropertyRequest'])
+        Route::post('/immobilier/demande', [PublicPageController::class, 'submitPropertyRequest'])->middleware('throttle:formulaires-publics')
             ->name('immobilier.demande');
 
         // Nuits deja prises d'un bien : le calendrier de la fiche les grise.
@@ -146,7 +146,7 @@ Route::middleware(['web'])->group(function () {
         Route::get('/newsletter/unsubscribe/{token}', [PublicPageController::class, 'unsubscribeNewsletter'])->name('newsletter.unsubscribe');
         // Infolettre des gabarits (data-gx-newsletter) : abonné du Mail
         // marketing de l'établissement. Appelé par le pont gx-newsletter.
-        Route::post('/infolettre', [PublicPageController::class, 'subscribeTemplateNewsletter'])->name('infolettre');
+        Route::post('/infolettre', [PublicPageController::class, 'subscribeTemplateNewsletter'])->middleware('throttle:formulaires-publics')->name('infolettre');
         
         // Mot de passe
         Route::post('/page/check-password', [PublicPageController::class, 'checkPassword'])->name('page.check-password');
@@ -169,7 +169,7 @@ Route::middleware(['web'])->group(function () {
 
         // Achat isolé par établissement (panier session ss établissement)
         Route::get('/achat', [PublicPageController::class, 'companyCheckout'])->name('checkout');
-        Route::post('/achat', [PublicPageController::class, 'submitCheckout'])->name('checkout.submit');
+        Route::post('/achat', [PublicPageController::class, 'submitCheckout'])->middleware('throttle:formulaires-publics')->name('checkout.submit');
 
         // URL SEO: /company/{etablissementId}/{slug}
         // Le slug est informatif; le rendu reste celui de la page d'accueil.
@@ -200,11 +200,11 @@ Route::prefix('api/cms')->middleware(['web'])->group(function () {
         Route::get('/galleries/media', [GalleryController::class, 'media'])->name('galleries.media');
         Route::get('/galleries/filters', [GalleryController::class, 'filters'])->name('galleries.filters');
 
-        Route::post('/newsletter/subscribe', [PublicPageController::class, 'subscribeApi'])->name('newsletter.subscribe');
-        Route::post('/contact', [PublicPageController::class, 'contactApi'])->name('contact');
+        Route::post('/newsletter/subscribe', [PublicPageController::class, 'subscribeApi'])->middleware('throttle:formulaires-publics')->name('newsletter.subscribe');
+        Route::post('/contact', [PublicPageController::class, 'contactApi'])->middleware('throttle:formulaires-publics')->name('contact');
     });
 
-    Route::post('/subscribe', [PublicPageController::class, 'subscribeApi'])->name('cms.newsletter.subscribe');
+    Route::post('/subscribe', [PublicPageController::class, 'subscribeApi'])->middleware('throttle:formulaires-publics')->name('cms.newsletter.subscribe');
 });
 
 

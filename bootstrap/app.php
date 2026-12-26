@@ -32,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'force.https' => \App\Http\Middleware\ForceHttps::class,
         ]);
 
+        // En premier : couvre toutes les réponses, erreurs comprises.
+        $middleware->prepend(\App\Http\Middleware\EntetesSecurite::class);
+
         // Messages SQL, chemins du serveur… : jamais dans une réponse.
         $middleware->append(\App\Http\Middleware\MasquerErreursTechniques::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\MasquerErreursTechniques::class);
