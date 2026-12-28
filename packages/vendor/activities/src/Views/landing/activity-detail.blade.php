@@ -1596,6 +1596,8 @@
         </div>
     </div>
 
+    {!! \Vendor\Cms\Support\EtablissementsLies::section('activite', (int) $activity->id, (string) $activity->name) !!}
+
     <!-- Footer -->
     <footer>
         <div class="footer-inner">

@@ -24,6 +24,12 @@ Route::middleware(['web'])->group(function () {
         ->where('video', '(?!search$)[A-Za-z0-9_-]+')
         ->name('cms.videos.show');
     Route::permanentRedirect('/chaine-videos', '/go-my-tube');
+
+    // Section « Établissements liés » des pages d'activité et de destination :
+    // recherche, filtre et suite de la liste.
+    Route::get('/etablissements-lies/{contexte}/{id}', \Vendor\Cms\Controllers\Web\EtablissementsLiesController::class)
+        ->whereNumber('id')->where('contexte', '[a-z]+')
+        ->middleware('throttle:120,1')->name('cms.etablissements-lies');
     Route::permanentRedirect('/chaine-videos/search', '/go-my-tube/search');
     Route::get('/achat', [PublicPageController::class, 'checkout'])->name('cms.checkout');
     Route::post('/achat', [PublicPageController::class, 'submitCheckout'])->middleware('throttle:formulaires-publics')->name('cms.checkout.submit');

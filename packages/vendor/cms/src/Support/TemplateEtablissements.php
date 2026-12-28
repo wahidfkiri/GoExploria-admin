@@ -259,70 +259,18 @@ class TemplateEtablissements extends TemplateGrid
      */
     protected function elementsDeLaDestination(int $limite, array $options)
     {
-        $paires = $this->pairesDescendantes($this->destination['type'], $this->destination['id']);
+        // Même source que la section du bas de page : voir [[EtablissementsLies]].
+        $lies = EtablissementsLies::pour($this->destination['type'], $this->destination['id']);
 
-        if ($paires === []) {
-            return collect();
-        }
-
-        $ids = \Illuminate\Support\Facades\DB::table('etablissement_destinations')
-            ->where(function ($q) use ($paires) {
-                foreach ($paires as $type => $valeurs) {
-                    $q->orWhere(fn ($sous) => $sous->where('destination_type', $type)->whereIn('destination_id', $valeurs));
-                }
-            })
-            ->distinct()
-            ->limit(500)
-            ->pluck('etablissement_id');
-
-        if ($ids->isEmpty()) {
-            return collect();
-        }
-
-        $etablissements = Etablissement::query()
-            ->whereIn('id', $ids)
-            ->where('is_active', true)
-            ->with(['activities' => fn ($q) => $q->select('activities.id', 'activities.name', 'activities.categorie_id')->with('categoryRelation:id,name')])
-            ->orderBy('name')
-            ->limit(120)
-            ->get();
-
-        return $this->lignes($etablissements, $limite, $options);
+        return $lies === null ? collect() : $this->lignes($lies->etablissements(array_slice($lies->ids(), 0, 120)), $limite, $options);
     }
 
     /** Établissements qui proposent l'activité. */
     protected function elementsDeLActivite(int $limite, array $options)
     {
-        $activite = Activity::query()->find($this->activityId(), ['id', 'name', 'categorie_id']);
+        $lies = EtablissementsLies::pour('activite', $this->activityId());
 
-        if (! $activite) {
-            return collect();
-        }
-
-        $requete = $activite->etablissements()
-            ->where('etablissements.is_active', true)
-            ->with(['activities' => fn ($q) => $q->select('activities.id', 'activities.name', 'activities.categorie_id')->with('categoryRelation:id,name')]);
-
-        // `is_active` et `order` ont été ajoutés au pivot après coup : sans
-        // cette garde, une base qui n'a pas encore reçu la migration ferait
-        // échouer la requête — et la section retomberait sur sa démo.
-        //
-        // ⚠ JAMAIS `when(…, fn ($q) => $q->wherePivot(…))` : la fermeture ne
-        // reçoit pas la relation mais le constructeur de requête, qui ne
-        // connaît pas `wherePivot` et le prend pour un `where` dynamique sur
-        // une colonne « pivot ». MySQL refuserait la requête ; SQLite la
-        // traite en silence et ne rend plus AUCUNE ligne. La condition se
-        // pose donc sur la relation elle-même.
-        if ($this->pivotComplet()) {
-            $requete->wherePivot('is_active', true)->orderBy('activity_etablissement.order');
-        }
-
-        $etablissements = $requete
-            ->orderBy('etablissements.name')
-            ->limit(120)
-            ->get();
-
-        return $this->lignes($etablissements, $limite, $options);
+        return $lies === null ? collect() : $this->lignes($lies->etablissements(array_slice($lies->ids(), 0, 120)), $limite, $options);
     }
 
     /**

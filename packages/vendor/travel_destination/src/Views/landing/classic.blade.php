@@ -643,6 +643,8 @@
 @endif
 
 @if($contactInfo->count() > 0)
+  {!! \Vendor\Cms\Support\EtablissementsLies::section($normalizedType, (int) $entity->id, (string) $entity->name) !!}
+
   <section class="contact-section section" id="contact" aria-labelledby="contact-heading">
     <div class="container">
       <div class="section-header reveal-up">

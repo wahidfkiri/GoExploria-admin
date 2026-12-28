@@ -350,7 +350,13 @@ class LandingPageController extends Controller
         $html = \Vendor\Cms\Support\TemplateDestinations::hydrateActivite($html, (int) $activity->id);
         $html = \Vendor\Cms\Support\TemplateActivities::hydrateVoisines($html, (int) $activity->id);
 
-        return \Vendor\Cms\Support\TemplateEtablissements::hydrateActivite($html, (int) $activity->id);
+        $html = \Vendor\Cms\Support\TemplateEtablissements::hydrateActivite($html, (int) $activity->id);
+
+        // Tous les établissements liés, en bas de page, quel que soit le gabarit.
+        return \Vendor\Cms\Support\EtablissementsLies::poserAvantPied(
+            $html,
+            \Vendor\Cms\Support\EtablissementsLies::section('activite', (int) $activity->id, (string) $activity->name)
+        );
     }
 
     /**

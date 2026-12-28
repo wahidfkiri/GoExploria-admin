@@ -878,6 +878,9 @@
   @include('travel-destination::landing.partials.meteo-destination')
 @endif
 
+{{-- Tous les établissements situés ici, sous-destinations comprises. --}}
+{!! \Vendor\Cms\Support\EtablissementsLies::section($normalizedType, (int) $entity->id, (string) $entity->name) !!}
+
 <section class="final-cta destination-final-cta" id="contact">
   <div class="hero-media">
     <img src="{{ $heroBg }}" alt="{{ $entity->name }}" loading="lazy">
