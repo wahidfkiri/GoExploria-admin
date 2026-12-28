@@ -47,11 +47,11 @@ class VerificationController extends Controller
     public function resend(Request $request)
     {
         $user = $request->user();
+        if ($user->email_verified_at) {
+            return redirect()->to(\App\Support\PassageEntreprise::atterrissage($user));
+        }
         if (! Accounts::isIndividual($user)) {
             abort(403);
-        }
-        if ($user->email_verified_at) {
-            return redirect()->route('app.home');
         }
 
         $ok = Accounts::sendVerification($user);

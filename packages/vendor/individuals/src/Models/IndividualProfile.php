@@ -25,6 +25,7 @@ class IndividualProfile extends Model
 
     protected $casts = [
         'social_links' => 'array',
+        'entreprise' => 'array',
         'utm' => 'array',
         'notification_preferences' => 'array',
         'allow_contact' => 'boolean',
@@ -38,6 +39,12 @@ class IndividualProfile extends Model
 
     public const VISIBILITY_PUBLIC = 'public';
     public const VISIBILITY_PRIVATE = 'private';
+
+    /** Inscription « Entreprise » (étape 3), terminée ou non. */
+    public function isBusiness(): bool
+    {
+        return $this->account_type === 'business';
+    }
 
     public function user(): BelongsTo
     {

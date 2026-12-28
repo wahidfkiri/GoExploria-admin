@@ -2,6 +2,7 @@
 
 namespace Vendor\Individuals\Http\Middleware;
 
+use App\Support\PassageEntreprise;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +19,9 @@ class EnsureIndividual
         $user = $request->user();
 
         if (! IndividualAccounts::isIndividual($user)) {
+            if (PassageEntreprise::concerne($user)) {
+                return redirect()->route('espace-entreprise');
+            }
             abort(403, 'Cet espace est réservé aux comptes particuliers.');
         }
 

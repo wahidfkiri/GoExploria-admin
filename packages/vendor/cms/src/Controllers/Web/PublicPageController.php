@@ -1201,6 +1201,19 @@ class PublicPageController extends Controller
             return $html;
         }
 
+        // Un gabarit peut demander le MOTEUR de la carte des activites
+        // (`data-gx-map-moteur="activite"`) : Leaflet, cascade de
+        // destinations, filtres de categories, grappes et fiche detaillee.
+        // Reserve aux gabarits qui le demandent : les sites deja en ligne
+        // gardent leur carte Google / points video, inchangee.
+        if (preg_match('/\bdata-gx-map-moteur="activite"/i', $attente[0])) {
+            return \Vendor\Activities\Support\CarteMonde::injecter(
+                $html,
+                'etablissement',
+                (int) ($this->etablissement->id ?? 0)
+            );
+        }
+
         $variante = preg_match('/\bdata-gx-map-variante="(section|gabarit)"/i', $attente[0], $v)
             ? strtolower($v[1])
             : 'section';

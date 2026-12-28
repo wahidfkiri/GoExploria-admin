@@ -17,6 +17,7 @@ use Vendor\HomeV2\Http\Controllers\HomeV2Controller;
 
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Auth\AjaxAuthController;
+use App\Http\Controllers\Auth\EspaceEntrepriseController;
 use App\Http\Controllers\TemplateScraperController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ProfileController;
@@ -180,10 +181,12 @@ Route::redirect('/ajax-register', '/register')->name('register');
 // (liaison de compte sécurisée). Facebook est désactivé.
 
 // Logout
-Route::post('/logout', function () {
-    Auth::logout();
-    return redirect('/login');
-})->name('logout');
+Route::post('/logout', [EspaceEntrepriseController::class, 'deconnecter'])->name('logout');
+
+// Compte entreprise : son espace est dans l'administration, où sa session s'ouvre seule.
+Route::get('/espace-entreprise', [EspaceEntrepriseController::class, 'entrer'])->middleware(['auth', 'throttle:30,1'])->name('espace-entreprise');
+Route::get('/espace-entreprise/sortie/{jeton}', [EspaceEntrepriseController::class, 'sortir'])
+    ->middleware('throttle:30,1')->where('jeton', '[A-Za-z0-9]{64}')->name('espace-entreprise.sortie');
 
 
 // Éditeur (protégé)

@@ -2,7 +2,9 @@
 
 namespace Vendor\Individuals\Support;
 
+use App\Models\Etablissement;
 use App\Models\User;
+use App\Support\PassageEntreprise;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +26,7 @@ use Vendor\Individuals\Models\MediaCollection;
 class IndividualAccounts
 {
     public const ROLE = 'individual';
+    public const ROLE_BUSINESS = 'business';
 
     // Étapes du parcours (l'ordre fait foi).
     public const STEP_ACCOUNT = 1;
@@ -49,6 +52,16 @@ class IndividualAccounts
     public static function isIndividual(?User $user): bool
     {
         return $user !== null && $user->hasRole(self::ROLE);
+    }
+
+    /** Types de compte proposés à l'étape 3. */
+    public static function accountTypes(): array
+    {
+        $types = config('individuals.account_types');
+        // Sans la migration de l'administration, l'inscription entreprise ne peut pas aboutir.
+        $types['business']['available'] = $types['business']['available'] && PassageEntreprise::disponible();
+
+        return $types;
     }
 
     public static function profileOf(User $user): ?IndividualProfile
@@ -184,11 +197,85 @@ class IndividualAccounts
             return false;
         }
 
+        if ($profile->isBusiness()) {
+            self::openBusiness($profile, $user);
+
+            return true;
+        }
+
         $profile->onboarding_completed_at = now();
         $profile->onboarding_step = self::STEP_WELCOME;
         $profile->save();
 
         return true;
+    }
+
+    /**
+     * Fin d'une inscription « Entreprise » : crée l'établissement et remplace le
+     * rôle `individual`, que l'administration refuse. Seulement ici, donc jamais
+     * avant que l'adresse e-mail soit vérifiée.
+     */
+    private static function openBusiness(IndividualProfile $profile, User $user): void
+    {
+        DB::transaction(function () use ($profile, $user) {
+            // Deux onglets ouverts ne créent pas deux établissements.
+            $verrou = IndividualProfile::whereKey($profile->id)->lockForUpdate()->first();
+            if ($verrou->onboarding_completed_at) {
+                return;
+            }
+
+            if (! Etablissement::where('user_id', $user->id)->exists()) {
+                $infos = $verrou->entreprise ?? [];
+                $nom = ($infos['nom'] ?? null) ?: $user->name;
+                (new Etablissement())->forceFill([
+                    'name' => $nom,
+                    'slug' => self::uniqueBusinessSlug($nom),
+                    'lname' => $user->name,
+                    'user_id' => $user->id,
+                    'ville' => (string) $verrou->city,
+                    'country_id' => $verrou->country_id,
+                    // Colonnes obligatoires en base ; l'entreprise les complète dans sa configuration.
+                    'adresse' => $infos['adresse'] ?? '',
+                    'zip_code' => $infos['code_postal'] ?? '',
+                    'phone' => $infos['telephone'] ?? null,
+                    'email_contact' => $user->email,
+                    'website' => $verrou->website,
+                    'is_active' => true,
+                    'statut_client' => 'prospect',
+                    // Site affiché par le gabarit commun tant qu'aucun template n'est installé.
+                    'site_interne' => true,
+                ])->save();
+            }
+
+            Role::findOrCreate(self::ROLE_BUSINESS, 'web');
+            $user->assignRole(self::ROLE_BUSINESS);
+            $user->removeRole(self::ROLE);
+
+            $verrou->onboarding_completed_at = now();
+            $verrou->onboarding_step = self::STEP_WELCOME;
+            // Pas de page dans l'annuaire des particuliers.
+            $verrou->visibility = IndividualProfile::VISIBILITY_PRIVATE;
+            $verrou->save();
+        });
+
+        $profile->refresh();
+    }
+
+    private static function uniqueBusinessSlug(string $nom): ?string
+    {
+        $base = Str::limit(Str::slug($nom), 180, '');
+        if ($base === '') {
+            return null;
+        }
+
+        $slug = $base;
+        $i = 2;
+        // Corbeille comprise : restaurer un établissement ne doit pas créer de doublon.
+        while (Etablissement::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+
+        return $slug;
     }
 
     public static function verificationUrl(User $user): string

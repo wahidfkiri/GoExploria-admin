@@ -5,10 +5,13 @@
    Plexify) et world-map-boussole (gabarit Boussole), plus les fragments
    écrits par le moteur de carte (popup Leaflet, fiche détaillée).
 
-   ⚠ Chaque règle porte sur les DEUX racines via `:is(.actpage-tpl,
-   .boussole-tpl)`. Scopée au seul `.actpage-tpl`, elle laissait les pages
-   Boussole avec des filtres bruts et un `#travel-map` sans hauteur — donc
-   sans carte visible.
+   ⚠ Chaque règle porte sur les DEUX racines de gabarit connues ET sur
+   `.gx-carte-moteur`, classe que la section injectée porte elle-même.
+   Scopée au seul `.actpage-tpl`, elle laissait les pages Boussole avec des
+   filtres bruts et un `#travel-map` sans hauteur — donc sans carte visible ;
+   scopée aux deux seules racines, elle faisait la même chose à tout NOUVEAU
+   gabarit accueillant la carte (destination, établissement). Le crochet porté
+   par la section vaut pour tous, sans liste à tenir à jour.
 
    ⚠ Les noms `plx-carte-*` sont CONSERVÉS dans les deux balisages : les
    renommer obligerait à dupliquer la feuille. Ils n'impliquent aucune
@@ -25,13 +28,13 @@
    n'existe pas : le repli rend exactement l'ancienne teinte, rien ne bouge
    de ce côté. `--bsl-accent-rgb` sert aux couleurs translucides, rgba()
    n'acceptant pas une couleur hexadécimale en variable. */
-:is(.actpage-tpl, .boussole-tpl) { --bsl-accent-rgb: 15, 118, 110; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) { --bsl-accent-rgb: 15, 118, 110; }
 .actpage-tpl { --bsl-accent-rgb: 200, 243, 29; }
 .boussole-tpl { --bsl-accent-contraste: #fff; }
 
 
 /* ---------- Section ---------- */
-:is(.actpage-tpl, .boussole-tpl) .plx-carte-chapeau {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-chapeau {
     margin: 16px auto 0;
     max-width: 620px;
     font-size: 15px;
@@ -39,7 +42,7 @@
     color: #64748b;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .plx-carte-cadre {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-cadre {
     position: relative;
     height: clamp(420px, 62vh, 640px);
     border-radius: 20px;
@@ -48,15 +51,15 @@
     background: #e8eef4;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .plx-carte-cadre > .travel-map,
-:is(.actpage-tpl, .boussole-tpl) #travel-map {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-cadre > .travel-map,
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) #travel-map {
     width: 100%;
     height: 100%;
 }
 
 /* Le thème arrondit toutes les images ; les tuiles doivent rester carrées,
    sinon la carte se couvre de coins clairs. */
-:is(.actpage-tpl, .boussole-tpl) .plx-carte-cadre img {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-cadre img {
     border-radius: 0 !important;
     max-width: none;
 }
@@ -68,16 +71,16 @@
 
    La barre doit se dessiner AU-DESSUS de la carte, qui la suit dans le
    document : d'où le contexte d'empilement ici et sur le cadre de la carte. */
-:is(.actpage-tpl, .boussole-tpl) .plx-carte-destinations {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-destinations {
     position: relative;
     z-index: 5;
     max-width: 860px;
     margin: 0 auto 22px;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .plx-carte-cadre { z-index: 1; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-cadre { z-index: 1; }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterbar__head {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterbar__head {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -86,7 +89,7 @@
     margin-bottom: 12px;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .plx-carte-destinations__titre {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-destinations__titre {
     font-size: 12px;
     font-weight: 700;
     letter-spacing: .12em;
@@ -94,7 +97,7 @@
     color: #94a3b8;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterbar__reset {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterbar__reset {
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -109,18 +112,18 @@
     transition: all .25s;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterbar__reset:hover {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterbar__reset:hover {
     border-color: var(--primary, var(--bsl-accent, #C8F31D));
     color: var(--bsl-accent, #C8F31D);
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterbar__reset svg { width: 13px; height: 13px; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterbar__reset svg { width: 13px; height: 13px; }
 
 /* `display` l'emporterait sur la règle par défaut de [hidden] : le bouton ne
    doit apparaître qu'une fois une destination choisie. */
-:is(.actpage-tpl, .boussole-tpl) .map-filterbar__reset[hidden] { display: none; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterbar__reset[hidden] { display: none; }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterbar__chain {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterbar__chain {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -129,9 +132,9 @@
 }
 
 /* Le temps d'une requête, la chaîne ne doit pas accepter de second choix. */
-:is(.actpage-tpl, .boussole-tpl) .map-filterbar__chain.is-loading { opacity: .6; pointer-events: none; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterbar__chain.is-loading { opacity: .6; pointer-events: none; }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -142,9 +145,9 @@
 }
 
 /* Une liste ouverte doit passer devant les champs voisins de la ligne. */
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield:focus-within { z-index: 6; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield:focus-within { z-index: 6; }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__label {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__label {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: .1em;
@@ -152,7 +155,7 @@
     color: #94a3b8;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__input {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__input {
     width: 100%;
     padding: 11px 18px;
     border: 1px solid #d5dde5;
@@ -163,19 +166,19 @@
     transition: border-color .25s, box-shadow .25s;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__input:focus {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__input:focus {
     outline: none;
     border-color: var(--primary, var(--bsl-accent, #C8F31D));
     box-shadow: 0 0 0 3px rgba(var(--bsl-accent-rgb, 200, 243, 29), .28);
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield.is-active .map-filterfield__input {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield.is-active .map-filterfield__input {
     border-color: var(--primary, var(--bsl-accent, #C8F31D));
     background: rgba(var(--bsl-accent-rgb, 200, 243, 29), .14);
     font-weight: 600;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__list {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__list {
     position: absolute;
     top: 100%;
     left: 0;
@@ -191,9 +194,9 @@
     box-shadow: 0 24px 50px -24px rgba(15, 23, 42, .55);
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__list.is-open { display: block; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__list.is-open { display: block; }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__option {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__option {
     display: block;
     width: 100%;
     padding: 10px 16px;
@@ -206,10 +209,10 @@
     cursor: pointer;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__option:last-child { border-bottom: 0; }
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__option:hover { background: rgba(var(--bsl-accent-rgb, 200, 243, 29), .22); color: #111; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__option:last-child { border-bottom: 0; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__option:hover { background: rgba(var(--bsl-accent-rgb, 200, 243, 29), .22); color: #111; }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__option.is-all {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__option.is-all {
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: .08em;
@@ -218,9 +221,9 @@
 }
 
 /* Sans coordonnées, la carte ne peut pas s'y recentrer : on le signale. */
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__option.is-nogeo { opacity: .6; font-style: italic; }
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__option.is-nogeo { opacity: .6; font-style: italic; }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filterfield__empty {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield__empty {
     padding: 12px 16px;
     font-size: 12.5px;
     font-style: italic;
@@ -228,11 +231,11 @@
 }
 
 @media (max-width: 640px) {
-    :is(.actpage-tpl, .boussole-tpl) .map-filterfield { flex: 1 1 100%; min-width: 0; }
+    :is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filterfield { flex: 1 1 100%; min-width: 0; }
 }
 
 /* ---------- Filtres par catégorie ---------- */
-:is(.actpage-tpl, .boussole-tpl) .plx-carte-filtres {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-filtres {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
@@ -240,7 +243,7 @@
     margin-bottom: 24px;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filter-btn {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filter-btn {
     padding: 9px 18px;
     border: 1px solid #d5dde5;
     border-radius: 999px;
@@ -253,11 +256,11 @@
     transition: all .25s;
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filter-btn:hover {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filter-btn:hover {
     border-color: var(--primary, var(--bsl-accent, #C8F31D));
 }
 
-:is(.actpage-tpl, .boussole-tpl) .map-filter-btn.active {
+:is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .map-filter-btn.active {
     background: var(--primary, var(--bsl-accent, #C8F31D));
     border-color: var(--primary, var(--bsl-accent, #C8F31D));
     /* Le texte suit l'accent : noir sur le vert clair de Plexify,
@@ -380,5 +383,95 @@
     .map-modal { padding: 3vh 4vw; }
     .map-modal__info { padding: 18px 18px 22px; }
     .map-modal__title { font-size: 20px; }
-    :is(.actpage-tpl, .boussole-tpl) .plx-carte-cadre { height: clamp(340px, 58vh, 480px); border-radius: 14px; }
+    :is(.actpage-tpl, .boussole-tpl, .gx-carte-moteur) .plx-carte-cadre { height: clamp(340px, 58vh, 480px); border-radius: 14px; }
+}
+
+
+/* ===================================================================
+   GABARIT AUTONOME — `.gx-carte-autonome`
+   ===================================================================
+   Posée par CarteMonde quand la page qui accueille la carte n'est NI
+   Plexify NI Boussole : gabarits de destination et d'établissement, qui
+   ne chargent ni Bootstrap ni la feuille d'un thème. Sans ces règles, le
+   balisage sortait en blocs pleine largeur, sans gouttière ni titraille —
+   `container`, `row` et `col-*` n'y veulent rien dire.
+
+   ⚠ Elles sont réservées à cette classe, jamais appliquées aux deux
+   gabarits historiques : là, Bootstrap fait déjà le travail et une
+   seconde définition de `.container` déplacerait leur mise en page.
+
+   COULEURS : la section hérite du gabarit par les variables `--gxc-*`,
+   déclarées sur sa racine (`.bo-tpl`, `.no-tpl`, `.co-tpl`, `.ar-tpl`…).
+   Sans déclaration, les valeurs par défaut rendent la carte claire,
+   exactement comme avant.
+   =================================================================== */
+.gx-carte-autonome {
+    padding: clamp(56px, 7vw, 104px) 0;
+    background: var(--gxc-fond, #fff);
+}
+
+.gx-carte-autonome .container {
+    width: min(1180px, 92vw);
+    max-width: none;
+    margin: 0 auto;
+    padding: 0;
+}
+
+.gx-carte-autonome .row { display: block; margin: 0; }
+.gx-carte-autonome [class*="col-"] { width: auto; padding: 0; }
+
+.gx-carte-autonome .col-lg-8 {
+    max-width: 720px;
+    margin: 0 auto 32px;
+    text-align: center;
+}
+
+.gx-carte-autonome .section-head .sub-title {
+    display: inline-block;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--gxc-accent-texte, #0f766e);
+}
+
+.gx-carte-autonome .section-head .title {
+    margin: 0;
+    font-family: var(--gxc-police-titre, inherit);
+    font-size: clamp(28px, 3.4vw, 42px);
+    line-height: 1.15;
+    color: var(--gxc-texte, #0f172a);
+}
+
+/* Les surfaces peintes, reprises une à une pour suivre le gabarit. */
+.gx-carte-autonome .plx-carte-chapeau { color: var(--gxc-doux, #64748b); }
+.gx-carte-autonome .plx-carte-destinations__titre,
+.gx-carte-autonome .map-filterfield__label { color: var(--gxc-doux, #94a3b8); }
+
+.gx-carte-autonome .map-filterfield__input,
+.gx-carte-autonome .map-filter-btn,
+.gx-carte-autonome .map-filterbar__reset {
+    background: var(--gxc-carte, #fff);
+    border-color: var(--gxc-bord, #d5dde5);
+    color: var(--gxc-texte, #0f172a);
+}
+
+.gx-carte-autonome .map-filterfield__list {
+    background: var(--gxc-carte, #fff);
+    border-color: var(--gxc-bord, #d5dde5);
+    color: var(--gxc-texte, #0f172a);
+}
+
+.gx-carte-autonome .map-filterfield__option { color: inherit; }
+
+/* Le cadre garde un fond CLAIR : c'est celui qui se voit pendant que les
+   tuiles arrivent, et des tuiles OpenStreetMap sur un fond noir donnent un
+   clignotement sombre à chaque déplacement. */
+.gx-carte-autonome .plx-carte-cadre {
+    box-shadow: var(--gxc-ombre, 0 24px 60px -30px rgba(15, 23, 42, .5));
+}
+
+@media (max-width: 575px) {
+    .gx-carte-autonome { padding: 44px 0; }
 }

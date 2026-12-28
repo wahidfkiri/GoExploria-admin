@@ -20,7 +20,10 @@ class EnsureOnboarded
 
         if ($profile && ! $profile->onboarding_completed_at) {
             if (IndividualAccounts::completeIfReady($profile)) {
-                return $next($request);
+                // Compte entreprise : il vient de quitter l'espace des particuliers.
+                return $profile->isBusiness()
+                    ? redirect()->route('individuals.register.step', IndividualAccounts::STEP_WELCOME)
+                    : $next($request);
             }
 
             $step = min(max(1, (int) $profile->onboarding_step), IndividualAccounts::STEP_VERIFY);

@@ -4,6 +4,7 @@ namespace Vendor\Individuals\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Country;
+use App\Support\PassageEntreprise;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ class RegisterController extends Controller
 
         if ($user = $request->user()) {
             if (! Accounts::isIndividual($user)) {
-                return redirect()->route('dashboard');
+                return redirect()->to(PassageEntreprise::atterrissage($user));
             }
             $profile = Accounts::profileOf($user);
 
@@ -80,7 +81,7 @@ class RegisterController extends Controller
                 'countries' => $this->countries(),
                 'networks' => config('individuals.social_networks'),
             ]),
-            Accounts::STEP_TYPE => view('individuals::register.type', $data + ['types' => config('individuals.account_types')]),
+            Accounts::STEP_TYPE => view('individuals::register.type', $data + ['types' => Accounts::accountTypes()]),
             Accounts::STEP_DISCOVERY => view('individuals::register.discovery', $data + ['sources' => config('individuals.discovery_sources')]),
             Accounts::STEP_TERMS => view('individuals::register.terms', $data),
             Accounts::STEP_VERIFY => view('individuals::register.verify', $data),
@@ -136,11 +137,23 @@ class RegisterController extends Controller
                 break;
 
             case Accounts::STEP_TYPE:
-                $disponibles = array_keys(array_filter(config('individuals.account_types'), fn ($t) => $t['available']));
-                $request->validate(['account_type' => ['required', Rule::in($disponibles)]], [
+                $disponibles = array_keys(array_filter(Accounts::accountTypes(), fn ($t) => $t['available']));
+                $data = $request->validate([
+                    'account_type' => ['required', Rule::in($disponibles)],
+                    'entreprise.nom' => ['exclude_unless:account_type,business', 'required', 'string', 'max:255'],
+                    'entreprise.telephone' => ['exclude_unless:account_type,business', 'nullable', 'string', 'max:20'],
+                    'entreprise.adresse' => ['exclude_unless:account_type,business', 'nullable', 'string', 'max:255'],
+                    'entreprise.code_postal' => ['exclude_unless:account_type,business', 'nullable', 'string', 'max:10'],
+                ], [
                     'account_type.in' => 'Ce type de compte n\'est pas encore disponible.',
-                ]);
-                // Le rôle `individual` a été posé à la création ; seul ce type est ouvert.
+                    'entreprise.nom.required' => 'Indiquez le nom de votre entreprise.',
+                ], $this->attributes());
+                // Le rôle `individual` reste jusqu'à la fin de l'inscription (Accounts::openBusiness).
+                if ($data['account_type'] !== ($profile->account_type ?? 'individual') || isset($data['entreprise'])) {
+                    $profile->account_type = $data['account_type'];
+                    $profile->entreprise = $data['entreprise'] ?? null;
+                    $profile->save();
+                }
                 break;
 
             case Accounts::STEP_DISCOVERY:
@@ -198,10 +211,11 @@ class RegisterController extends Controller
     private function context(Request $request): array
     {
         $user = $request->user();
-        if (! Accounts::isIndividual($user)) {
-            abort(403, 'Ce parcours est réservé aux comptes particuliers.');
-        }
         $profile = Accounts::profileOf($user);
+        // Une entreprise inscrite ici garde sa page de bienvenue.
+        if (! Accounts::isIndividual($user) && ! $profile?->isBusiness()) {
+            abort(403, 'Ce parcours est réservé aux comptes créés sur le site.');
+        }
         abort_unless($profile, 404);
         if ($profile->moderation_status !== 'active' || ! $user->is_active) {
             abort(403, 'Votre compte est suspendu.');
@@ -217,7 +231,7 @@ class RegisterController extends Controller
             abort(404);
         }
         if ($profile->onboarding_completed_at) {
-            return $step === Accounts::STEP_WELCOME ? null : redirect()->route('app.home');
+            return $step === Accounts::STEP_WELCOME ? null : redirect()->to(PassageEntreprise::atterrissage($profile->user));
         }
         if ($step === Accounts::STEP_WELCOME) {
             return Accounts::completeIfReady($profile) ? null
@@ -268,6 +282,8 @@ class RegisterController extends Controller
             'first_name' => 'prénom', 'last_name' => 'nom', 'email' => 'adresse e-mail',
             'password' => 'mot de passe', 'country_id' => 'pays', 'city' => 'ville',
             'avatar' => 'photo de profil', 'bio' => 'présentation', 'website' => 'site web',
+            'entreprise.nom' => 'nom de l\'entreprise', 'entreprise.telephone' => 'téléphone',
+            'entreprise.adresse' => 'adresse', 'entreprise.code_postal' => 'code postal',
         ];
     }
 

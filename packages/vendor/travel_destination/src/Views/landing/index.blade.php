@@ -76,6 +76,60 @@
         (string) $html
     );
 
+    /* ----------------------------------------------------------------------
+       CARTE POSÉE PAR LE GABARIT (`data-gx-map data-gx-map-moteur="activite"`)
+
+       Un gabarit peut demander la carte CHEZ LUI plutôt qu'en tête de page.
+       Elle est alors rendue à l'emplacement prévu, avec le même moteur et le
+       même balisage que la carte d'une page d'activité, et la page cesse
+       d'ajouter la sienne.
+
+       ⚠ Le balisage inclut lui-même `map-scripts` et `map-filter` : les
+       inclusions de bas de page sont coupées par le même drapeau, sinon le
+       moteur démarrerait DEUX FOIS sur le même `#travel-map`.
+
+       ⚠ Les gabarits qui gardent `data-gx-destination-map` ne sont pas
+       touchés : rien ne change pour les pages déjà enregistrées.
+       ---------------------------------------------------------------------- */
+    $carteDansGabarit = false;
+
+    $contexteCarte = [
+        'entity' => $entity,
+        'normalizedType' => $normalizedType,
+        'slug' => $slug,
+        'childEntities' => $childEntities ?? collect(),
+        'mapCategories' => $mapCategories ?? collect(),
+        'mapPoints' => $mapPoints ?? collect(),
+        'mapFilterChain' => $mapFilterChain ?? [],
+        'typeLabels' => \Vendor\TravelDestination\Support\CarteDansGabarit::LIBELLES_NIVEAUX,
+    ];
+
+    /* Méga-menu des activités (repère `data-gx-destmenu-corps`) : la barre des
+       destinations et, sous chacune, ses catégories et leurs activités. Sans
+       activité rattachée, la démonstration du gabarit reste affichée. */
+    $poserMegaMenu = fn ($html) => \Vendor\TravelDestination\Support\MegaMenuActivites::injecter(
+        $html,
+        $activitesParDestination ?? null
+    );
+
+    $poserCarte = function ($html) use (&$carteDansGabarit, $contexteCarte) {
+        // Une seule carte par page : au-delà de la première, l'emplacement
+        // est simplement retiré (deux moteurs sur un même identifiant).
+        if ($carteDansGabarit) {
+            return \Vendor\TravelDestination\Support\CarteDansGabarit::present($html)
+                ? preg_replace('/<section\b(?=[^>]*\bdata-gx-map(?![\w-]))[^>]*>.*?<\/section>/is', '', (string) $html)
+                : $html;
+        }
+
+        if (! \Vendor\TravelDestination\Support\CarteDansGabarit::present($html)) {
+            return $html;
+        }
+
+        $carteDansGabarit = true;
+
+        return \Vendor\TravelDestination\Support\CarteDansGabarit::injecter($html, $contexteCarte);
+    };
+
     $builderBlocks = collect();
 
     // D'abord LA page de destination : chaque destination en possède une, issue
@@ -87,9 +141,9 @@
             'slug' => $defaultPage['slug'],
             'css'  => $defaultPage['css'],
             // Mur vidéo proposé aux pages enregistrées avant son arrivée.
-            'html' => $stripMapPlaceholder(
+            'html' => $poserMegaMenu($poserCarte($stripMapPlaceholder(
                 \Vendor\TravelDestination\Support\DestinationDefaultPage::avecMurVideo($defaultPage['html'])
-            ),
+            ))),
         ]);
     }
 
@@ -98,7 +152,7 @@
         $builderBlocks->push([
             'slug' => $page->slug,
             'css'  => \Vendor\TravelDestination\Support\DestinationDefaultPage::stripEditorCss($page->css_content),
-            'html' => $stripMapPlaceholder($page->html_content),
+            'html' => $poserMegaMenu($poserCarte($stripMapPlaceholder($page->html_content))),
         ]);
     }
 
@@ -380,9 +434,14 @@
 @endif
 
 {{-- ==========================================================================
-     CARTE — TOUJOURS EN PREMIÈRE POSITION
+     CARTE — EN PREMIÈRE POSITION, SAUF SI LE GABARIT LA PLACE LUI-MÊME
+     Un gabarit porteur de `data-gx-map data-gx-map-moteur="activite"` l'a déjà
+     reçue à l'endroit qu'il a choisi ($poserCarte plus haut) : la rendre ici
+     en plus donnerait deux cartes et deux moteurs sur le même identifiant.
      ========================================================================== --}}
-@include('travel-destination::landing.partials.map-section')
+@if(! $carteDansGabarit)
+  @include('travel-destination::landing.partials.map-section')
+@endif
 
 {{-- Carrousel d'annonces (cards) sous la carte --}}
 @include('components.ads-cards', ['adContext' => $normalizedType])
@@ -921,11 +980,16 @@
     'filArianeNiveaux'      => $filArianeNiveaux ?? [],
 ])
 
-@include('travel-destination::landing.partials.map-scripts')
+{{-- Déjà inclus par le balisage de la carte quand le gabarit la porte. --}}
+@if(! $carteDansGabarit)
+  @include('travel-destination::landing.partials.map-scripts')
+@endif
 
 {{-- Filtre hiérarchique posé au-dessus de la carte. Chargé APRÈS le moteur :
      il s'appuie sur le contrat window.GX_DEST_MAP que celui-ci publie. --}}
-@include('travel-destination::landing.partials.map-filter')
+@if(! $carteDansGabarit)
+  @include('travel-destination::landing.partials.map-filter')
+@endif
 
 {{-- Popup publicitaire rotatif (Ads Manager) --}}
 @include('components.ads-popup', ['adContext' => $normalizedType])

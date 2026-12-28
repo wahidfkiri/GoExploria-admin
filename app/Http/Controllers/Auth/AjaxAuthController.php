@@ -34,11 +34,8 @@ class AjaxAuthController extends Controller
         if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
 
-            // Un particulier rejoint son espace /app (qui le renvoie à son
-            // étape d'inscription si elle n'est pas terminée).
-            $redirect = \Vendor\Individuals\Support\IndividualAccounts::isIndividual(Auth::user())
-                ? route('app.home')
-                : route('dashboard');
+            // Particulier : /app. Entreprise : son espace dans l'administration.
+            $redirect = \App\Support\PassageEntreprise::atterrissage(Auth::user());
 
             return response()->json([
                 'success' => true,

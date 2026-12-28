@@ -24,6 +24,11 @@ public function __construct()
             return redirect()->route('app.home');
         }
 
+        // Les entreprises aussi, dans l'administration.
+        if (\App\Support\PassageEntreprise::concerne(auth()->user())) {
+            return redirect()->route('espace-entreprise');
+        }
+
         if(auth()->user()->hasRole('admin') || auth()->user()->hasRole('super-admin')) {
         // Récupérer les statistiques depuis la base de données
         $totalPays = Country::count();

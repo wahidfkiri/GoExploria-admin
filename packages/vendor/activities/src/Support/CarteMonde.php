@@ -70,6 +70,12 @@ class CarteMonde
 
             $contexte = self::contexte($type, $id, $reglage);
 
+            // La page n'est ni Plexify ni Boussole : elle ne charge aucune
+            // grille, c'est la feuille de la carte qui fournit la sienne.
+            if (is_array($contexte)) {
+                $contexte['carteAutonome'] = self::autonome($html);
+            }
+
             // « Uniquement mes points » sans aucun point : rien à montrer. Une
             // carte vide irait de plus chercher ceux du monde entier (le moteur
             // recharge par l'API quand la page ne lui en donne aucun).
@@ -113,6 +119,21 @@ class CarteMonde
     }
 
     /**
+     * Vrai quand la page n'est NI Plexify NI Boussole.
+     *
+     * Ces deux gabarits chargent Bootstrap (ou leur propre grille) : le
+     * balisage de la carte y trouve `container`, `row` et `col-*` tout faits.
+     * Partout ailleurs — gabarits de destination et d'etablissement — ces
+     * classes ne veulent rien dire et la section sortait en blocs pleine
+     * largeur. La classe `gx-carte-autonome` declenche la grille de secours
+     * ecrite dans activity-map.css.
+     */
+    protected static function autonome(string $html): bool
+    {
+        return !str_contains($html, 'actpage-tpl') && !str_contains($html, 'boussole-tpl');
+    }
+
+    /**
      * Contexte d'une carte MONDIALE, montrant TOUS les points.
      *
      * Le moteur est celui des pages de destination ; on lui présente le monde
@@ -138,7 +159,9 @@ class CarteMonde
         $propres = collect();
         if ($colonne && $id && $reglage['points_source'] !== 'tous') {
             try {
-                $propres = $requete()->where($colonne, $id)->get();
+                $propres = $type === 'etablissement'
+                    ? $requete()->pourEtablissement($id)->get()
+                    : $requete()->where($colonne, $id)->get();
             } catch (\Throwable $e) {
                 // Colonne absente tant que la migration de l'admin n'a pas
                 // tourné : on retombe sur la carte mondiale.
@@ -200,6 +223,12 @@ class CarteMonde
     private const COLONNES = [
         'activity' => 'activity_id',
         'category' => 'category_id',
+        // L'etablissement ne se lit PAS par cette colonne seule : un point
+        // peut lui etre rattache par la table `map_point_etablissement` sans
+        // que `etablissement_id` le designe (points partages entre fiches).
+        // La colonne reste listee pour que le type soit RECONNU ; la requete,
+        // elle, passe par MapPoint::pourEtablissement() dans contexte().
+        'etablissement' => 'etablissement_id',
     ];
 
     /**

@@ -13,6 +13,9 @@
      #map-modal-title. Les deux écouteurs de fermeture sont posés SANS garde
      de nullité : retirer la modale casserait tout le script de la carte.
 
+     `gx-carte-autonome` s'ajoute quand la page n'est ni Plexify ni Boussole :
+     elle ne charge alors aucune grille, et la feuille fournit la sienne.
+
      Variables (fournies par LandingPageController::contexteCarteMonde) :
      $entity, $normalizedType, $slug, $childEntities, $mapCategories,
      $mapPoints, $activity, $mapFilterChain, $typeLabels.
@@ -26,7 +29,13 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
 <link rel="stylesheet" href="{{ asset('vendor/activities/css/activity-map.css') }}?v={{ @filemtime(public_path('vendor/activities/css/activity-map.css')) ?: '1' }}">
 
-<section class="content-inner bg-white plx-carte" id="plx-carte" aria-labelledby="plx-carte-titre">
+{{-- `gx-carte-moteur` : crochet de style STABLE. La feuille activity-map.css
+     etait scopee sur les deux racines de gabarit connues ; tout nouveau
+     gabarit qui accueille cette carte (destinations, etablissements) sortait
+     donc sans mise en page. La classe est portee par la SECTION, elle vaut
+     pour tous les gabarits, present et a venir. --}}
+<section class="content-inner bg-white plx-carte gx-carte-moteur{{ ($carteAutonome ?? false) ? ' gx-carte-autonome' : '' }}"
+         id="plx-carte" aria-labelledby="plx-carte-titre">
   <div class="container">
     <div class="row justify-content-center">
       <div class="col-lg-8 text-center m-b30">
@@ -121,7 +130,12 @@
     'fitToPoints' => $fitToPoints ?? false,
 ])
 
-@if(!empty($mapFilterChain))
+{{-- ⚠ `$carteMondiale` : faux quand la carte est celle d'UNE destination
+     posée dans son gabarit. Le bloc ci-dessous redéfinit « tout remontrer » en
+     vue du globe — juste sur une page d'activité, qui couvre le monde ; faux
+     sur une page de destination, où le bouton doit revenir sur la destination
+     et non partir au large. --}}
+@if(!empty($mapFilterChain) && ($carteMondiale ?? true))
   {{-- « Tout le monde » : le filtre ne rappelle la vue d'ensemble que si la
        destination de la page a des coordonnées, et « Le monde » n'en a pas.
        On lui en donne (celles du centre de la vue globale du moteur) et on
@@ -139,8 +153,15 @@
     });
   </script>
 
+@endif
+
+@if(!empty($mapFilterChain))
   @include('travel-destination::landing.partials.map-filter', [
-      'entity' => (object) ['latitude' => 20, 'longitude' => 0],
+      // Le repère de « tout remontrer » : le globe pour une carte mondiale,
+      // la destination elle-même quand la carte est la sienne.
+      'entity' => ($carteMondiale ?? true)
+          ? (object) ['latitude' => 20, 'longitude' => 0]
+          : $entity,
       'normalizedType' => $normalizedType,
       'slug' => $slug,
       'typeLabels' => $typeLabels,

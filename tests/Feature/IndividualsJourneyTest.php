@@ -172,6 +172,35 @@ class IndividualsJourneyTest extends TestCase
             $t->softDeletes();
         });
 
+        // Établissements : colonnes obligatoires comme en base réelle.
+        Schema::create('etablissements', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->string('slug')->nullable();
+            $t->string('lname')->nullable();
+            $t->string('ville');
+            $t->unsignedBigInteger('user_id')->nullable();
+            $t->text('adresse');
+            $t->string('zip_code');
+            $t->string('phone')->nullable();
+            $t->string('email_contact')->nullable();
+            $t->string('website')->nullable();
+            $t->unsignedBigInteger('country_id')->nullable();
+            $t->boolean('is_active')->default(true);
+            $t->string('statut_client', 20)->nullable();
+            $t->boolean('site_interne')->default(false);
+            $t->timestamps();
+            $t->softDeletes();
+        });
+        Schema::create('etablissement_user', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('etablissement_id');
+            $t->unsignedBigInteger('user_id');
+            $t->string('role')->nullable();
+            $t->json('modules')->nullable();
+            $t->timestamps();
+        });
+
         DB::table('countries')->insert(['name' => 'Canada', 'code' => 'CAN', 'created_at' => now(), 'updated_at' => now()]);
     }
 
@@ -181,6 +210,7 @@ class IndividualsJourneyTest extends TestCase
         foreach ([
             $admin . '/database/migrations/2026_11_30_100000_create_individual_accounts_tables.php',
             $admin . '/packages/vendor/cms/src/Database/Migrations/2026_11_30_000001_open_blog_and_media_to_individuals.php',
+            $admin . '/database/migrations/2026_12_28_000001_ouvrir_les_comptes_entreprise.php',
         ] as $migration) {
             $this->assertFileExists($migration);
             (require $migration)->up();
@@ -258,7 +288,7 @@ class IndividualsJourneyTest extends TestCase
         $this->get(route('individuals.register.step', 1))->assertOk()->assertSee('Marie');
 
         // Étape 3 : type non disponible refusé
-        $this->post(route('individuals.register.save', 3), ['account_type' => 'business'])->assertSessionHasErrors('account_type');
+        $this->post(route('individuals.register.save', 3), ['account_type' => 'organization'])->assertSessionHasErrors('account_type');
         $this->post(route('individuals.register.save', 3), ['account_type' => 'individual'])->assertRedirect(route('individuals.register.step', 4));
 
         // Étape 4 : « Autre » exige une précision
@@ -471,5 +501,156 @@ class IndividualsJourneyTest extends TestCase
             Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
             $this->googleMocked = true;
         }
+    }
+
+    /* ------------------------------------------------------- Entreprises */
+
+    /** Étapes 1 à 5 d'une entreprise ; rend le lien de vérification. */
+    private function inscrireEntreprise(string $email = 'boutique@example.com'): string
+    {
+        config(['ads.admin_url' => 'https://admin.test']);
+        $this->post('/register', ['first_name' => 'Paul', 'last_name' => 'Roy', 'email' => $email,
+            'password' => 'Secret123', 'password_confirmation' => 'Secret123']);
+        $this->post(route('individuals.register.save', 2), ['country_id' => DB::table('countries')->value('id'), 'city' => 'Québec']);
+        $this->get(route('individuals.register.step', 3))->assertOk()->assertSee('name="entreprise[nom]"', false);
+        $this->post(route('individuals.register.save', 3), ['account_type' => 'business'])->assertSessionHasErrors('entreprise.nom');
+        $this->post(route('individuals.register.save', 3), ['account_type' => 'business',
+            'entreprise' => ['nom' => 'Café du Port', 'telephone' => '418 555-0100']])->assertRedirect(route('individuals.register.step', 4));
+        $this->get(route('individuals.register.step', 3))->assertOk()->assertSee('Café du Port');
+        $this->post(route('individuals.register.save', 4), ['discovery_source' => 'youtube']);
+        $this->post(route('individuals.register.save', 5), ['accept_terms' => '1', 'accept_privacy' => '1'])->assertRedirect(route('individuals.register.step', 6));
+
+        $url = null;
+        Mail::assertSent(VerifyIndividualEmail::class, function ($m) use ($email, &$url) {
+            return $m->hasTo($email) && ($url = $m->url);
+        });
+
+        return $url;
+    }
+
+    private function versAdmin($reponse, string $chemin = ''): string
+    {
+        $adresse = $reponse->assertRedirect()->headers->get('Location');
+        $this->assertMatchesRegularExpression('#^https://admin\.test/acces-entreprise/' . $chemin . '[A-Za-z0-9]{64}$#', $adresse);
+
+        return hash('sha256', substr($adresse, -64));
+    }
+
+    public function test_inscription_entreprise_jusqu_a_son_espace(): void
+    {
+        DB::table('etablissements')->insert(['name' => 'Autre', 'slug' => 'cafe-du-port', 'ville' => 'X', 'adresse' => '', 'zip_code' => '', 'deleted_at' => now()]);
+        $lien = $this->inscrireEntreprise();
+        $user = User::where('email', 'boutique@example.com')->firstOrFail();
+
+        // Rien n'est ouvert avant la vérification de l'e-mail.
+        $this->assertSame(0, DB::table('etablissements')->where('user_id', $user->id)->count());
+        $this->assertTrue($user->hasRole('individual'));
+        $this->get('/espace-entreprise')->assertRedirect(route('app.home'));
+
+        $this->get($lien)->assertRedirect(route('individuals.register.step', 7));
+        $this->get(route('individuals.register.step', 7))->assertOk()->assertSee('Accéder à mon espace entreprise')->assertDontSee('Votre profil public');
+
+        $fiche = DB::table('etablissements')->where('user_id', $user->id)->get();
+        $this->assertCount(1, $fiche);
+        $this->assertSame(['Café du Port', 'cafe-du-port-2', 'Québec', '418 555-0100', 'boutique@example.com', 1, 'prospect'],
+            [$fiche[0]->name, $fiche[0]->slug, $fiche[0]->ville, $fiche[0]->phone, $fiche[0]->email_contact, (int) $fiche[0]->site_interne, $fiche[0]->statut_client]);
+        $this->assertTrue($user->hasRole('business'));
+        $this->assertFalse($user->hasRole('individual'));
+        $this->get('/individuals')->assertOk()->assertDontSee('Paul Roy');
+
+        // Le jeton n'est gardé que sous forme d'empreinte.
+        $empreinte = $this->versAdmin($this->get('/espace-entreprise'));
+        $this->assertDatabaseHas('passages_entreprise', ['empreinte' => $empreinte, 'user_id' => $user->id, 'sens' => 'entree']);
+
+        // L'espace des particuliers, /register et le tableau de bord y renvoient.
+        foreach (['/app', '/register', '/dashboard', '/register/step/3'] as $page) {
+            $this->get($page)->assertRedirect(route('espace-entreprise'));
+        }
+
+        // Déconnexion : la session de l'administration est fermée aussi.
+        $this->versAdmin($this->post('/logout'), 'sortie/');
+        $this->assertGuest();
+
+        $this->postJson('/ajax-login', ['email' => 'boutique@example.com', 'password' => 'Secret123'])
+            ->assertOk()->assertJson(['redirect' => route('espace-entreprise')]);
+    }
+
+    /** Lien ouvert sur un autre appareil : l'espace s'ouvre à la connexion suivante. */
+    public function test_entreprise_verifiee_ailleurs(): void
+    {
+        $lien = $this->inscrireEntreprise();
+        $this->post('/logout')->assertRedirect('/login');
+        $this->get($lien)->assertRedirect(route('login'));
+        $this->assertSame(0, DB::table('etablissements')->count());
+
+        $this->postJson('/ajax-login', ['email' => 'boutique@example.com', 'password' => 'Secret123'])->assertJson(['redirect' => route('app.home')]);
+        $this->get('/app')->assertRedirect(route('individuals.register.step', 7));
+        $this->assertSame(1, DB::table('etablissements')->count());
+        $this->versAdmin($this->get('/espace-entreprise'));
+    }
+
+    public function test_entreprise_redevenue_particulier_avant_la_fin(): void
+    {
+        $lien = $this->inscrireEntreprise();
+        $this->post(route('individuals.register.save', 3), ['account_type' => 'individual']);
+        $this->get($lien);
+
+        $this->assertSame(0, DB::table('etablissements')->count());
+        $this->get('/app')->assertOk();
+    }
+
+    public function test_seuls_les_comptes_entreprise_passent_dans_l_administration(): void
+    {
+        config(['ads.admin_url' => 'https://admin.test']);
+        $compte = function (string $email, ?string $role = null, bool $proprietaire = false, bool $actif = true) {
+            $user = User::forceCreate(['name' => $email, 'email' => $email, 'password' => bcrypt('Secret123'), 'is_active' => $actif]);
+            if ($role) {
+                \Spatie\Permission\Models\Role::findOrCreate($role, 'web');
+                $user->assignRole($role);
+            }
+            if ($proprietaire) {
+                DB::table('etablissements')->insert(['name' => $email, 'ville' => 'X', 'adresse' => '', 'zip_code' => '', 'user_id' => $user->id]);
+            }
+
+            return $user;
+        };
+
+        // Propriétaire et employé existants, créés depuis l'administration.
+        $this->versAdmin($this->actingAs($compte('proprio@example.com', 'client', true))->get('/espace-entreprise'));
+        $employe = $compte('employe@example.com');
+        DB::table('etablissement_user')->insert(['etablissement_id' => 1, 'user_id' => $employe->id, 'role' => 'employee']);
+        $this->versAdmin($this->actingAs($employe)->get('/espace-entreprise'));
+        DB::table('passages_entreprise')->delete();
+
+        foreach ([$compte('chef@example.com', 'admin', true), $compte('super@example.com', 'super-admin', true), $compte('rien@example.com'),
+            $compte('ferme@example.com', 'business', true, false)] as $user) {
+            $this->actingAs($user)->get('/espace-entreprise')->assertRedirect(route('dashboard'));
+        }
+        $this->assertDatabaseCount('passages_entreprise', 0);
+
+        \Illuminate\Support\Facades\Auth::logout();
+        $this->get('/espace-entreprise')->assertRedirect(route('login'));
+    }
+
+    public function test_la_deconnexion_demandee_par_l_administration(): void
+    {
+        $user = User::forceCreate(['name' => 'A', 'email' => 'a@example.com', 'password' => bcrypt('x'), 'is_active' => true]);
+        $jeton = \App\Support\PassageEntreprise::deposer($user, 'sortie');
+
+        $this->actingAs($user)->get('/espace-entreprise/sortie/' . str_repeat('a', 64))->assertRedirect('/login');
+        $this->assertAuthenticatedAs($user);
+        $this->get('/espace-entreprise/sortie/' . $jeton)->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_sans_la_migration_l_entreprise_reste_a_venir(): void
+    {
+        $this->post('/register', ['first_name' => 'Paul', 'last_name' => 'Roy', 'email' => 'p@example.com', 'password' => 'Secret123', 'password_confirmation' => 'Secret123']);
+        $this->post(route('individuals.register.save', 2), ['country_id' => DB::table('countries')->value('id'), 'city' => 'Québec']);
+        Schema::drop('passages_entreprise');
+
+        $this->get(route('individuals.register.step', 3))->assertOk()->assertDontSee('entreprise[nom]', false);
+        $this->post(route('individuals.register.save', 3), ['account_type' => 'business', 'entreprise' => ['nom' => 'X']])->assertSessionHasErrors('account_type');
+        $this->post(route('individuals.register.save', 3), ['account_type' => 'individual'])->assertRedirect(route('individuals.register.step', 4));
     }
 }

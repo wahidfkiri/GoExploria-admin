@@ -111,9 +111,7 @@ class GoogleController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        return Accounts::isIndividual($user)
-            ? redirect()->route('app.home')
-            : redirect()->route('dashboard');
+        return redirect()->to(\App\Support\PassageEntreprise::atterrissage($user));
     }
 
     private function configured(): bool

@@ -33,8 +33,8 @@ return [
             'label' => 'Entreprise',
             'description' => 'Site, carte, boutique et outils marketing pour votre établissement.',
             'icon' => 'fa-store',
-            'available' => false,
-            'role' => null,
+            'available' => true,
+            'role' => 'business',
         ],
         'organization' => [
             'label' => 'Organisation',
