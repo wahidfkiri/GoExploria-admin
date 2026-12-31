@@ -140,5 +140,11 @@
 {{-- Popups publicitaires : même dispositif que les pages d'activité. --}}
 @include('components.ads-popup', ['adContext' => 'activities'])
 
+{{-- Bouton « retour en haut » : le composant commun du site public, deja
+     rendu par le shell des etablissements et les pages video. Pose en
+     DERNIER — il est `fixed`, et son z-index (9998) doit rester au-dessus
+     du contenu du gabarit, dont le plus haut monte a 20. --}}
+@include('cms::web.fallback.partials.landing-back-to-top')
+
 </body>
 </html>
